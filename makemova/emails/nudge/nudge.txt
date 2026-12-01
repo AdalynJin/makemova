@@ -1,0 +1,20 @@
+Makemova
+
+{{project}}
+Pick up where you left off
+
+Hi {{name}}, {{lead}}
+
+Project: {{project}}
+Stage: {{stage}}
+Next step: {{next}}
+
+Open project:
+{{url}}
+
+This is the only reminder for this project. After this, we stay quiet.
+
+--
+Makemova · Know why your design works
+You’re getting this because you have an unfinished project on Makemova.
+Turn off reminders: {{unsubscribe}}

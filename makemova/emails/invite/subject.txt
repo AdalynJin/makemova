@@ -1,0 +1,1 @@
+{{ if .Data.invited_by }}{{ .Data.invited_by }} invited you to Makemova{{ else }}You’re invited to Makemova{{ end }}

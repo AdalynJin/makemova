@@ -1,0 +1,21 @@
+Makemova
+
+Invite
+{{ if .Data.invited_by }}{{ .Data.invited_by }} invited you to Makemova{{ else }}You’re invited to Makemova{{ end }}
+
+Makemova gives you critique on one design decision at a time, then saves why you chose it.
+
+The link already knows your email. You only choose a password.
+
+{{ if .Data.invited_by }}Invited by: {{ .Data.invited_by }}
+{{ end }}Your email: {{ .Email }}
+Your projects: Private to you.{{ if .Data.invited_by }} {{ .Data.invited_by }} can’t see them.{{ else }} Nobody else can see them.{{ end }}
+
+Accept invite:
+https://gwaivxkjhpueewvgtdmt.supabase.co/auth/v1/verify?token={{ .TokenHash }}&type=invite&redirect_to={{ .SiteURL }}/update-password
+
+If the link expires, ask {{ if .Data.invited_by }}{{ .Data.invited_by }}{{ else }}whoever invited you{{ end }} to send a new one.
+
+--
+Makemova · Know why your design works
+You’re getting this because {{ if .Data.invited_by }}{{ .Data.invited_by }}{{ else }}someone{{ end }} invited {{ .Email }} to Makemova.

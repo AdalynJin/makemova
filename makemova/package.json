@@ -44,7 +44,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "emails:build": "node --experimental-strip-types --no-warnings emails/build.mjs",
+    "emails:push": "node emails/push-auth-templates.mjs"
   },
   "private": true
 }

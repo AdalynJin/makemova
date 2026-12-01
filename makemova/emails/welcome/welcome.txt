@@ -1,0 +1,24 @@
+Makemova
+
+Welcome
+Bring one screen. Ask about one decision.
+
+{{ if .Data.display_name }}Hi {{ .Data.display_name }}, thanks{{ else }}Thanks{{ end }} for joining Makemova.
+
+Confirm your email and you can start your first project. Bring a screen, pick one decision, and get critique on just that.
+
+How a project goes
+1. Brief: Pick one screen and one question.
+2. Make: Get critique, or compare two versions.
+3. Revise: Change one thing and save it as a new version.
+4. Reflect: Save why you chose it.
+
+Confirm email:
+{{ .ConfirmationURL }}
+
+Your screens and notes stay private to your account.
+This link works for one hour. If you didn’t sign up, ignore this email.
+
+--
+Makemova · Know why your design works
+You’re getting this because someone signed up for Makemova with this address.

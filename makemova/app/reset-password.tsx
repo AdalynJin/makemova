@@ -1,19 +1,14 @@
 import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { useState } from 'react';
-import { Platform, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { AccountNote, AccountScreen } from '@/components/AccountScreen';
 import { AuthField } from '@/components/AuthField';
 import { Button } from '@/components/Button';
+import { authRedirect } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { size } from '@/tokens';
-
-/** Where the email link lands. On web it is this site's /update-password. */
-function recoveryUrl() {
-  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}/update-password`;
-  return Linking.createURL('/update-password');
-}
 
 /**
  * Figma: CH00b · Reset password (11125:39997) → CH00b · Email sent (11125:40206).
@@ -34,7 +29,7 @@ export default function ResetPassword() {
       return false;
     }
     setBusy(true);
-    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: recoveryUrl() });
+    const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: authRedirect('/update-password') });
     setBusy(false);
     if (resetError) {
       setError(resetError.message);

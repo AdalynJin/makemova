@@ -1,0 +1,18 @@
+Makemova
+
+Password
+Choose a new password
+
+Someone asked to reset the password for {{ .Email }}. If that was you, choose a new one below.
+
+Account: {{ .Email }}
+Link works for: One hour
+
+Choose new password:
+{{ .ConfirmationURL }}
+
+Didn’t ask for this? Ignore it and your password stays the same.
+
+--
+Makemova · Know why your design works
+You’re getting this because someone asked to reset the password on your Makemova account.
