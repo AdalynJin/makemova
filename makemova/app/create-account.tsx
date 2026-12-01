@@ -5,7 +5,7 @@ import { Pressable, Text, View } from 'react-native';
 import { AccountNote, AccountScreen } from '@/components/AccountScreen';
 import { AuthField } from '@/components/AuthField';
 import { Button } from '@/components/Button';
-import { useAuth } from '@/lib/auth';
+import { authRedirect, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { exampleDestination } from '@/lib/workspace-rules';
 import { size } from '@/tokens';
@@ -43,7 +43,8 @@ export default function CreateAccount() {
       email: email.trim(),
       password,
       // The profile trigger copies display_name into public.profiles.
-      options: { data: { display_name: name.trim() } },
+      // The welcome email's "Confirm email" link signs them in and lands where they were heading.
+      options: { data: { display_name: name.trim() }, emailRedirectTo: authRedirect(destination) },
     });
     setBusy(false);
     if (authError) setError(authError.message);

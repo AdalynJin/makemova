@@ -858,3 +858,53 @@ export const feedbackPinArt = {
   bellyPadding: 16,
   bellyGap: 8, // Source → title → body
 } as const;
+
+/**
+ * Product emails (emails/build.mjs), from Week 11 "Team 6 · Product emails" (11777:60) and its Shell spec
+ * (11778:316). Email clients cannot load DM Sans, so emails use the system font stack. Colours come from
+ * `color` above; these are only the email sizes in px.
+ */
+export const email = {
+  width: 600, // table width; 100% on phones
+  gutter: 16, // phone side gutter
+  canvasTop: 48,
+  canvasBottom: 56,
+  headerGap: 24, // wordmark → card
+  wordmark: { width: 143, height: 25 }, // 140 px geometric wordmark + its 1.5 px white edge for dark mode
+  mate: { width: 76, height: 80 }, // Sticker v3 · Mate · Orient export incl. its die-cut edge (64 px body)
+  accent: 4, // bar on top of the card
+  cardRadius: 16,
+  cardPadding: 40,
+  cardPaddingPhone: 24,
+  gap: 24, // between card blocks
+  headingGap: 8,
+  bodyGap: 12,
+  panelPadding: 20,
+  panelRadius: 12,
+  panelGap: 14,
+  stepGap: 12, // step number → text
+  stepNumber: 24,
+  pillPaddingY: 4,
+  pillPaddingX: 10,
+  pillGap: 8,
+  dot: 8,
+  dotGap: 6, // current-stage dot → label
+  labelGap: 2, // panel label → value, step name → note
+  buttonPaddingY: 14,
+  buttonPaddingX: 28,
+  buttonRadius: 100, // pill, as R4 Button
+  footerTop: 24,
+  footerSide: 8,
+  footerGap: 6,
+  linkGap: 16,
+  eyebrow: { size: 13, lineHeight: 20 }, // Medium, grey
+  headline: { size: 28, lineHeight: 36 }, // Bold
+  headlinePhone: { size: 24, lineHeight: 32 },
+  body: { size: 16, lineHeight: 26 },
+  label: { size: 12, lineHeight: 16 }, // panel labels, Medium, grey
+  value: { size: 15, lineHeight: 22 }, // panel values, Semibold
+  stepNote: { size: 14, lineHeight: 20 },
+  button: { size: 16, lineHeight: 20 }, // Semibold, white
+  small: { size: 13, lineHeight: 20 }, // notes and footer
+  fontStack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+} as const;

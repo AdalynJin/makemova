@@ -1,5 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
+import * as Linking from 'expo-linking';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { supabase } from './supabase';
 
@@ -22,3 +24,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useAuth = () => useContext(AuthContext);
+
+/**
+ * Where a Supabase Auth email link lands: this site's page on web, the app's makemova:// link on a phone.
+ * Every URL here must be in Supabase → Authentication → URL Configuration → Redirect URLs.
+ */
+export function authRedirect(path: string) {
+  if (Platform.OS === 'web' && typeof window !== 'undefined') return `${window.location.origin}${path}`;
+  return Linking.createURL(path);
+}
