@@ -1,0 +1,34 @@
+# Keeps the free Supabase project from being paused for inactivity.
+# One small read with the public (publishable) key, every other day. It writes nothing.
+# Secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_URL       https://<project-ref>.supabase.co
+#   SUPABASE_ANON_KEY  the publishable key (sb_publishable_…), never the secret or service_role key
+name: Keep Supabase awake
+
+on:
+  schedule:
+    - cron: '17 9 */2 * *' # 09:17 UTC every other day
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read one row
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Add the SUPABASE_URL and SUPABASE_ANON_KEY secrets first." >&2
+            exit 1
+          fi
+          # Row level security returns no rows to the public key, but the database still runs the query.
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --retry 3 --max-time 30 \
+            "${SUPABASE_URL%/}/rest/v1/projects?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "Supabase answered $status"
+          [ "$status" = 200 ]
