@@ -2,7 +2,8 @@
 //
 //   SUPABASE_ACCESS_TOKEN=sbp_... node emails/push-auth-templates.mjs
 //
-// With RESEND_API_KEY and EMAIL_FROM also set, it first turns on Resend as Supabase Auth's SMTP.
+// With RESEND_API_KEY and EMAIL_FROM also set, it first turns on Resend as Supabase Auth's SMTP,
+// and gives the nudge Edge Function the same two values as secrets.
 // Supabase only lets you change email templates once custom SMTP is on.
 //
 //   EMAIL_FROM='Makemova <hello@makemova.design>'   (a domain verified in Resend)
@@ -70,6 +71,22 @@ if (!res.ok) {
   console.error(`Supabase said ${res.status}: ${await res.text()}`);
   process.exit(1);
 }
+// The nudge Edge Function sends through the Resend API with the same key and sender.
+if (resendKey) {
+  const secrets = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/secrets`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify([
+      { name: 'RESEND_API_KEY', value: resendKey },
+      { name: 'EMAIL_FROM', value: process.env.EMAIL_FROM.trim() },
+    ]),
+  });
+  if (!secrets.ok) {
+    console.error(`Auth is set, but the nudge secrets failed. Supabase said ${secrets.status}: ${await secrets.text()}`);
+    process.exit(1);
+  }
+}
+
 console.log(
-  `Done: ${resendKey ? 'Resend SMTP, ' : ''}welcome (Confirm signup), invite and reset templates, site URL and redirect URLs are set.`,
+  `Done: ${resendKey ? 'Resend SMTP, nudge secrets, ' : ''}welcome (Confirm signup), invite and reset templates, site URL and redirect URLs are set.`,
 );
