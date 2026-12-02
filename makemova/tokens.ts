@@ -952,3 +952,77 @@ export const gooeyNav = {
   bleedY: 22, // and above or below, kept inside the header row
   verticalTravel: 0.45, // droplet paths are squashed vertically by this much to stay in the header row
 } as const;
+
+/**
+ * Image compare (Bencho Image compare, MIT, bencho.dev/licence): the drag line between two versions is jelly.
+ * The knob stays under the finger while the ends of the line follow on a spring, so a fast drag bows the line
+ * and the before side is cut along the same curve. A flick glides to the edge it was thrown at.
+ * Sizes in px, times in ms unless noted. Bencho's own tokens (--ink, --card, --fill-on, --fill-slab, --signal,
+ * --font-ui) are set from these on the component's root, so nothing leaks into the rest of the page.
+ */
+export const imageCompare = {
+  // Bencho tokens, mapped to ours
+  ink: color.ink, // --ink: text and actions
+  card: color.white, // --card: cards
+  fillOn: color.ink, // --fill-on: what sits on a fill, and the ground under the pictures
+  fillSlab: color.white, // --fill-slab: the knob
+  signal: color.artiBlue, // --signal: focus ring
+  fontUi: fontFamily.medium, // --font-ui
+  // Bencho's look, used where a caller does not override it
+  width: 270,
+  height: 360,
+  corner: 20,
+  cornerMost: 28,
+  line: '#FFFFFF', // a 2px white curve
+  lineWidth: 2,
+  lineGlow: 'drop-shadow(0 0 6px rgba(255, 255, 255, 0.5))', // with a soft glow
+  knob: 36,
+  knobShadow: '0 2px 12px rgba(23, 24, 26, 0.25)',
+  knobHover: 1.08, // scale
+  knobHeld: 0.9, // scale
+  knobSpring: 'scale 220ms cubic-bezier(0.24, 1.34, 0.38, 1)',
+  cursor: 'pointer',
+  touch: 'none',
+  focusRing: 2,
+  tagInset: 12,
+  tagPadY: 4,
+  tagPadX: 12,
+  tagFill: 'rgba(23, 24, 26, 0.36)',
+  tagText: color.white,
+  tagBlur: 'blur(10px)',
+  tagSize: 12,
+  tagCut: 'opacity 120ms ease', // a quick cut, not a fade along the drag
+  tagOffBefore: 0.3, // the Before tag goes once the line is left of this
+  tagOffAfter: 0.7, // the After tag goes once the line is right of this
+  // Motion
+  start: 0.5, // where the line starts, 0 to 1
+  keyStep: 0.1, // arrow keys move the line this far, 0 to 1
+  glideRest: 0.0004, // the glide leaves this much of the way still to go after one second
+  glideDone: 0.0005,
+  spring: 620, // the jelly: stiffness of the spring from the ends to the middle
+  damping: 44, // firm enough that it flexes and settles without a wobble
+  bendMost: 9, // the bow is held to this many px either way
+  bendGain: 0.5,
+  stillAt: 0.0006,
+  stillSpeed: 0.002,
+  flick: 0.0025, // a release faster than this (of the width per ms) is a flick
+  flickWindow: 80, // and only if the last move was this recent; held still, then let go, it stays
+  frameMost: 0.033, // seconds: one frame never steps the spring further than this
+} as const;
+
+/**
+ * Homepage · Compare, revise, reflect: the jelly line keeps this slider's own look, an ink line with the round
+ * ink knob, its white arrows and the ink focus ring.
+ */
+export const compareJelly = {
+  line: color.ink,
+  lineWidth: size.compareLine,
+  lineGlow: 'none',
+  knob: size.compareHandle,
+  knobFill: color.ink,
+  knobShadow: 'none',
+  signal: color.ink,
+  cursor: 'ew-resize',
+  touch: 'pan-y', // a vertical swipe still scrolls the page
+  keyStep: play.compareKeyStep / 100,
+} as const;
