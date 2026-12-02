@@ -908,3 +908,26 @@ export const email = {
   small: { size: 13, lineHeight: 20 }, // notes and footer
   fontStack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
 } as const;
+
+/**
+ * Hero title · TechText (React Bits TechText, hover and drag only): the letter under the pointer turns into a
+ * dashed outline inside a selection frame with blinking specks; letters can be dragged and spring home.
+ * Sizes in px, times in seconds. Accent is Mate orange.
+ */
+export const techText = {
+  accent: color.mateOrange,
+  dashLength: 4,
+  dashGap: 2,
+  strokeWidth: 1.5,
+  specks: 15,
+  bounce: 0.4, // 0 none, 1 very springy
+  spring: 320,
+  framePad: 6, // frame around the letter's ink
+  hitSlop: 28, // how far from a letter the pointer still picks it
+  bleed: 48, // canvas reaches this far past the title, for the frame, specks and labels
+  labelGap: 7,
+  labelFont: '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+  outlineFade: 0.09,
+  frameGlide: 0.08,
+  dragGlide: 0.03,
+} as const;
