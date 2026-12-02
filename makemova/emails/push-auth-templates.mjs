@@ -5,7 +5,7 @@
 // With RESEND_API_KEY and EMAIL_FROM also set, it first turns on Resend as Supabase Auth's SMTP.
 // Supabase only lets you change email templates once custom SMTP is on.
 //
-//   EMAIL_FROM='Makemova <hello@mail.your-domain.com>'   (a domain verified in Resend)
+//   EMAIL_FROM='Makemova <hello@makemova.design>'   (a domain verified in Resend)
 //
 // The token is a Supabase personal access token (supabase.com/dashboard/account/tokens). Keep it in your
 // terminal only: never commit it or paste it into the app. Run emails/build.mjs first.
@@ -33,7 +33,7 @@ const subject = (name) => read(name, 'subject.txt').trim();
 const resendKey = process.env.RESEND_API_KEY;
 const from = process.env.EMAIL_FROM?.match(/^\s*(.*?)\s*<(.+)>\s*$/);
 if (resendKey && !from) {
-  console.error('EMAIL_FROM must look like: Makemova <hello@mail.your-domain.com>');
+  console.error('EMAIL_FROM must look like: Makemova <hello@makemova.design>');
   process.exit(1);
 }
 const smtp = resendKey
