@@ -69,6 +69,18 @@ export function useTechText(
     let cursor = '';
     let ink = '';
     const waiting = new Set<string>(); // fonts already asked for, so a font that never loads can't loop
+    // Chrome can keep drawing a canvas font as its fallback (a serif) for the whole visit, even after the page shows
+    // the web font. Each measure checks the canvas widths against the page; on a mismatch the effect stays off and
+    // retries with the family quoted, a different font string, so the browser looks the font up again.
+    let usable = true;
+    let retries = 0;
+    let quote = false; // the font string that last drew right is kept for later measures
+    let retryTimer = 0;
+    const quoted = (family: string) =>
+      family
+        .split(',')
+        .map((f) => `"${f.trim().replace(/^["']|["']$/g, '')}"`)
+        .join(', ');
     const pointer = { x: 0, y: 0, inside: false };
     const grab = { x: 0, y: 0 };
     const frame = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0, index: -1 };
@@ -115,10 +127,12 @@ export function useTechText(
       if (canvas.height !== h) canvas.height = h;
       const spans = Array.from(container.querySelectorAll<HTMLElement>('[data-glyph]'));
       const previous = glyphs;
+      let off = 0;
       glyphs = spans.map((span, i) => {
         const style = getComputedStyle(span);
         ink = style.color;
-        const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const family = quote ? quoted(style.fontFamily) : style.fontFamily;
+        const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${family}`;
         // The page can show the web font before the canvas may use it. Draw now, then measure again once it can
         if (document.fonts && !waiting.has(font) && !document.fonts.check(font, span.textContent ?? '')) {
           waiting.add(font);
@@ -128,6 +142,7 @@ export function useTechText(
         const char = span.textContent ?? '';
         const m = ctx.measureText(char);
         const r = span.getBoundingClientRect();
+        if (Math.abs(r.width - m.width - (parseFloat(style.letterSpacing) || 0)) > t.fontCheckSlack) off += 1;
         const x = r.left - rect.left;
         // The span's box is the font's content area, so the baseline sits the font's descent above its bottom
         const baseline = r.bottom - rect.top - m.fontBoundingBoxDescent;
@@ -157,9 +172,21 @@ export function useTechText(
       });
       if (dragging >= glyphs.length) dragging = -1;
       if (frame.index >= glyphs.length) frame.index = -1;
+      // Most letters must match the page; a line's first letter can differ a little
+      usable = off <= glyphs.length / 2;
+      if (usable) retries = 0;
+      else if (retries < t.fontRetries && !retryTimer) {
+        retries += 1;
+        quote = !quote;
+        retryTimer = window.setTimeout(() => {
+          retryTimer = 0;
+          invalidate();
+        }, t.fontRetryDelay * retries);
+      }
     };
 
     const glyphAt = (x: number, y: number) => {
+      if (!usable) return -1;
       let best = -1;
       let bestDistance = Infinity;
       glyphs.forEach((g, i) => {
@@ -498,6 +525,7 @@ export function useTechText(
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
+      clearTimeout(retryTimer);
       resizeObserver.disconnect();
       window.removeEventListener('resize', invalidate);
       document.fonts?.removeEventListener('loadingdone', invalidate);
