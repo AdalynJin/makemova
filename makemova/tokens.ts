@@ -931,3 +931,24 @@ export const techText = {
   frameGlide: 0.08,
   dragGlide: 0.03,
 } as const;
+
+/**
+ * Workspace stage nav · GooeyNav (React Bits GooeyNav, effect only): when the stage changes, the ink pill breaks
+ * into droplets that flow to the new stage and melt back into a pill that wobbles as it forms. Hovering a stage
+ * shows a soft highlight behind it. At rest the pill is the same ink stage pill as before.
+ * Sizes in px, times in ms unless noted.
+ */
+export const gooeyNav = {
+  particleCount: 20,
+  spread: 28,
+  animationTime: 450,
+  timeVariance: 300,
+  gooeyness: 1, // 0 to 1, how readily droplets and pills melt together
+  wobble: 0.5, // 0 to 1
+  hover: 'rgba(21, 23, 24, 0.06)', // ink at 6%
+  hoverGlide: 0.06, // seconds
+  hoverFade: 0.08, // seconds
+  bleedX: 48, // how far droplets may travel past the nav, sideways
+  bleedY: 22, // and above or below, kept inside the header row
+  verticalTravel: 0.45, // droplet paths are squashed vertically by this much to stay in the header row
+} as const;
