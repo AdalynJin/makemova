@@ -68,6 +68,7 @@ export function useTechText(
     let dragging = -1;
     let cursor = '';
     let ink = '';
+    const waiting = new Set<string>(); // fonts already asked for, so a font that never loads can't loop
     const pointer = { x: 0, y: 0, inside: false };
     const grab = { x: 0, y: 0 };
     const frame = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0, index: -1 };
@@ -118,6 +119,11 @@ export function useTechText(
         const style = getComputedStyle(span);
         ink = style.color;
         const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        // The page can show the web font before the canvas may use it. Draw now, then measure again once it can
+        if (document.fonts && !waiting.has(font) && !document.fonts.check(font, span.textContent ?? '')) {
+          waiting.add(font);
+          document.fonts.load(font, span.textContent ?? '').then(invalidate, invalidate);
+        }
         ctx.font = font;
         const char = span.textContent ?? '';
         const m = ctx.measureText(char);
@@ -432,6 +438,8 @@ export function useTechText(
     };
     const onMove = (e: PointerEvent) => {
       locate(e);
+      // A pointer already resting on the title after a reload never fires pointerenter, so the first move counts as one
+      if (!pointer.inside && dragging < 0 && glyphs.every((g) => g.offset.x === 0 && g.offset.y === 0)) dirty = true;
       pointer.inside = true;
       wake();
     };
@@ -483,6 +491,8 @@ export function useTechText(
     resizeObserver.observe(container);
     window.addEventListener('resize', invalidate, { passive: true });
     document.fonts?.ready.then(invalidate, invalidate);
+    // Any font that finishes loading later can move or resize the letters without changing the title's box
+    document.fonts?.addEventListener('loadingdone', invalidate);
     wake();
 
     return () => {
@@ -490,6 +500,7 @@ export function useTechText(
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       window.removeEventListener('resize', invalidate);
+      document.fonts?.removeEventListener('loadingdone', invalidate);
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerenter', onEnter);
       container.removeEventListener('pointerdown', onDown);
