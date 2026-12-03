@@ -441,7 +441,7 @@ export function useGooeyNav(refs: Refs, index: number, reduced: boolean, onMovin
       wake();
     };
 
-    // Item widths change with the stage (the current one has more padding), so re-measure whenever the row resizes.
+    // Re-measure whenever the row resizes (fonts loading, window width).
     const resizeObserver = new ResizeObserver(() => {
       measure();
       if (!drops.length) settle(target < 0 ? indexRef.current : target);
@@ -470,7 +470,7 @@ export function useGooeyNav(refs: Refs, index: number, reduced: boolean, onMovin
     };
   }, [refs.stage, refs.items, refs.overlay, refs.hover, reduced]);
 
-  // Runs after layout (the new item's padding is already applied) and before paint, so the row never shows the new
+  // Runs after layout and before paint, so the row never shows the new
   // pill on its own before the droplets set off.
   useLayoutEffect(() => {
     engine.current?.go(index);
