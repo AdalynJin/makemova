@@ -1028,3 +1028,30 @@ export const compareJelly = {
   touch: 'pan-y', // a vertical swipe still scrolls the page
   keyStep: play.compareKeyStep / 100,
 } as const;
+
+/**
+ * Workspace fold-out panels: Bencho Create menu's open and close (MIT, bencho.dev/licence), lib/liquidFold.tsx.
+ * The panels keep their own fill, edge, shadow and type; these are only the motion's numbers.
+ * Bencho's colour and font tokens are not needed here: --board / --fill-slab (the fill) and --pane-edge (the edge)
+ * are read from each panel's own card, and --ink / --fill-on / --font-ui stay with the panel's own text.
+ */
+export const liquidFold = {
+  // LIQUID_STILL: ζ ≈ 1.03, so no overshoot, and it lands in about 180ms
+  stiffness: 420,
+  damping: 30,
+  mass: 0.5,
+  frameMost: 0.033, // seconds: one frame never steps the spring further than this
+  substep: 1 / 240, // seconds: the spring is stepped this finely inside a frame
+  settle: 0.001, // close enough to the end to stop
+  sink: 0.94, // scale of the pressed trigger
+  sinkIn: 160, // ms
+  sinkOut: 420, // ms, back up once the panel is on its way
+  handoff: 60, // ms: the spread starts while the sink is still running
+  ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
+  rowFade: 160, // ms
+  rowTravel: 220, // ms
+  rowRise: 6, // px each row rises as it arrives
+  rowFirst: 30, // ms
+  rowStep: 22, // ms between rows
+  reducedFade: 160, // ms: reduce motion fades the panel in place
+} as const;
