@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 
 import { emails, nudgeStages, stageNames, tagline } from './copy.mjs';
 
-const IMAGE_BASE = 'https://makemova.expo.app/email';
+const IMAGE_BASE = 'https://makemova.design/email';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -140,6 +140,7 @@ function html(m, stage) {
 <tr><td class="mm-pad" style="padding:${px(e.cardPadding)};">
 ${stack(blocks, e.gap)}
 </td></tr>
+<tr><td style="padding:0;font-size:0;line-height:0;"><img src="${IMAGE_BASE}/crew-band@2x.png" width="${e.band.width}" height="${e.band.height}" alt="" style="width:100%;max-width:${px(e.band.width)};height:auto;border-radius:0 0 ${px(e.cardRadius - 1)} ${px(e.cardRadius - 1)};"></td></tr>
 </table>
 </td></tr>
 <tr><td style="padding:${px(e.footerTop)} ${px(e.footerSide)} 0;">

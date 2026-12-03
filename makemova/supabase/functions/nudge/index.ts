@@ -7,7 +7,7 @@
 // Secrets (Supabase dashboard → Edge Functions → Secrets; never in the app or the repo)
 //   RESEND_API_KEY  Resend API key. Without it the function sends nothing.
 //   EMAIL_FROM      Sender, e.g. "Makemova <hello@your-domain.com>" on a domain verified in Resend.
-//   APP_URL         Optional. Defaults to https://makemova.expo.app.
+//   APP_URL         Optional. Defaults to https://makemova.design.
 // Supabase provides SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
 //
 // POST body (optional): { "dryRun": true } lists who would get a nudge without sending.
@@ -17,7 +17,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 
 import { html, type Stage, stageRows, stages, subject, text } from './template.ts';
 
-const APP_URL = (Deno.env.get('APP_URL') ?? 'https://makemova.expo.app').replace(/\/$/, '');
+const APP_URL = (Deno.env.get('APP_URL') ?? 'https://makemova.design').replace(/\/$/, '');
 const FUNCTION_URL = `${Deno.env.get('SUPABASE_URL')}/functions/v1/nudge`;
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {

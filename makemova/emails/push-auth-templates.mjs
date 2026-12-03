@@ -11,9 +11,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PROJECT_REF = 'gwaivxkjhpueewvgtdmt';
-const SITE_URL = 'https://makemova.expo.app';
+const SITE_URL = 'https://makemova.design';
 // Where Auth email links may land: the live site, local web dev, and the app's own scheme.
-const REDIRECT_URLS = [`${SITE_URL}/**`, 'http://localhost:8081/**', 'makemova://**'];
+const REDIRECT_URLS = [
+  `${SITE_URL}/**`,
+  'https://www.makemova.design/**',
+  'https://makemova.expo.app/**',
+  'http://localhost:8081/**',
+  'makemova://**',
+];
 
 const token = process.env.SUPABASE_ACCESS_TOKEN;
 if (!token) {
