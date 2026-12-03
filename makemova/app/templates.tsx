@@ -47,13 +47,13 @@ export default function Templates() {
       <AppNav />
       <View className="flex-1">
         <CrewMosaic opacity={opacity.patternProjects} />
-        <ScrollView className="flex-1" contentContainerClassName="items-center pt-64 pb-96">
-          <View className="w-pageContent gap-28">
+        <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-64 pb-96 lg:px-64">
+          <View className="w-full max-w-pageContent gap-28">
             <Text className="font-semibold text-templateEyebrow text-ink">PRACTICE TEMPLATES</Text>
             <View>
-              <Text className="font-bold text-templateTitle text-ink">A starting point.</Text>
+              <Text className="font-bold text-pageTitle text-ink">A starting point.</Text>
               <View className="self-start">
-                <Text className="font-bold text-templateTitle text-ink">Room to make it yours.</Text>
+                <Text className="font-bold text-pageTitle text-ink">Room to make it yours.</Text>
                 {/* Figma: MOVA · Motion · hello, just after "yours.". Anchored to the text end so it never overlaps. */}
                 <Motion
                   name="hello"
@@ -62,7 +62,7 @@ export default function Templates() {
                 />
               </View>
             </View>
-            <Text className="font-regular text-templateLead text-secondaryText">
+            <Text className="font-regular text-nav text-secondaryText">
               Pick an example and practise one design decision.
             </Text>
 

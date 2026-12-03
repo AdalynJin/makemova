@@ -58,8 +58,8 @@ export default function Plans() {
   return (
     <View className="flex-1 bg-paper">
       <AppNav />
-      <ScrollView className="flex-1" contentContainerClassName="items-center pt-48 pb-96">
-        <View className="w-pageContent">
+      <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-48 pb-96 lg:px-64">
+        <View className="w-full max-w-pageContent">
           <Pressable
             accessibilityRole="link"
             onPress={() => router.push('/account/credits')}
@@ -71,7 +71,7 @@ export default function Plans() {
 
           <View className="mt-40 gap-8 self-start">
             <View className="self-start">
-              <Text className="font-extrabold text-accountTitle text-ink">Choose how to keep learning.</Text>
+              <Text className="font-bold text-pageTitle text-ink">Choose how to keep learning.</Text>
               {/* Figma: MOVA · Motion · brief, flag up just after the title. */}
               <Motion
                 name="brief"

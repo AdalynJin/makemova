@@ -5,7 +5,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { color, size as s } from '@/tokens';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ash' | 'paper' | 'outline' | 'white' | 'quiet' | 'outlineOnDark' | 'yellowInk';
-export type ButtonSize = 'sm' | 'menu' | 'header' | 'md' | 'lg' | 'nav' | 'plan' | 'hero';
+export type ButtonSize = 'sm' | 'bar' | 'menu' | 'header' | 'md' | 'lg' | 'nav' | 'plan' | 'hero';
 
 type Props = {
   label: string;
@@ -21,9 +21,10 @@ type Props = {
   onPress?: () => void;
 };
 
-const height = { sm: 'h-controlSmall', menu: 'h-controlHeader', header: 'h-controlHeader', md: 'h-control', lg: 'h-controlLarge', nav: 'h-navButton', plan: 'h-planButton', hero: 'h-heroButton' } as const;
-const pad = { sm: 'px-16', menu: 'px-16', header: 'px-20', md: 'px-20', lg: 'px-24', nav: 'px-28', plan: 'px-24', hero: 'px-28' } as const;
-const textSize = { sm: 'text-labelUi', menu: 'text-labelUi', header: 'text-labelUi', md: 'text-labelUi', lg: 'text-bodyUi', nav: 'text-nav', plan: 'text-nav', hero: 'text-nav' } as const;
+const height = { sm: 'h-controlSmall', bar: 'h-controlSmall', menu: 'h-controlHeader', header: 'h-controlHeader', md: 'h-control', lg: 'h-controlLarge', nav: 'h-navButton', plan: 'h-planButton', hero: 'h-heroButton' } as const;
+const pad = { sm: 'px-16', bar: 'px-16', menu: 'px-16', header: 'px-20', md: 'px-20', lg: 'px-24', nav: 'px-28', plan: 'px-24', hero: 'px-28' } as const;
+// bar and nav are the nav-bar buttons: the same 15 px as every nav link, on the public and app navs.
+const textSize = { sm: 'text-labelUi', bar: 'text-action', menu: 'text-labelUi', header: 'text-labelUi', md: 'text-labelUi', lg: 'text-bodyUi', nav: 'text-action', plan: 'text-nav', hero: 'text-nav' } as const;
 
 const surface: Record<ButtonVariant, { idle: string; hover: string; text: string }> = {
   primary: { idle: 'bg-ink', hover: 'bg-inkHover', text: 'text-white' },
@@ -75,7 +76,7 @@ export function Button({
       ) : (
         <View className="flex-row items-center gap-8">
           {leading && <Icon name={leading} />}
-          <Text className={`font-semibold ${textSize[size]} ${v.text} ${size === 'hero' || size === 'nav' || size === 'plan' ? 'font-bold' : ''}`}>
+          <Text className={`font-semibold ${textSize[size]} ${v.text} ${size === 'hero' || size === 'plan' ? 'font-bold' : ''}`}>
             {label}
           </Text>
           {arrow && <Icon name={onInk ? 'arrowRightWhite' : 'arrowRight'} size={size === 'hero' || size === 'nav' || size === 'header' ? s.icon : s.iconSmall} />}

@@ -1,5 +1,5 @@
 /** Tailwind theme is generated from tokens.ts. Never add raw values here. */
-const { color, role, space, radius, type, textStyle, fontFamily, border, size } = require('./tokens.ts');
+const { breakpoint, color, role, space, radius, type, textStyle, fontFamily, border, size } = require('./tokens.ts');
 
 const px = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, `${v}px`]));
 
@@ -10,6 +10,7 @@ module.exports = {
   // v1 is light only. 'class' stops NativeWind following the system dark mode.
   darkMode: 'class',
   theme: {
+    screens: px(breakpoint),
     colors: {
       transparent: 'transparent',
       ...color,

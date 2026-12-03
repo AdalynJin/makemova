@@ -1,6 +1,6 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Image, Platform, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { AppNav } from '@/components/AppNav';
 import { CrewMosaic } from '@/components/CrewMosaic';
@@ -16,7 +16,9 @@ import type { Project } from '@/lib/types';
 import { softShadow } from '@/lib/ui';
 import { color, opacity, size } from '@/tokens';
 
-type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; projects: Project[] };
+/** A project card: the newest version's screen is its thumbnail. */
+type Card = Project & { version: number; thumb: string | null };
+type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; projects: Card[] };
 
 function edited(iso: string) {
   const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -113,12 +115,35 @@ export default function Projects() {
       // RLS returns only the signed-in designer's own projects.
       const { data, error } = await supabase
         .from('projects')
-        .select('id, owner_id, title, status, skill_focus, created_at')
+        .select('id, owner_id, title, status, skill_focus, created_at, artifact_versions(version_number, file_ref)')
         .eq('owner_id', userId)
         .order('created_at', { ascending: false });
       if (!active) return;
-      if (error) setLoad({ status: 'error', message: error.message });
-      else setLoad({ status: 'ready', projects: (data ?? []).filter((p) => !hidden.includes(p.id)) });
+      if (error) {
+        setLoad({ status: 'error', message: error.message });
+        return;
+      }
+      const rows = (data ?? []).filter((p) => !hidden.includes(p.id));
+      const latest = rows.map((p) =>
+        [...((p.artifact_versions ?? []) as { version_number: number; file_ref: string | null }[])]
+          .filter((v) => v.file_ref)
+          .sort((a, b) => b.version_number - a.version_number)[0],
+      );
+      // One signed URL per project's newest screen, in a single request.
+      const paths = latest.flatMap((v) => (v?.file_ref ? [v.file_ref] : []));
+      const signed = paths.length
+        ? ((await supabase.storage.from('artifacts').createSignedUrls(paths, 60 * 60)).data ?? [])
+        : [];
+      if (!active) return;
+      const urls = new Map(signed.map((s) => [s.path, s.signedUrl]));
+      setLoad({
+        status: 'ready',
+        projects: rows.map(({ artifact_versions: _versions, ...p }, i) => ({
+          ...p,
+          version: latest[i]?.version_number ?? 1,
+          thumb: (latest[i]?.file_ref && urls.get(latest[i].file_ref)) || null,
+        })),
+      });
     })();
     return () => { active = false; };
   }, [attempt, userId]);
@@ -144,7 +169,7 @@ export default function Projects() {
       <View className="flex-1">
         {/* Figma: MOVA · Decorative background / Projects. Crew mosaic at 6.2%, repeat from the body top-left. */}
         <CrewMosaic opacity={opacity.patternProjects} />
-        <ScrollView className="flex-1" contentContainerClassName="px-64 pt-64 pb-96">
+        <ScrollView className="flex-1" contentContainerClassName="px-32 pt-64 pb-96 lg:px-64">
           {load.status === 'loading' && (
             <View className="items-center py-96">
               <ActivityIndicator color={color.ink} />
@@ -164,9 +189,9 @@ export default function Projects() {
 
           {firstVisit && (
             <View className="gap-24">
-              <View className="gap-28 pb-12">
+              <View className="gap-8 pb-12">
                 <Text className="font-bold text-pageTitle text-ink">My projects</Text>
-                <Text className="font-regular text-leadSmall text-secondaryText">
+                <Text className="font-regular text-nav text-secondaryText">
                   Bring your work or start from a template.
                 </Text>
               </View>
@@ -215,7 +240,16 @@ export default function Projects() {
                     style={softShadow}
                   >
                     <View className="h-thumbHeight items-center justify-center overflow-hidden rounded-6 bg-paper">
-                      <Text className="font-bold text-sectionUi text-border">{p.title.slice(0, 1).toUpperCase()}</Text>
+                      {p.thumb ? (
+                        <Image
+                          source={{ uri: p.thumb }}
+                          accessibilityLabel={`${p.title}, newest version`}
+                          resizeMode="contain"
+                          className="h-full w-full"
+                        />
+                      ) : (
+                        <Text className="font-bold text-sectionUi text-border">{p.title.slice(0, 1).toUpperCase()}</Text>
+                      )}
                     </View>
                     <View className="flex-row items-center justify-between pt-6">
                       <Text numberOfLines={1} className="flex-1 font-semibold text-cardTitle text-ink">
@@ -230,7 +264,7 @@ export default function Projects() {
                       />
                     </View>
                     <Text className="font-regular text-bodySmall text-secondaryText">
-                      Brief · v1 · {edited(p.created_at)}
+                      Brief · v{p.version} · {edited(p.created_at)}
                     </Text>
                     <Button
                       label="Open project →"

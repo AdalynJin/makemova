@@ -189,21 +189,21 @@ export default function NewProject() {
       <View className="flex-1">
         {/* Figma: MOVA · Decorative background / Projects. Crew mosaic at 6.2%, repeat from the body top-left. */}
         <CrewMosaic opacity={opacity.patternProjects} />
-        <ScrollView className="flex-1" contentContainerClassName="items-center pt-28 pb-96">
-          <View className="w-setupContent gap-24">
+        <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-28 pb-96 lg:px-64">
+          <View className="w-full max-w-setupContent gap-24">
             <Pressable
               accessibilityRole="link"
               onPress={() => router.push('/projects')}
               className="flex-row items-center gap-6 self-start"
             >
               <Icon name="arrowLeft" size={size.iconXs} />
-              <Text className="font-medium text-labelSmall text-secondaryText">My projects</Text>
+              <Text className="font-medium text-caption text-secondaryText">My projects</Text>
             </Pressable>
 
             <View className="flex-row items-end justify-between">
               <View className="gap-8">
                 <Text className="font-bold text-pageTitle text-ink">{t.title}</Text>
-                <Text className="font-regular text-bodyUi text-secondaryText">{t.lead}</Text>
+                <Text className="font-regular text-nav text-secondaryText">{t.lead}</Text>
               </View>
               <View className="pb-8">
                 <Button label="Four-stage guide" variant="white" size="sm" onPress={() => setGuideOpen(true)} />
@@ -215,7 +215,14 @@ export default function NewProject() {
               <Sticker
                 crew={start === 'screen' ? 'mateMake' : 'mateMoveIt'}
                 width={start === 'screen' ? size.setupMateMake : size.setupMateMoveIt}
-                style={{ position: 'absolute', left: start === 'screen' ? size.setupMateMakeLeft : size.setupMateMoveItLeft, bottom: '100%' }}
+                // Measured from the card's right edge, so a narrower card keeps Mate clear of the guide button.
+                style={{
+                  position: 'absolute',
+                  right:
+                    size.setupContent -
+                    (start === 'screen' ? size.setupMateMakeLeft + size.setupMateMake : size.setupMateMoveItLeft + size.setupMateMoveIt),
+                  bottom: '100%',
+                }}
               />
               <View className="gap-16">
                 <Text className="font-semibold text-cardTitle text-ink">{t.section}</Text>

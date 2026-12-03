@@ -83,6 +83,16 @@ export const fontFamily = {
   extrabold: 'DMSans_800ExtraBold', // Account · Credits & usage / Plans titles and stat numbers
 } as const;
 
+/**
+ * Responsive breakpoints (min width, px). The site is designed at 1440 and must also lay out at tablet width.
+ * Base classes are the tablet layout; lg: and xl: add the wider layouts (Tailwind screens, from here).
+ */
+export const breakpoint = {
+  md: 768, // tablet portrait, the narrowest supported width
+  lg: 1024, // tablet landscape, small laptop
+  xl: 1280, // laptop and the 1440 design
+} as const;
+
 /** Type scale: size / line height in px. */
 export const type = {
   display: { size: 56, lineHeight: 60, weight: 'bold' },
@@ -532,6 +542,7 @@ export const size = {
   heroLeadTop: 445,
   heroButtonsTop: 571,
   heroNoteTop: 652,
+  heroStackCopyHeight: 720, // tablet hero: the copy column (note at 652 + its line + 48) before the arch
   heroDivider: 560,
   heroDividerTop: 711,
   heroPathLabelTop: 732,
@@ -833,7 +844,7 @@ export const shadow = {
   sticker: { offsetY: 2, blur: 3, opacity: 0.14 }, // crew sticker
 } as const;
 
-export const tokens = { color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };
+export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };
 export default tokens;
 
 /**
@@ -873,6 +884,7 @@ export const email = {
   wordmark: { width: 143, height: 25 }, // 140 px geometric wordmark + its 1.5 px white edge for dark mode
   mate: { width: 76, height: 80 }, // Sticker v3 · Mate · Orient export incl. its die-cut edge (64 px body)
   accent: 4, // bar on top of the card
+  band: { width: 598, height: 40 }, // pattern band · Crew mosaic at the bottom of the card, full inner width
   cardRadius: 16,
   cardPadding: 40,
   cardPaddingPhone: 24,

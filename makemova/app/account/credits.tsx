@@ -29,7 +29,7 @@ const free = [
 
 function Stat({ label, value, note, used }: { label: string; value: number; note: string; used?: number }) {
   return (
-    <View className="w-creditsColumn gap-8 rounded-16 border border-border bg-white p-24">
+    <View className="flex-1 gap-8 rounded-16 border border-border bg-white p-24">
       <Text className="font-medium text-caption text-secondaryText">{label}</Text>
       <Text className="font-extrabold text-accountTitle text-ink">{value}</Text>
       <Text className="font-medium text-caption text-secondaryText">{note}</Text>
@@ -51,11 +51,11 @@ export default function Credits() {
   return (
     <View className="flex-1 bg-paper">
       <AppNav />
-      <ScrollView className="flex-1" contentContainerClassName="items-center pt-48 pb-96">
-        <View className="w-pageContent gap-40">
+      <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-48 pb-96 lg:px-64">
+        <View className="w-full max-w-pageContent gap-40">
           <View className="flex-row items-end justify-between">
             <View className="gap-8">
-              <Text className="font-extrabold text-accountTitle text-ink">Credits & usage</Text>
+              <Text className="font-bold text-pageTitle text-ink">Credits & usage</Text>
               <Text className="font-regular text-nav text-secondaryText">
                 {`${credits.plan} · ${credits.allowance} credits a month. Cost depends on the AI action.`}
               </Text>
@@ -80,10 +80,10 @@ export default function Credits() {
             />
           </View>
 
-          <View className="flex-row items-start gap-24">
-            <View className="flex-1 overflow-hidden rounded-16 border border-border bg-white">
+          <View className="gap-24 xl:flex-row xl:items-start">
+            <View className="overflow-hidden rounded-16 border border-border bg-white xl:flex-1">
               <View className="flex-row gap-16 border-b border-border px-24 py-16">
-                <Text className="w-creditTopicColumn font-bold text-tableHead text-ink">ONLY A NEW AI REQUEST USES CREDITS</Text>
+                <Text className="flex-1 font-bold text-tableHead text-ink xl:w-creditTopicColumn xl:flex-none">ONLY A NEW AI REQUEST USES CREDITS</Text>
                 <Text className="w-creditPlanColumn font-bold text-tableHead text-ink">AVAILABLE ON</Text>
                 <Text className="font-bold text-tableHead text-ink">COST</Text>
               </View>
@@ -92,7 +92,7 @@ export default function Credits() {
                   key={r.topic}
                   className={`flex-row items-center gap-16 px-24 py-14 ${i < rates.length - 1 ? 'border-b border-border' : ''}`}
                 >
-                  <Text className="w-creditTopicColumn font-regular text-nav text-ink">{r.topic}</Text>
+                  <Text className="flex-1 font-regular text-nav text-ink xl:w-creditTopicColumn xl:flex-none">{r.topic}</Text>
                   <Text className="w-creditPlanColumn font-medium text-caption text-secondaryText">{r.on}</Text>
                   <View className="h-creditCost flex-row items-center gap-6 rounded-pill bg-paper px-12">
                     <Icon name="zap" size={size.iconXs} />
@@ -102,7 +102,7 @@ export default function Credits() {
               ))}
             </View>
 
-            <View className="w-creditsColumn gap-12 rounded-16 border border-border bg-white p-24">
+            <View className="gap-12 rounded-16 border border-border bg-white p-24 xl:w-creditsColumn">
               <Text className="font-bold text-h4 text-ink">Always free · 0 credits</Text>
               <Text className="font-regular text-nav text-secondaryText">Only new AI responses use credits.</Text>
               {free.map((f) => (

@@ -12,6 +12,7 @@ import { Button } from '@/components/Button';
 import type { CritiqueFocus } from '@/components/ChooseCritiqueFocus';
 import { CompareVersions, type CompareVersion } from '@/components/CompareVersions';
 import { CritiqueSaved } from '@/components/CritiqueSaved';
+import { Fit } from '@/components/Fit';
 import { EditDropdown } from '@/components/EditDropdown';
 import { EditSourceDialog } from '@/components/EditSourceDialog';
 import { FeedbackPin } from '@/components/FeedbackPin';
@@ -548,14 +549,14 @@ export default function ProjectWorkspace() {
 
       {/* R8 · Compact workspace header */}
       <View
-        className="h-navHeight flex-row items-center justify-between border-b border-border bg-paper px-64"
+        className="h-navHeight flex-row items-center justify-between border-b border-border bg-paper px-32 lg:px-64"
         style={{ zIndex: 2 }}
       >
-        <Text numberOfLines={1} className="w-column font-semibold text-cardTitle text-ink">
+        <Text numberOfLines={1} className="hidden font-semibold text-cardTitle text-ink xl:flex xl:w-column">
           {ws.title}
         </Text>
         <StageNav current={step} onChange={(s) => go(s)} />
-        <View className="w-column flex-row items-center justify-end gap-12">
+        <View className="flex-row items-center justify-end gap-12 xl:w-column">
           {headerActions && (
             <>
               <View>
@@ -601,275 +602,278 @@ export default function ProjectWorkspace() {
       )}
 
       <ScrollView className="flex-1" contentContainerClassName="items-center">
-        {/* The 1440 frame, centred: the work sits in the middle of the window, as in every Figma frame. */}
-        <View ref={workArea} className="p-24" style={{ width: size.page }}>
-          <View style={{ minHeight: step === 'reflect' ? size.reflectHeight : size.artworkHeight }}>
-            {comparing ? (
-              <View style={{ marginLeft: size.compareModeLeft }}>
-                <CompareVersions
-                  versions={compareVersions}
-                  a={pairA}
-                  b={pairB}
-                  onChange={(side) => {
-                    setChanging(side);
-                    openDialog('addVersion', side);
-                  }}
-                  onUse={(v) => {
-                    setChosen(v);
-                    setVersion(v);
-                    setDecisionOpen(true);
-                    setPanelOpen(true);
-                    if (ws.example) {
-                      // Flow A · CH06: v2 (and v3) arrive with goal and evidence drafted; v1 starts the same way.
-                      setCafeAnswers({ goal: 0, evidence: 0, tradeOff: null });
-                    } else {
-                      setDecision({ reason: '', evidence: null, tradeOff: null, saved: false });
-                    }
-                    setView('decision');
-                  }}
-                  onExit={() => {
-                    setView('work');
-                    setPanelOpen(true);
-                  }}
-                />
-              </View>
-            ) : ownDecision ? (
-              /* R11 · Selected version and decision: the chosen screen, Explain your choice beside it. */
-              <View style={{ marginLeft: size.compareModeLeft - size.versionLabel }}>
-                <View className="flex-row items-center gap-12 pb-12">
-                  <Button label="← Back to comparison" variant="secondary" size="sm" onPress={compare} />
-                  <Text className="font-medium text-labelUi text-ink">{all.find((v) => v.number === chosen)?.name}</Text>
-                </View>
-                {(() => {
-                  const c = all.find((v) => v.number === chosen);
-                  return c?.source ? (
-                    <VersionPreview source={c.source} label={c.name} maxWidth={size.chosenVersion} maxHeight={size.portraitMaxHeight} />
-                  ) : null;
-                })()}
-              </View>
-            ) : step === 'reflect' ? (
-              <View style={{ marginLeft: size.artworkLeft, width: size.artwork }}>
-                {revisionSaved ? (
-                  <ReflectCompare
-                    before={all.find((v) => v.number === startingVersion) ?? null}
-                    after={ws.example ? CAFE[2] : (all.find((v) => v.number === revision?.number) ?? null)}
-                    example={ws.example}
-                  />
-                ) : (
-                  <NoSavedRevision onRevise={() => go('revise')} onBack={() => go('make')} />
-                )}
-              </View>
-            ) : (
-              <View style={{ marginLeft: size.artworkLeft, width: size.artwork }}>{artwork(shown)}</View>
-            )}
-
-            {/* Version switcher · Floating. Hovering a version shows its thumbnail. */}
-            {!comparing && !ownDecision && listed.length > 0 && (
-              <View
-                style={{
-                  position: 'absolute',
-                  left: 0,
-                  top: size.versionTop - ((listed.length - 1) * size.versionRow) / 2,
-                  zIndex: 3,
-                }}
-              >
-                {listed.map((v) => {
-                  const current = v.number === version;
-                  return (
-                    <Pressable
-                      key={v.number}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: current }}
-                      onPress={() => {
-                        setVersion(v.number);
-                        setHoverVersion(null);
-                        if (step === 'make' && view === 'decision') setView('work');
-                      }}
-                      onHoverIn={() => setHoverVersion(v.number)}
-                      onHoverOut={() => setHoverVersion((h) => (h === v.number ? null : h))}
-                      className="h-versionRow flex-row items-center"
-                    >
-                      <View className="h-versionRow w-16 items-center justify-center">
-                        <View className="absolute h-versionRow border-l border-border" />
-                        <View
-                          className={`rounded-pill ${current ? 'h-versionDotCurrent w-versionDotCurrent bg-ink' : 'h-versionDot w-versionDot bg-border'}`}
-                        />
-                      </View>
-                      <View
-                        className={`h-versionLabelHeight w-versionLabel justify-center rounded-6 px-6 ${current ? 'bg-softBlue' : ''}`}
-                      >
-                        <Text className={`font-regular text-labelUi ${current ? 'text-ink' : 'text-secondaryText'}`}>
-                          Version {v.number}
-                        </Text>
-                      </View>
-                      {hoverVersion === v.number && v.source && (
-                        <View
-                          className="gap-6 rounded-12 border border-border bg-white p-8"
-                          style={{ position: 'absolute', left: size.versionLabel + size.connector16 + size.connector16 }}
-                        >
-                          <VersionPreview
-                            source={v.source}
-                            maxWidth={size.versionHoverPreview}
-                            maxHeight={size.versionHoverPreviewHeight}
-                            fill
-                          />
-                          <Text className="font-medium text-labelSmall text-ink">{v.name}</Text>
-                        </View>
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-
-            {/* R10 · Tools open control */}
-            {!comparing && !ownDecision && hasScreen && (step !== 'reflect' || revisionSaved) && (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={panelOpen ? 'Collapse panel' : 'Expand panel'}
-                onPress={() => toolsTrigger.press(() => setPanelOpen((o) => !o))}
-                className="flex-row items-center gap-8"
-                style={[
-                  { position: 'absolute' },
-                  step === 'reflect'
-                    ? { left: size.artworkLeft + size.artwork - size.collapse, top: size.reflectPanelTop }
-                    : { right: 0, top: 0 },
-                ]}
-              >
-                {!panelOpen && step === 'make' && critiqued.includes(version) && (
-                  <Text className="font-regular text-labelSmall text-secondaryText">Details</Text>
-                )}
-                <View
-                  ref={toolsTrigger.ref}
-                  className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white"
-                >
-                  <Icon
-                    name={!panelOpen && step === 'make' ? 'message' : step === 'make' && panelOpen ? 'chevronDown' : 'arrowRight'}
-                    size={size.icon}
-                  />
-                </View>
-              </Pressable>
-            )}
-
-            {!comparing && (hasScreen || step === 'brief') && (step !== 'reflect' || revisionSaved) && (
-              <View
-                style={[
-                  { position: 'absolute' },
-                  step === 'reflect'
-                    ? {
-                        left: size.artworkLeft + size.reflectPanelLeft,
-                        top: size.reflectPanelTop + size.reflectSurfaceTop,
-                        width: size.reflectPanel,
+        {/* The 1440 frame, centred: the work sits in the middle of the window, as in every Figma frame.
+            Narrower windows (laptops, tablets) see the whole frame scaled down rather than cut off. */}
+        <Fit width={size.page} className="self-stretch">
+          <View ref={workArea} className="p-24" style={{ width: size.page }}>
+            <View style={{ minHeight: step === 'reflect' ? size.reflectHeight : size.artworkHeight }}>
+              {comparing ? (
+                <View style={{ marginLeft: size.compareModeLeft }}>
+                  <CompareVersions
+                    versions={compareVersions}
+                    a={pairA}
+                    b={pairB}
+                    onChange={(side) => {
+                      setChanging(side);
+                      openDialog('addVersion', side);
+                    }}
+                    onUse={(v) => {
+                      setChosen(v);
+                      setVersion(v);
+                      setDecisionOpen(true);
+                      setPanelOpen(true);
+                      if (ws.example) {
+                        // Flow A · CH06: v2 (and v3) arrive with goal and evidence drafted; v1 starts the same way.
+                        setCafeAnswers({ goal: 0, evidence: 0, tradeOff: null });
+                      } else {
+                        setDecision({ reason: '', evidence: null, tradeOff: null, saved: false });
                       }
-                    : ownDecision
-                      ? { right: 0, top: 0, width: size.decisionPanel }
-                      : { right: 0, top: size.panelTop, width: step === 'make' && (view === 'work' || view === 'direction') ? size.panelMake : size.panel },
-                ]}
-              >
-                <LiquidFold
-                  open={panelOpen}
-                  from={toolsTrigger}
-                  within={workArea}
-                  // Brief and the Tools are looked at, not written in: a press anywhere else folds them away.
-                  onOutside={
-                    !dialog && (step === 'brief' || (step === 'make' && view === 'work')) ? () => setPanelOpen(false) : undefined
-                  }
+                      setView('decision');
+                    }}
+                    onExit={() => {
+                      setView('work');
+                      setPanelOpen(true);
+                    }}
+                  />
+                </View>
+              ) : ownDecision ? (
+                /* R11 · Selected version and decision: the chosen screen, Explain your choice beside it. */
+                <View style={{ marginLeft: size.compareModeLeft - size.versionLabel }}>
+                  <View className="flex-row items-center gap-12 pb-12">
+                    <Button label="← Back to comparison" variant="secondary" size="sm" onPress={compare} />
+                    <Text className="font-medium text-labelUi text-ink">{all.find((v) => v.number === chosen)?.name}</Text>
+                  </View>
+                  {(() => {
+                    const c = all.find((v) => v.number === chosen);
+                    return c?.source ? (
+                      <VersionPreview source={c.source} label={c.name} maxWidth={size.chosenVersion} maxHeight={size.portraitMaxHeight} />
+                    ) : null;
+                  })()}
+                </View>
+              ) : step === 'reflect' ? (
+                <View style={{ marginLeft: size.artworkLeft, width: size.artwork }}>
+                  {revisionSaved ? (
+                    <ReflectCompare
+                      before={all.find((v) => v.number === startingVersion) ?? null}
+                      after={ws.example ? CAFE[2] : (all.find((v) => v.number === revision?.number) ?? null)}
+                      example={ws.example}
+                    />
+                  ) : (
+                    <NoSavedRevision onRevise={() => go('revise')} onBack={() => go('make')} />
+                  )}
+                </View>
+              ) : (
+                <View style={{ marginLeft: size.artworkLeft, width: size.artwork }}>{artwork(shown)}</View>
+              )}
+
+              {/* Version switcher · Floating. Hovering a version shows its thumbnail. */}
+              {!comparing && !ownDecision && listed.length > 0 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: size.versionTop - ((listed.length - 1) * size.versionRow) / 2,
+                    zIndex: 3,
+                  }}
                 >
-                  {step === 'brief' && (
-                    <BriefPanel title={ws.example ? 'The café brief' : 'Your brief'} audience={ws.audience} goal={ws.goal} />
-                  )}
-                  {step === 'make' && view === 'work' && (
-                    <MakePanel
-                      version={shown?.name ?? `v${version}`}
-                      balance={balance}
-                      onCritique={(focus: CritiqueFocus) => (ws.example ? critiqueExample() : critiqueOwn(focus))}
-                      onCompare={compare}
-                      onGuidelines={() => openDialog('guidelines')}
-                      onPlans={() => router.push('/account/plans')}
-                    />
-                  )}
-                  {step === 'make' && view === 'direction' && (
-                    <AddDirectionPanel
-                      example={ws.example}
-                      next={ws.example ? 2 : Math.max(0, ...all.map((v) => v.number)) + 1}
-                      change={ws.example ? EXAMPLE_COPY.direction : `Change one thing toward your goal: ${ws.goal}`}
-                      constant={ws.example ? EXAMPLE_COPY.constant : 'Same audience, content, images and screen size.'}
-                      onSample={() => {
-                        setCafeHas(2);
-                        setVersion(2);
-                        setView('work');
-                        setPanelOpen(true);
-                      }}
-                      onUpload={() => openDialog('add', 'version')}
-                      onBack={() => {
-                        setView('work');
-                        setPanelOpen(true);
-                      }}
-                    />
-                  )}
-                  {step === 'make' && view === 'decision' && ws.example && (
-                    <ExplainPanel
-                      chosen={cafeChosen}
-                      answers={cafeAnswers}
-                      onAnswers={setCafeAnswers}
-                      onBack={compare}
-                      onTips={() => openDialog('decisionTips')}
-                    />
-                  )}
-                  {ownDecision && (
-                    <>
-                      <LiquidFold open={decisionOpen} from={decisionTrigger}>
-                        <ExplainYourChoice
-                          decision={decision}
-                          onDecision={setDecision}
-                          onFold={() => setDecisionOpen(false)}
-                          onNext={() => go('revise')}
-                        />
-                      </LiquidFold>
-                      {!decisionOpen && (
-                        <Pressable
-                          accessibilityRole="button"
-                          onPress={() => decisionTrigger.press(() => setDecisionOpen(true))}
-                          className="flex-row items-center justify-end gap-8"
-                        >
-                          <Text className="font-regular text-labelSmall text-secondaryText">Decision</Text>
+                  {listed.map((v) => {
+                    const current = v.number === version;
+                    return (
+                      <Pressable
+                        key={v.number}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: current }}
+                        onPress={() => {
+                          setVersion(v.number);
+                          setHoverVersion(null);
+                          if (step === 'make' && view === 'decision') setView('work');
+                        }}
+                        onHoverIn={() => setHoverVersion(v.number)}
+                        onHoverOut={() => setHoverVersion((h) => (h === v.number ? null : h))}
+                        className="h-versionRow flex-row items-center"
+                      >
+                        <View className="h-versionRow w-16 items-center justify-center">
+                          <View className="absolute h-versionRow border-l border-border" />
                           <View
-                            ref={decisionTrigger.ref}
-                            className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white"
+                            className={`rounded-pill ${current ? 'h-versionDotCurrent w-versionDotCurrent bg-ink' : 'h-versionDot w-versionDot bg-border'}`}
+                          />
+                        </View>
+                        <View
+                          className={`h-versionLabelHeight w-versionLabel justify-center rounded-6 px-6 ${current ? 'bg-softBlue' : ''}`}
+                        >
+                          <Text className={`font-regular text-labelUi ${current ? 'text-ink' : 'text-secondaryText'}`}>
+                            Version {v.number}
+                          </Text>
+                        </View>
+                        {hoverVersion === v.number && v.source && (
+                          <View
+                            className="gap-6 rounded-12 border border-border bg-white p-8"
+                            style={{ position: 'absolute', left: size.versionLabel + size.connector16 + size.connector16 }}
                           >
-                            <Icon name="message" size={size.icon} />
+                            <VersionPreview
+                              source={v.source}
+                              maxWidth={size.versionHoverPreview}
+                              maxHeight={size.versionHoverPreviewHeight}
+                              fill
+                            />
+                            <Text className="font-medium text-labelSmall text-ink">{v.name}</Text>
                           </View>
-                        </Pressable>
-                      )}
-                    </>
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+
+              {/* R10 · Tools open control */}
+              {!comparing && !ownDecision && hasScreen && (step !== 'reflect' || revisionSaved) && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={panelOpen ? 'Collapse panel' : 'Expand panel'}
+                  onPress={() => toolsTrigger.press(() => setPanelOpen((o) => !o))}
+                  className="flex-row items-center gap-8"
+                  style={[
+                    { position: 'absolute' },
+                    step === 'reflect'
+                      ? { left: size.artworkLeft + size.artwork - size.collapse, top: size.reflectPanelTop }
+                      : { right: 0, top: 0 },
+                  ]}
+                >
+                  {!panelOpen && step === 'make' && critiqued.includes(version) && (
+                    <Text className="font-regular text-labelSmall text-secondaryText">Details</Text>
                   )}
-                  {step === 'revise' && (
-                    <RevisePanel
-                      example={ws.example}
-                      starting={ws.example ? `v${startingVersion} · Current` : `v${startingVersion} · Selected`}
-                      lead={ws.example ? EXAMPLE_COPY.revise : `Keep what works and change one thing toward: ${ws.goal}`}
-                      file={ws.example ? { name: 'cafe-revision.png', meta: 'PNG · 1.2 MB' } : (revision?.file ?? null)}
-                      onSource={() => openDialog(ws.example ? 'source' : 'sourceGuide')}
-                      onUpload={() => openDialog('addShot', 'revision')}
-                      onTips={() => openDialog('revisionTips')}
-                      onWhy={() => openDialog('why')}
+                  <View
+                    ref={toolsTrigger.ref}
+                    className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white"
+                  >
+                    <Icon
+                      name={!panelOpen && step === 'make' ? 'message' : step === 'make' && panelOpen ? 'chevronDown' : 'arrowRight'}
+                      size={size.icon}
                     />
-                  )}
-                  {step === 'reflect' && (
-                    <ReflectPanel
-                      example={ws.example}
-                      takeaway={takeaway}
-                      onTakeaway={setTakeaway}
-                      onNotes={() => openDialog('notes')}
-                      onBack={() => go('make')}
-                      onFinish={() => router.replace('/projects')}
-                    />
-                  )}
-                </LiquidFold>
-              </View>
-            )}
+                  </View>
+                </Pressable>
+              )}
+
+              {!comparing && (hasScreen || step === 'brief') && (step !== 'reflect' || revisionSaved) && (
+                <View
+                  style={[
+                    { position: 'absolute' },
+                    step === 'reflect'
+                      ? {
+                          left: size.artworkLeft + size.reflectPanelLeft,
+                          top: size.reflectPanelTop + size.reflectSurfaceTop,
+                          width: size.reflectPanel,
+                        }
+                      : ownDecision
+                        ? { right: 0, top: 0, width: size.decisionPanel }
+                        : { right: 0, top: size.panelTop, width: step === 'make' && (view === 'work' || view === 'direction') ? size.panelMake : size.panel },
+                  ]}
+                >
+                  <LiquidFold
+                    open={panelOpen}
+                    from={toolsTrigger}
+                    within={workArea}
+                    // Brief and the Tools are looked at, not written in: a press anywhere else folds them away.
+                    onOutside={
+                      !dialog && (step === 'brief' || (step === 'make' && view === 'work')) ? () => setPanelOpen(false) : undefined
+                    }
+                  >
+                    {step === 'brief' && (
+                      <BriefPanel title={ws.example ? 'The café brief' : 'Your brief'} audience={ws.audience} goal={ws.goal} />
+                    )}
+                    {step === 'make' && view === 'work' && (
+                      <MakePanel
+                        version={shown?.name ?? `v${version}`}
+                        balance={balance}
+                        onCritique={(focus: CritiqueFocus) => (ws.example ? critiqueExample() : critiqueOwn(focus))}
+                        onCompare={compare}
+                        onGuidelines={() => openDialog('guidelines')}
+                        onPlans={() => router.push('/account/plans')}
+                      />
+                    )}
+                    {step === 'make' && view === 'direction' && (
+                      <AddDirectionPanel
+                        example={ws.example}
+                        next={ws.example ? 2 : Math.max(0, ...all.map((v) => v.number)) + 1}
+                        change={ws.example ? EXAMPLE_COPY.direction : `Change one thing toward your goal: ${ws.goal}`}
+                        constant={ws.example ? EXAMPLE_COPY.constant : 'Same audience, content, images and screen size.'}
+                        onSample={() => {
+                          setCafeHas(2);
+                          setVersion(2);
+                          setView('work');
+                          setPanelOpen(true);
+                        }}
+                        onUpload={() => openDialog('add', 'version')}
+                        onBack={() => {
+                          setView('work');
+                          setPanelOpen(true);
+                        }}
+                      />
+                    )}
+                    {step === 'make' && view === 'decision' && ws.example && (
+                      <ExplainPanel
+                        chosen={cafeChosen}
+                        answers={cafeAnswers}
+                        onAnswers={setCafeAnswers}
+                        onBack={compare}
+                        onTips={() => openDialog('decisionTips')}
+                      />
+                    )}
+                    {ownDecision && (
+                      <>
+                        <LiquidFold open={decisionOpen} from={decisionTrigger}>
+                          <ExplainYourChoice
+                            decision={decision}
+                            onDecision={setDecision}
+                            onFold={() => setDecisionOpen(false)}
+                            onNext={() => go('revise')}
+                          />
+                        </LiquidFold>
+                        {!decisionOpen && (
+                          <Pressable
+                            accessibilityRole="button"
+                            onPress={() => decisionTrigger.press(() => setDecisionOpen(true))}
+                            className="flex-row items-center justify-end gap-8"
+                          >
+                            <Text className="font-regular text-labelSmall text-secondaryText">Decision</Text>
+                            <View
+                              ref={decisionTrigger.ref}
+                              className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white"
+                            >
+                              <Icon name="message" size={size.icon} />
+                            </View>
+                          </Pressable>
+                        )}
+                      </>
+                    )}
+                    {step === 'revise' && (
+                      <RevisePanel
+                        example={ws.example}
+                        starting={ws.example ? `v${startingVersion} · Current` : `v${startingVersion} · Selected`}
+                        lead={ws.example ? EXAMPLE_COPY.revise : `Keep what works and change one thing toward: ${ws.goal}`}
+                        file={ws.example ? { name: 'cafe-revision.png', meta: 'PNG · 1.2 MB' } : (revision?.file ?? null)}
+                        onSource={() => openDialog(ws.example ? 'source' : 'sourceGuide')}
+                        onUpload={() => openDialog('addShot', 'revision')}
+                        onTips={() => openDialog('revisionTips')}
+                        onWhy={() => openDialog('why')}
+                      />
+                    )}
+                    {step === 'reflect' && (
+                      <ReflectPanel
+                        example={ws.example}
+                        takeaway={takeaway}
+                        onTakeaway={setTakeaway}
+                        onNotes={() => openDialog('notes')}
+                        onBack={() => go('make')}
+                        onFinish={() => router.replace('/projects')}
+                      />
+                    )}
+                  </LiquidFold>
+                </View>
+              )}
+            </View>
           </View>
-        </View>
+        </Fit>
       </ScrollView>
 
       {critiqueToast && <CritiqueSaved onClose={() => setCritiqueToast(false)} />}

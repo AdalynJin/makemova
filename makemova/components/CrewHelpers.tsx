@@ -61,7 +61,7 @@ export function CrewHelpers({ crew }: { crew: CrewCardProps[] }) {
   );
 
   return (
-    <View ref={row as never} className="flex-row gap-24">
+    <View ref={row as never} className="flex-row flex-wrap justify-center gap-24 xl:flex-nowrap xl:justify-start">
       {crew.map((c, i) => (
         <CrewCard key={c.name} {...c} look={looks[i]} cue={cues[i]} onHover={setHovered} />
       ))}
