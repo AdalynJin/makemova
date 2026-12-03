@@ -1,19 +1,23 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, PanResponder, Pressable, Text, View } from 'react-native';
+import { Animated, PanResponder, Platform, Pressable, Text, View } from 'react-native';
 
 import { CrewFigure } from '@/components/CrewFigure';
 import { Icon } from '@/components/Icon';
+import { ImageCompare, type ImageCompareHandle } from '@/components/ImageCompare';
 import { easeOut, useEvery, useGlide, useInView, useReducedMotion } from '@/lib/motion';
 import { asset } from '@/lib/ui';
-import { color, play, size, space } from '@/tokens';
+import { color, compareJelly, play, size, space } from '@/tokens';
 
 const WIDTH = size.compareSlide;
 const clamp = (x: number) => Math.max(0, Math.min(WIDTH, x));
+const WEB = Platform.OS === 'web';
 
 /**
  * Figma: Visual · Compare, revise, reflect (11125:39038). The two frames become one that you drag between
  * v2 and v3; the chips slide to one version, and Versa's eyes follow the line. Arrow keys work too.
+ * Web: the line is jelly (Bencho Image compare, components/ImageCompare.tsx). It bows on a fast drag, the v2
+ * side is cut along the same curve, a flick glides to the edge, and the knob grows on hover and dips when held.
  */
 export function CompareVisual() {
   const reduced = useReducedMotion();
@@ -45,7 +49,9 @@ export function CompareVisual() {
   const frame = useRef<unknown>(null);
   const inView = useInView(frame);
   useEvery(play.actEvery, () => setIdle((n) => n + 1), inView && !reduced, play.firstTurn);
-  const place = (next: number, slow = false) => {
+  const jelly = useRef<ImageCompareHandle>(null);
+  /** Everything that follows the line: the value, the chips, Versa. */
+  const follow = (next: number, slow = false) => {
     const to = clamp(next);
     at.current = to;
     setPercent(Math.round((to / WIDTH) * 100));
@@ -66,6 +72,12 @@ export function CompareVisual() {
       clearTimeout(settle.current);
       settle.current = setTimeout(() => glide.to(pose), play.look);
     }
+    return to;
+  };
+  const place = (next: number, slow = false) => {
+    // Web: the jelly slider glides itself, and reports back through follow.
+    if (WEB && jelly.current) return jelly.current.glide(clamp(next) / WIDTH);
+    const to = follow(next, slow);
     if (slow && !reduced) Animated.timing(x, { toValue: to, duration: play.slide, easing: easeOut, useNativeDriver: false }).start();
     else x.setValue(to);
   };
@@ -109,6 +121,14 @@ export function CompareVisual() {
   };
 
   const shot = { width: WIDTH, height: size.compareSlideHeight };
+  const knob = (
+    <View className="flex-row items-center justify-center">
+      <View style={{ transform: [{ scaleX: -1 }] }}>
+        <Icon name="arrowRightWhite" size={size.iconXs} />
+      </View>
+      <Icon name="arrowRightWhite" size={size.iconXs} />
+    </View>
+  );
   const web = { tabIndex: 0, onKeyDown, onBlur: () => setRing(true) } as object;
 
   return (
@@ -117,50 +137,68 @@ export function CompareVisual() {
         className="rounded-18 border border-border bg-white"
         style={{ position: 'absolute', left: space[40], top: size.compareCardTop, width: size.compareCardWidth, padding: space[12] - 1 }}
       >
-        <View
-          ref={box as never}
-          {...pan.panHandlers}
-          {...web}
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel="Compare v2 and v3"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percent}
-          aria-valuetext={`${percent}% v2, ${100 - percent}% v3`}
-          className="overflow-hidden"
-          style={[shot, { cursor: 'ew-resize', touchAction: 'pan-y', userSelect: 'none', outlineColor: color.ink, ...(ring ? {} : { outlineStyle: 'none' }) } as object]}
-        >
-          <View pointerEvents="none" style={shot}>
-            <Image source={asset.cafe3} style={shot} contentFit="cover" />
-            <Animated.View style={{ position: 'absolute', left: 0, top: 0, height: shot.height, width: x, overflow: 'hidden' }}>
-              <Image source={asset.cafe2} style={shot} contentFit="cover" />
-            </Animated.View>
-            <Animated.View
-              style={{
-                position: 'absolute',
-                alignItems: 'center',
-                justifyContent: 'center',
-                top: 0,
-                left: -size.compareHandle / 2,
-                width: size.compareHandle,
-                height: shot.height,
-                transform: [{ translateX: x }],
-              }}
-            >
-              <View className="bg-ink" style={{ position: 'absolute', top: 0, bottom: 0, width: size.compareLine }} />
-              <View
-                className="flex-row items-center justify-center rounded-pill bg-ink"
-                style={{ width: size.compareHandle, height: size.compareHandle }}
+        {WEB ? (
+          <ImageCompare
+            ref={jelly}
+            w={WIDTH}
+            h={shot.height}
+            corner={0}
+            labels={false}
+            before={<Image source={asset.cafe2} style={shot} contentFit="cover" />}
+            after={<Image source={asset.cafe3} style={shot} contentFit="cover" />}
+            knob={knob}
+            look={compareJelly}
+            label="Compare v2 and v3"
+            valueText={(n) => `${n}% v2, ${100 - n}% v3`}
+            onChange={(p, held) => follow(p * WIDTH, !held)}
+            reduced={reduced}
+          />
+        ) : (
+          <View
+            ref={box as never}
+            {...pan.panHandlers}
+            {...web}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel="Compare v2 and v3"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-valuetext={`${percent}% v2, ${100 - percent}% v3`}
+            className="overflow-hidden"
+            style={[shot, { cursor: 'ew-resize', touchAction: 'pan-y', userSelect: 'none', outlineColor: color.ink, ...(ring ? {} : { outlineStyle: 'none' }) } as object]}
+          >
+            <View pointerEvents="none" style={shot}>
+              <Image source={asset.cafe3} style={shot} contentFit="cover" />
+              <Animated.View style={{ position: 'absolute', left: 0, top: 0, height: shot.height, width: x, overflow: 'hidden' }}>
+                <Image source={asset.cafe2} style={shot} contentFit="cover" />
+              </Animated.View>
+              <Animated.View
+                style={{
+                  position: 'absolute',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  top: 0,
+                  left: -size.compareHandle / 2,
+                  width: size.compareHandle,
+                  height: shot.height,
+                  transform: [{ translateX: x }],
+                }}
               >
-                <View style={{ transform: [{ scaleX: -1 }] }}>
+                <View className="bg-ink" style={{ position: 'absolute', top: 0, bottom: 0, width: size.compareLine }} />
+                <View
+                  className="flex-row items-center justify-center rounded-pill bg-ink"
+                  style={{ width: size.compareHandle, height: size.compareHandle }}
+                >
+                  <View style={{ transform: [{ scaleX: -1 }] }}>
+                    <Icon name="arrowRightWhite" size={size.iconXs} />
+                  </View>
                   <Icon name="arrowRightWhite" size={size.iconXs} />
                 </View>
-                <Icon name="arrowRightWhite" size={size.iconXs} />
-              </View>
-            </Animated.View>
+              </Animated.View>
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       <View
