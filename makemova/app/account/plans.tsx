@@ -12,6 +12,8 @@ import { size } from '@/tokens';
 type Plan = {
   name: string;
   price: string;
+  /** Small grey words after the price, on the same line, as in Figma Account · Plans */
+  per?: string;
   note: string;
   features: readonly string[];
   action: string;
@@ -20,21 +22,23 @@ type Plan = {
 const plans: Plan[] = [
   {
     name: 'Free Preview',
-    price: 'Free',
+    price: '$0',
     note: 'Try the first stages',
     features: ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'],
     action: 'Included',
   },
   {
     name: 'Project Pass',
-    price: 'One payment',
+    price: '$19',
+    per: ' one-time',
     note: 'One project you choose',
     features: ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'],
     action: 'Get Project Pass',
   },
   {
     name: 'Studio',
-    price: 'Per month',
+    price: '$12',
+    per: ' / month',
     note: 'Ongoing practice',
     features: ['400 credits each month', '2 active projects', 'History and decisions across projects'],
     action: 'Current plan',
@@ -100,7 +104,10 @@ export default function Plans() {
                     )}
                   </View>
                   <View className="gap-4">
-                    <Text className="font-bold text-planPrice text-ink">{p.price}</Text>
+                    <Text className="font-bold text-planPrice text-ink">
+                      {p.price}
+                      {p.per ? <Text className="font-medium text-nav text-secondaryText">{p.per}</Text> : null}
+                    </Text>
                     <Text className="font-medium text-caption text-secondaryText">{p.note}</Text>
                   </View>
                   <View className="gap-10">
