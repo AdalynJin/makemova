@@ -129,8 +129,8 @@ export function useTechText(
     const frame = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0, index: -1 };
     const damping = 2 * Math.sqrt(t.spring) * (1 - clamp01(t.bounce) * 0.96);
 
-    const sprite = (g: Glyph, stroke: boolean): Art => {
-      const pad = Math.ceil(t.strokeWidth * 2 + 4);
+    const sprite = (g: Glyph, stroke: boolean, room = 0): Art => {
+      const pad = Math.ceil(t.strokeWidth * 2 + 4 + room);
       const left = g.box.x1 - pad;
       const top = g.box.y1 - pad;
       const image = document.createElement('canvas');
@@ -159,6 +159,39 @@ export function useTechText(
         c.fillText(g.char, g.x, g.baseline);
       }
       return { image, left, top };
+    };
+
+    /**
+     * The letter's ink box, read from the pixels the canvas actually drew. Some browsers (Chrome on Windows) report
+     * a measureText ascent and descent that do not match where fillText puts the letter, so a box built from those
+     * numbers sat above the letter and cut its outline off. The frame now hugs what is drawn.
+     */
+    const inkBox = (art: Art): Box | null => {
+      const c = art.image.getContext('2d');
+      const w = art.image.width;
+      const h = art.image.height;
+      if (!c || w < 1 || h < 1) return null;
+      let data: Uint8ClampedArray;
+      try {
+        data = c.getImageData(0, 0, w, h).data;
+      } catch {
+        return null;
+      }
+      let x1 = w;
+      let y1 = h;
+      let x2 = -1;
+      let y2 = -1;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (data[(y * w + x) * 4 + 3] < t.inkAlpha) continue;
+          if (x < x1) x1 = x;
+          if (x > x2) x2 = x;
+          if (y < y1) y1 = y;
+          if (y > y2) y2 = y;
+        }
+      }
+      if (x2 < 0) return null;
+      return { x1: art.left + x1 / dpr, y1: art.top + y1 / dpr, x2: art.left + (x2 + 1) / dpr, y2: art.top + (y2 + 1) / dpr };
     };
 
     /** Reads every letter's place from the DOM, so the canvas lines up with the real text at any size. */
@@ -229,6 +262,9 @@ export function useTechText(
           fill: null,
           dashes: null,
         };
+        // Draw with room to spare, take the box from the ink, then cut both sprites to that box
+        const drawn = inkBox(sprite(g, false, parseFloat(style.fontSize) || 0));
+        if (drawn) g.box = drawn;
         g.fill = sprite(g, false);
         g.dashes = sprite(g, true);
         return g;

@@ -931,6 +931,7 @@ export const techText = {
   frameGlide: 0.08,
   dragGlide: 0.03,
   fontCheckSlack: 1.5, // px a canvas letter's width may differ from the page before the canvas font counts as wrong
+  inkAlpha: 32, // a canvas pixel at least this opaque (of 255) counts as the letter's ink for its frame
   canvasFontPrefix: 'makemovaCanvas_', // the canvas's private copy of the page font is loaded under this family name
 } as const;
 
