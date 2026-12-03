@@ -1,4 +1,4 @@
-import { blur, color, opacity, shadow } from '@/tokens';
+import { blur, border, color, opacity, shadow } from '@/tokens';
 
 /** Hex + alpha → rgba(), so shadows stay built from tokens. */
 export function alpha(hex: string, a: number) {
@@ -34,9 +34,17 @@ export const hoverShadow = {
   boxShadow: `0px ${shadow.hover.offsetY}px ${shadow.hover.blur}px ${alpha(color.hoverShadow, shadow.hover.opacity)}`,
 };
 
-/** Crew sticker drop shadow, drawn around the art itself (web). */
+/**
+ * Crew sticker effect, drawn around the art itself (web): a white die-cut edge, then a soft drop shadow.
+ * The edge is four hard white copies nudged left, right, up and down, so every character, sprite and peek
+ * gets the same edge width whatever its own export carries.
+ */
+const edge = border.stickerEdge;
 export const stickerShadow = {
-  filter: `drop-shadow(0px ${shadow.sticker.offsetY}px ${shadow.sticker.blur}px ${alpha(color.ink, shadow.sticker.opacity)})`,
+  filter: [
+    ...[[edge, 0], [-edge, 0], [0, edge], [0, -edge]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color.white})`),
+    `drop-shadow(0px ${shadow.sticker.offsetY}px ${shadow.sticker.blur}px ${alpha(color.ink, shadow.sticker.opacity)})`,
+  ].join(' '),
 } as object;
 
 /** Every static Figma export the screens use. */

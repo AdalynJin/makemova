@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { asset } from '@/lib/ui';
+import { asset, stickerShadow } from '@/lib/ui';
 import { crewArt } from '@/tokens';
 
 /**
@@ -21,7 +21,7 @@ type Props = {
 
 /**
  * Figma: Sticker v3 / Character peek (Refined 11085:17520). One PNG exported at 2x from the placement,
- * die-cut edge and shadow included. The view is the placement frame; the art overflows it exactly as in
+ * die-cut edge and shadow included, with the shared sticker edge and shadow on top (lib/ui). The view is the placement frame; the art overflows it exactly as in
  * Figma (peeks rise above the card they stand on), with no box behind it.
  */
 export function Sticker({ crew, width, size, style }: Props) {
@@ -32,7 +32,7 @@ export function Sticker({ crew, width, size, style }: Props) {
   const outerW = width ? frameW : (size ?? frameW);
   const outerH = width ? frameH : (size ?? frameH);
   return (
-    <View pointerEvents="none" style={[{ width: outerW, height: outerH }, style]}>
+    <View pointerEvents="none" style={[{ width: outerW, height: outerH }, stickerShadow, style]}>
       <Image
         source={asset.crewV3[crew]}
         style={{

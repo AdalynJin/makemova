@@ -3,17 +3,20 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Breadcrumb } from '@/components/Breadcrumb';
+import { ChooseStart } from '@/components/ChooseStart';
 import { DecisionPanel } from '@/components/DecisionPanel';
 import { FeedbackNote, type FeedbackNoteState } from '@/components/FeedbackNote';
 import { FeedbackPin } from '@/components/FeedbackPin';
 import { FocusChoice } from '@/components/FocusChoice';
 import { LearningPath, type LearningPathStage } from '@/components/LearningPath';
+import { Motion } from '@/components/Motion';
 import { NavigationItem, type NavigationItemState } from '@/components/NavigationItem';
 import { PillAction, type PillActionState, type PillActionType } from '@/components/PillAction';
 import { ScreenshotUpload, type ScreenshotUploadState } from '@/components/ScreenshotUpload';
 import { StatusNotice, type StatusNoticeState } from '@/components/StatusNotice';
 import { TextField, type TextFieldState } from '@/components/TextField';
-import { feedbackPinArt } from '@/tokens';
+import { Sticker } from '@/components/Sticker';
+import { feedbackPinArt, size } from '@/tokens';
 
 /**
  * Dev screen: every component in every state, labeled.
@@ -148,6 +151,19 @@ export default function Dev() {
               />
             </Case>
           ))}
+        </Section>
+
+        <Section name="Crew stickers">
+          <Case label="sticker · motion · peeks, one white edge and shadow">
+            <View className="flex-row items-end gap-32">
+              <Sticker crew="mate" width={size.iconBox} />
+              <Sticker crew="versa" width={size.iconBox} />
+              <Motion name="hello" width={size.motionRevise} />
+            </View>
+            <View className="pt-96">
+              <ChooseStart />
+            </View>
+          </Case>
         </Section>
 
         <Section name="Feedback pin">

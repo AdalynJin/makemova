@@ -815,7 +815,7 @@ export const play = {
 export const opacity = {
   patternWelcome: 0.05,
   patternAccount: 0.125,
-  patternProjects: 0.062,
+  patternProjects: 0.04,
   scrim: 0.32, // dialog page backdrop, ink at 32%
 } as const;
 
@@ -830,6 +830,7 @@ export const border = {
   dash: 1.5, // drop zones, drafts, locked steps (dashed)
   chosen: 3, // chosen version
   radio: 5, // chosen answer
+  stickerEdge: 2, // white die-cut edge drawn around every crew character, on top of any edge in the art
 } as const;
 
 /** Card shadow from the Week 8 hi-fi (0 8 24, 14%). */
@@ -841,7 +842,7 @@ export const shadow = {
   dialog: { offsetY: 16, blur: 48, spread: -8, opacity: 0.12, nearOffsetY: 2, nearBlur: 6, nearOpacity: 0.06 },
   tools: { offsetY: 10, blur: 28, opacity: 0.14 }, // R7 · Tools panel
   hover: { offsetY: 8, blur: 24, opacity: 0.16 }, // MOVA · Hover preview
-  sticker: { offsetY: 2, blur: 3, opacity: 0.14 }, // crew sticker
+  sticker: { offsetY: 2, blur: 4, opacity: 0.16 }, // crew sticker, under the white edge
 } as const;
 
 export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };

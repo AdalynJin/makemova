@@ -167,7 +167,7 @@ export default function Projects() {
     <View className="flex-1 bg-paper">
       <AppNav />
       <View className="flex-1">
-        {/* Figma: MOVA · Decorative background / Projects. Crew mosaic at 6.2%, repeat from the body top-left. */}
+        {/* Figma: MOVA · Decorative background / Projects. Crew mosaic at 4%, repeat from the body top-left. */}
         <CrewMosaic opacity={opacity.patternProjects} />
         <ScrollView className="flex-1" contentContainerClassName="px-32 pt-64 pb-96 lg:px-64">
           {load.status === 'loading' && (
