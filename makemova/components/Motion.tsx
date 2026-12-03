@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 
-import { asset, stickerShadow, stickerShadowOnCard } from '@/lib/ui';
+import { asset, motionShadow, motionShadowOnCard } from '@/lib/ui';
 import { motion } from '@/tokens';
 
 export type MotionName = Exclude<keyof typeof motion, 'frame'>;
@@ -46,7 +46,7 @@ export function Motion({ name, width, style, onCard }: Props) {
 
   const height = (width * motion.frame[1]) / motion.frame[0];
   return (
-    <View pointerEvents="none" style={[{ width, height, overflow: 'hidden' }, onCard ? stickerShadowOnCard : stickerShadow, style]}>
+    <View pointerEvents="none" style={[{ width, height, overflow: 'hidden' }, onCard ? motionShadowOnCard : motionShadow, style]}>
       <Image
         source={asset.motion[name]}
         style={{ position: 'absolute', top: 0, left: -(still ? 0 : frame) * width, width: width * timings.length, height }}

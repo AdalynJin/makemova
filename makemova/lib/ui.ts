@@ -39,8 +39,7 @@ export const hoverShadow = {
  * The edge is four hard white copies nudged left, right, up and down, so every character, sprite and peek
  * gets the same edge width whatever its own export carries.
  */
-const edge = border.stickerEdge;
-const sticker = (s: { offsetY: number; blur: number; opacity: number }) =>
+const sticker = (s: { offsetY: number; blur: number; opacity: number }, edge: number = border.stickerEdge) =>
   ({
     filter: [
       ...[[edge, 0], [-edge, 0], [0, edge], [0, -edge]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color.white})`),
@@ -51,6 +50,9 @@ const sticker = (s: { offsetY: number; blur: number; opacity: number }) =>
 export const stickerShadow = sticker(shadow.sticker);
 /** Over a white card or dialog: the same edge with a deeper shadow, so the edge still reads on white. */
 export const stickerShadowOnCard = sticker(shadow.stickerOnCard);
+/** Motions carry no die-cut edge in their art, so theirs is drawn wider to match the stickers. */
+export const motionShadow = sticker(shadow.sticker, border.motionEdge);
+export const motionShadowOnCard = sticker(shadow.stickerOnCard, border.motionEdge);
 
 /** Every static Figma export the screens use. */
 export const asset = {

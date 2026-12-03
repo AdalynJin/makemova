@@ -831,6 +831,7 @@ export const border = {
   chosen: 3, // chosen version
   radio: 5, // chosen answer
   stickerEdge: 2, // white die-cut edge drawn around every crew character, on top of any edge in the art
+  motionEdge: 4, // motions have no die-cut of their own, so they get the full sticker edge here
 } as const;
 
 /** Card shadow from the Week 8 hi-fi (0 8 24, 14%). */
