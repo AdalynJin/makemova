@@ -297,6 +297,7 @@ function Stage({
     }
     const reduced = now.current.reduced;
     const a = run.current;
+    el.style.removeProperty('visibility');
     cancelAnimationFrame(a.raf);
     clearTimeout(a.timer);
     a.undo?.();
@@ -331,9 +332,17 @@ function Stage({
     el.dataset.lq = open ? "open" : "shut";
 
     const finish = () => {
+      /* ── CLOSED STAYS CLOSED UNTIL IT IS GONE ─────────────
+         Putting the card back (its fill, edge, shadow, uncut, rows at full strength) is right once it has OPENED.
+         Done at the end of a close it drew the whole panel again, for the frame between this and React taking it
+         away — a flash on every close. So a closed panel is hidden first and put back only once it is gone. */
+      if (!open) {
+        el.style.visibility = 'hidden';
+        now.current.onGone();
+        return;
+      }
       a.undo?.();
       a.undo = undefined;
-      if (!open) now.current.onGone();
     };
     const clean = (saved?: { bg: string; edge: string; shadow: string }) => {
       marked.forEach((row) => {
