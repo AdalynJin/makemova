@@ -23,8 +23,8 @@ type Props = {
 
 const height = { sm: 'h-controlSmall', bar: 'h-controlSmall', menu: 'h-controlHeader', header: 'h-controlHeader', md: 'h-control', lg: 'h-controlLarge', nav: 'h-navButton', plan: 'h-planButton', hero: 'h-heroButton' } as const;
 const pad = { sm: 'px-16', bar: 'px-16', menu: 'px-16', header: 'px-20', md: 'px-20', lg: 'px-24', nav: 'px-28', plan: 'px-24', hero: 'px-28' } as const;
-// bar and nav are the nav-bar buttons: the same 15 px as every nav link, on the public and app navs.
-const textSize = { sm: 'text-labelUi', bar: 'text-action', menu: 'text-labelUi', header: 'text-labelUi', md: 'text-labelUi', lg: 'text-bodyUi', nav: 'text-action', plan: 'text-nav', hero: 'text-nav' } as const;
+// nav: the 81 homepage bar, 15 px like its links. bar: the 64 compact bars (account pages, app), 14 px like theirs.
+const textSize = { sm: 'text-labelUi', bar: 'text-labelUi', menu: 'text-labelUi', header: 'text-labelUi', md: 'text-labelUi', lg: 'text-bodyUi', nav: 'text-action', plan: 'text-nav', hero: 'text-nav' } as const;
 
 const surface: Record<ButtonVariant, { idle: string; hover: string; text: string }> = {
   primary: { idle: 'bg-ink', hover: 'bg-inkHover', text: 'text-white' },

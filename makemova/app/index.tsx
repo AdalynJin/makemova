@@ -219,7 +219,7 @@ function HowItWorks() {
         {steps.map((s, i) => (
           <View
             key={s.title}
-            className={`items-start gap-96 xl:items-center xl:justify-between xl:gap-0 ${i % 2 ? 'xl:flex-row-reverse' : 'xl:flex-row'}`}
+            className={`items-start gap-96 xl:items-center xl:justify-between xl:gap-72 ${i % 2 ? 'xl:flex-row-reverse' : 'xl:flex-row'}`}
           >
             <View className="w-stepText gap-20">
               <Image source={s.badge} style={{ width: size.stepBadge, height: size.stepBadge }} />
@@ -230,7 +230,8 @@ function HowItWorks() {
                 <Text className="font-regular text-nav text-secondaryText">{s.subBody}</Text>
               </View>
             </View>
-            <Fit width={size.visualWidth} className="self-stretch xl:flex-1 xl:items-end xl:self-auto">
+            {/* The visual hugs the page edge it sits on (Figma: left 64 or right 64), the room left over is the gap. */}
+            <Fit width={size.visualWidth} className={`self-stretch xl:flex-1 xl:self-auto ${i % 2 ? 'xl:items-start' : 'xl:items-end'}`}>
               {s.visual}
             </Fit>
           </View>
@@ -243,7 +244,7 @@ function HowItWorks() {
 /** Figma: Example project (11125:39110) */
 function ExampleProject({ onExample }: { onExample: () => void }) {
   return (
-    <View className="gap-48 bg-paper px-32 py-110 lg:px-64 xl:flex-row xl:items-start xl:justify-between xl:gap-0">
+    <View className="gap-48 bg-paper px-32 py-110 lg:px-64 xl:flex-row xl:items-start xl:justify-between xl:gap-72">
       <View className="w-exampleText gap-24">
         <Text className="font-bold text-section text-ink">Look inside the{'\n'}café project</Text>
         <Text className="font-regular text-leadSmall text-secondaryText">
@@ -366,7 +367,7 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
         {plans.map((p) => {
           const yellow = p.tone === 'yellow';
           return (
-            <View key={p.name} className={`w-planCard gap-12 rounded-32 p-32 xl:w-auto xl:flex-1 ${yellow ? 'bg-opusYellow' : 'bg-ink'}`}>
+            <View key={p.name} className={`w-planCard gap-12 rounded-32 p-32 xl:w-auto xl:flex-1 ${yellow ? 'bg-opusYellow' : 'border border-inkDivider bg-inkRaised'}`}>
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-10">
                   <Image source={p.icon} style={{ width: size.planDot, height: size.planDot }} contentFit="contain" />
@@ -428,7 +429,7 @@ const faqs = [
 /** Figma: FAQ (11125:39526 – 39540) */
 function Faq() {
   return (
-    <View className="gap-40 bg-paper px-32 pt-100 lg:px-64 xl:flex-row xl:justify-between xl:gap-0">
+    <View className="gap-40 bg-paper px-32 pt-100 lg:px-64 xl:flex-row xl:justify-between xl:gap-72">
       <Text className="font-bold text-headline text-ink xl:w-column">Common{'\n'}questions</Text>
       <View className="border-b border-border xl:max-w-visual xl:flex-1">
         {faqs.map(([q, a]) => (
@@ -444,7 +445,7 @@ function Faq() {
 
 function Cta({ onStart, onExample }: { onStart: () => void; onExample: () => void }) {
   return (
-    <View className="items-center gap-24 bg-paper px-32 pt-60 lg:px-64">
+    <View className="items-center gap-24 overflow-hidden bg-paper px-32 pt-60 lg:px-64">
       <Text className="text-center font-bold text-cta text-ink">Try the café project first</Text>
       <Text className="font-regular text-leadSmall text-secondaryText">Keep your projects and versions in one place.</Text>
       <View className="flex-row flex-wrap justify-center gap-12 pt-12">

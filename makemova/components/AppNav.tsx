@@ -31,7 +31,7 @@ export function AppNav({ variant = 'projects', balance = credits.remaining }: Pr
   const [guide, setGuide] = useState(false);
   return (
     <View className="h-navHeight flex-row items-center justify-between border-b border-border bg-white px-32 lg:px-64">
-      <View className="flex-row items-center gap-20">
+      <View className="flex-row items-center gap-24">
         <Logo />
         <Pressable
           accessibilityRole="link"
@@ -39,13 +39,13 @@ export function AppNav({ variant = 'projects', balance = credits.remaining }: Pr
           className="h-controlSmall flex-row items-center gap-4 rounded-pill bg-paper px-12"
         >
           {variant === 'workspace' && <Icon name="arrowLeft" size={size.iconXs} />}
-          <Text className="font-medium text-action text-ink">My projects</Text>
+          <Text className="font-medium text-labelUi text-ink">My projects</Text>
         </Pressable>
       </View>
-      <View className="flex-row items-center gap-20">
+      <View className="flex-row items-center gap-24">
         <Pressable accessibilityRole="button" onPress={() => setGuide(true)} className="flex-row items-center gap-6">
           <Icon name="help" />
-          <Text className="font-medium text-action text-secondaryText">Quick guide</Text>
+          <Text className="font-medium text-labelUi text-secondaryText">Quick guide</Text>
         </Pressable>
         <Pressable
           accessibilityRole="link"
@@ -53,7 +53,7 @@ export function AppNav({ variant = 'projects', balance = credits.remaining }: Pr
           className="h-controlSmall flex-row items-center gap-6 rounded-10 border border-border bg-white px-12"
         >
           <Icon name="zap" />
-          <Text className="font-semibold text-action text-ink">{`${balance} credits`}</Text>
+          <Text className="font-semibold text-labelUi text-ink">{`${balance} credits`}</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
