@@ -343,8 +343,8 @@ export const size = {
   reflectMotionLeft: 398.6, // inside the panel's 1 border
   reflectMotionTop: -42.3,
   reflectHeight: 771,
-  motionRevise: 66,
-  motionReviseHeight: 61,
+  motionRevise: 80,
+  motionReviseHeight: 74,
   motionReflect: 100,
   motionReflectHeight: 92,
   peekGoalLeft: 317,
@@ -842,7 +842,8 @@ export const shadow = {
   dialog: { offsetY: 16, blur: 48, spread: -8, opacity: 0.12, nearOffsetY: 2, nearBlur: 6, nearOpacity: 0.06 },
   tools: { offsetY: 10, blur: 28, opacity: 0.14 }, // R7 · Tools panel
   hover: { offsetY: 8, blur: 24, opacity: 0.16 }, // MOVA · Hover preview
-  sticker: { offsetY: 2, blur: 2, opacity: 0.18 }, // crew sticker, under the white edge: short and crisp, the same on every character
+  sticker: { offsetY: 2, blur: 2, opacity: 0.24 }, // crew sticker on the page, under the white edge: short and crisp
+  stickerOnCard: { offsetY: 2, blur: 3, opacity: 0.34 }, // crew sticker over a white card or dialog: deeper, so the white edge still reads
 } as const;
 
 export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };

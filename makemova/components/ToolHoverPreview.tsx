@@ -51,6 +51,7 @@ export function ToolHoverPreview({ tool }: { tool: Tool }) {
         <Image source={p.shot} style={{ flex: 1 }} contentFit="contain" />
       </View>
       <Motion
+        onCard
         name={p.motion}
         width={size.toolPreviewMotion}
         style={{ position: 'absolute', left: size.toolPreviewMotionLeft, top: size.toolPreviewMotionTop }}

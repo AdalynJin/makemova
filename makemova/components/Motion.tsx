@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 
-import { asset, stickerShadow } from '@/lib/ui';
+import { asset, stickerShadow, stickerShadowOnCard } from '@/lib/ui';
 import { motion } from '@/tokens';
 
 export type MotionName = Exclude<keyof typeof motion, 'frame'>;
@@ -13,6 +13,8 @@ type Props = {
   /** Instance width in Figma. Height keeps the 156 × 144 frame ratio. */
   width: number;
   style?: object;
+  /** Plays over a white card or dialog: deeper shadow. */
+  onCard?: boolean;
 };
 
 /**
@@ -21,7 +23,7 @@ type Props = {
  * Figma tweens between frames; here each frame holds for its transition time (no tween).
  * With "reduce motion" on, it stays on Frame=01.
  */
-export function Motion({ name, width, style }: Props) {
+export function Motion({ name, width, style, onCard }: Props) {
   const timings = motion[name];
   const [frame, setFrame] = useState(0);
   const [still, setStill] = useState(false);
@@ -44,7 +46,7 @@ export function Motion({ name, width, style }: Props) {
 
   const height = (width * motion.frame[1]) / motion.frame[0];
   return (
-    <View pointerEvents="none" style={[{ width, height, overflow: 'hidden' }, stickerShadow, style]}>
+    <View pointerEvents="none" style={[{ width, height, overflow: 'hidden' }, onCard ? stickerShadowOnCard : stickerShadow, style]}>
       <Image
         source={asset.motion[name]}
         style={{ position: 'absolute', top: 0, left: -(still ? 0 : frame) * width, width: width * timings.length, height }}

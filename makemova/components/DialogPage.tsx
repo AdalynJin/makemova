@@ -61,7 +61,7 @@ export function DialogPage({
           >
             {children}
           </View>
-          {m && motion && <Motion name={motion} width={m.width} style={{ position: 'absolute', left: m.left, top: m.top }} />}
+          {m && motion && <Motion name={motion} width={m.width} onCard style={{ position: 'absolute', left: m.left, top: m.top }} />}
           {extra}
         </View>
       </View>

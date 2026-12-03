@@ -40,12 +40,17 @@ export const hoverShadow = {
  * gets the same edge width whatever its own export carries.
  */
 const edge = border.stickerEdge;
-export const stickerShadow = {
-  filter: [
-    ...[[edge, 0], [-edge, 0], [0, edge], [0, -edge]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color.white})`),
-    `drop-shadow(0px ${shadow.sticker.offsetY}px ${shadow.sticker.blur}px ${alpha(color.ink, shadow.sticker.opacity)})`,
-  ].join(' '),
-} as object;
+const sticker = (s: { offsetY: number; blur: number; opacity: number }) =>
+  ({
+    filter: [
+      ...[[edge, 0], [-edge, 0], [0, edge], [0, -edge]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color.white})`),
+      `drop-shadow(0px ${s.offsetY}px ${s.blur}px ${alpha(color.ink, s.opacity)})`,
+    ].join(' '),
+  }) as object;
+/** On the page background: a normal sticker. */
+export const stickerShadow = sticker(shadow.sticker);
+/** Over a white card or dialog: the same edge with a deeper shadow, so the edge still reads on white. */
+export const stickerShadowOnCard = sticker(shadow.stickerOnCard);
 
 /** Every static Figma export the screens use. */
 export const asset = {

@@ -52,7 +52,7 @@ export function AccountScreen({ title, subtitle, icon = 'folder', art, children,
             {'crew' in art ? (
               <Sticker crew={art.crew} width={art.width} style={{ position: 'absolute', left: art.left, bottom: '100%' }} />
             ) : (
-              <Motion name={art.motion} width={art.width} style={{ position: 'absolute', left: art.left, top: art.top }} />
+              <Motion name={art.motion} width={art.width} onCard style={{ position: 'absolute', left: art.left, top: art.top }} />
             )}
           </View>
           {help && (

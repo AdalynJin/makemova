@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { View } from 'react-native';
 
-import { asset, stickerShadow } from '@/lib/ui';
+import { asset, stickerShadow, stickerShadowOnCard } from '@/lib/ui';
 import { crewArt } from '@/tokens';
 
 /**
@@ -17,6 +17,8 @@ type Props = {
   /** Square box the frame fits inside, centred. Used where no Figma width is set. */
   size?: number;
   style?: object;
+  /** Sits over a white card or dialog: deeper shadow. */
+  onCard?: boolean;
 };
 
 /**
@@ -24,7 +26,7 @@ type Props = {
  * die-cut edge included, no shadow; the shared sticker edge and shadow are drawn on top (lib/ui). The view is the placement frame; the art overflows it exactly as in
  * Figma (peeks rise above the card they stand on), with no box behind it.
  */
-export function Sticker({ crew, width, size, style }: Props) {
+export function Sticker({ crew, width, size, style, onCard }: Props) {
   const { box, render } = crewArt[crew];
   const scale = width ? width / box[0] : Math.min((size ?? box[0]) / box[0], (size ?? box[1]) / box[1]);
   const frameW = box[0] * scale;
@@ -32,7 +34,7 @@ export function Sticker({ crew, width, size, style }: Props) {
   const outerW = width ? frameW : (size ?? frameW);
   const outerH = width ? frameH : (size ?? frameH);
   return (
-    <View pointerEvents="none" style={[{ width: outerW, height: outerH }, stickerShadow, style]}>
+    <View pointerEvents="none" style={[{ width: outerW, height: outerH }, onCard ? stickerShadowOnCard : stickerShadow, style]}>
       <Image
         source={asset.crewV3[crew]}
         style={{

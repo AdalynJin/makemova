@@ -462,8 +462,9 @@ export function RevisePanel({
   );
   return (
     <View className={surface} style={cardShadow}>
-      <Motion name="revise" width={size.motionRevise} style={{ position: 'absolute', right: space[14], top: 0 }} />
-      <View className="gap-10">
+      <Motion name="revise" width={size.motionRevise} onCard style={{ position: 'absolute', right: space[14], top: 0 }} />
+      {/* Figma: Rail heading, 96 right padding so the motion never covers the lead. */}
+      <View className="gap-10 pr-96">
         <Text className="font-bold text-heading text-ink">Revise one thing</Text>
         <Text className="font-regular text-bodyUi text-secondaryText">{lead}</Text>
       </View>
@@ -566,6 +567,7 @@ export function ReflectPanel({
     <View>
       <Motion
         name="reflect"
+        onCard
         width={size.motionReflect}
         style={{ position: 'absolute', left: size.reflectMotionLeft, top: size.reflectMotionTop, zIndex: 1 }}
       />

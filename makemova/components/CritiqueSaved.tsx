@@ -22,7 +22,7 @@ export function CritiqueSaved({ onClose }: Props) {
         <Text className="font-semibold text-labelUi text-ink">Critique saved</Text>
         <Text className="font-regular text-bodySmall text-ink">Open a feedback pin to review.</Text>
       </View>
-      <Sticker crew="versa" width={size.iconBox} />
+      <Sticker crew="versa" width={size.iconBox} onCard />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
