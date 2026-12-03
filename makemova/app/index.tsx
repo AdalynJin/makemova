@@ -265,7 +265,7 @@ function Tools() {
 const plans = [
   {
     name: 'Free Preview',
-    price: 'Free',
+    price: '$0',
     lead: 'Try the first stages',
     items: ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'],
     cta: 'Create free account',
@@ -274,7 +274,8 @@ const plans = [
   },
   {
     name: 'Project Pass',
-    price: 'One payment',
+    price: '$19',
+    per: ' one-time',
     lead: 'One guided project',
     items: ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'],
     cta: 'Get Project Pass',
@@ -283,7 +284,8 @@ const plans = [
   },
   {
     name: 'Studio',
-    price: 'Per month',
+    price: '$12',
+    per: ' / month',
     lead: 'Ongoing practice',
     items: ['400 credits each month', '2 active projects', 'History and decisions across projects'],
     cta: 'Choose Studio',
@@ -318,7 +320,13 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
                   </View>
                 )}
               </View>
-              <Text className={`pt-12 font-bold text-price ${yellow ? 'text-ink' : 'text-white'}`}>{p.price}</Text>
+              <Text className={`pt-12 font-bold text-price ${yellow ? 'text-ink' : 'text-white'}`}>
+                {p.price}
+                {/* Same small words as Account · Plans (11125:52604), in this card's muted colour */}
+                {'per' in p ? (
+                  <Text className={`font-medium text-nav ${yellow ? 'text-secondaryText' : 'text-onDarkMuted'}`}>{p.per}</Text>
+                ) : null}
+              </Text>
               <Text className={`font-medium text-nav ${yellow ? 'text-ink' : 'text-onDarkMuted'}`}>{p.lead}</Text>
               <View className={`mt-8 gap-20 border-t pt-24 ${yellow ? 'border-yellowDivider' : 'border-inkDivider'}`}>
                 {p.items.map((it) => (
