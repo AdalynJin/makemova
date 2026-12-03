@@ -662,7 +662,7 @@ export const size = {
 /**
  * Crew v3 character geometry, from the Refined prototype placements (11085:17520).
  * box = the placement frame in Figma (the size you pass as width scales it);
- * render = where the exported art (die-cut edge and shadow included) sits against that frame: [x, y, w, h].
+ * render = where the exported art (die-cut edge included, shadow drawn in code) sits against that frame: [x, y, w, h].
  * Peeks overflow their frame upward so the character stands on the card edge.
  */
 export const crewArt = {
@@ -842,7 +842,7 @@ export const shadow = {
   dialog: { offsetY: 16, blur: 48, spread: -8, opacity: 0.12, nearOffsetY: 2, nearBlur: 6, nearOpacity: 0.06 },
   tools: { offsetY: 10, blur: 28, opacity: 0.14 }, // R7 · Tools panel
   hover: { offsetY: 8, blur: 24, opacity: 0.16 }, // MOVA · Hover preview
-  sticker: { offsetY: 2, blur: 4, opacity: 0.16 }, // crew sticker, under the white edge
+  sticker: { offsetY: 2, blur: 2, opacity: 0.18 }, // crew sticker, under the white edge: short and crisp, the same on every character
 } as const;
 
 export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };

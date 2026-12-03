@@ -21,7 +21,7 @@ type Props = {
 
 /**
  * Figma: Sticker v3 / Character peek (Refined 11085:17520). One PNG exported at 2x from the placement,
- * die-cut edge and shadow included, with the shared sticker edge and shadow on top (lib/ui). The view is the placement frame; the art overflows it exactly as in
+ * die-cut edge included, no shadow; the shared sticker edge and shadow are drawn on top (lib/ui). The view is the placement frame; the art overflows it exactly as in
  * Figma (peeks rise above the card they stand on), with no box behind it.
  */
 export function Sticker({ crew, width, size, style }: Props) {
