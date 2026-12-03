@@ -45,6 +45,8 @@ import { credits } from '@/lib/credits';
 import { supabase } from '@/lib/supabase';
 import { asset } from '@/lib/ui';
 import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
+import { useLineSidebar } from '@/lib/lineSidebar';
+import { useReducedMotion } from '@/lib/motion';
 import {
   WORK_UNAVAILABLE,
   checkWork,
@@ -55,7 +57,18 @@ import {
   workPath,
   type Work,
 } from '@/lib/work';
-import { color, size } from '@/tokens';
+import { color, lineSidebar, size } from '@/tokens';
+
+const WEB = Platform.OS === 'web';
+
+/** Version switcher · LineSidebar marker: a hairline that grows leftward out of the rail. At rest it is not drawn. */
+const lineMark = {
+  position: 'absolute',
+  right: lineSidebar.rail,
+  height: lineSidebar.hairline,
+  transformOrigin: 'right center',
+  transform: [{ scaleX: 0 }],
+} as const;
 
 /** Inside Make: the tools on the work, the comparison, or the chosen version with Explain your choice. */
 type MakeView = 'work' | 'compare' | 'decision' | 'direction';
@@ -147,6 +160,9 @@ export default function ProjectWorkspace() {
   const [view, setView] = useState<MakeView>('work');
   const [version, setVersion] = useState(1);
   const [hoverVersion, setHoverVersion] = useState<number | null>(null);
+  const versionList = useRef<unknown>(null);
+  const reducedMotion = useReducedMotion();
+  const linePart = useLineSidebar(versionList, version, !reducedMotion);
   const [panelOpen, setPanelOpen] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   // Fold-out panels open and close with Bencho Create menu's liquid motion (lib/liquidFold.tsx), from these triggers.
@@ -666,6 +682,7 @@ export default function ProjectWorkspace() {
             {/* Version switcher · Floating. Hovering a version shows its thumbnail. */}
             {!comparing && !ownDecision && listed.length > 0 && (
               <View
+                ref={versionList as never}
                 style={{
                   position: 'absolute',
                   left: 0,
@@ -673,8 +690,9 @@ export default function ProjectWorkspace() {
                   zIndex: 3,
                 }}
               >
-                {listed.map((v) => {
+                {listed.map((v, i) => {
                   const current = v.number === version;
+                  const last = i === listed.length - 1;
                   return (
                     <Pressable
                       key={v.number}
@@ -691,14 +709,43 @@ export default function ProjectWorkspace() {
                     >
                       <View className="h-versionRow w-16 items-center justify-center">
                         <View className="absolute h-versionRow border-l border-border" />
+                        {WEB && (
+                          <>
+                            {/* LineSidebar marker and, below it, the tick between two versions: grown by the pointer */}
+                            <View
+                              ref={linePart(i, 'marker') as never}
+                              aria-hidden
+                              pointerEvents="none"
+                              style={[lineMark, { top: (size.versionRow - lineSidebar.hairline) / 2, width: lineSidebar.markerLength }]}
+                            />
+                            {!last && (
+                              <View
+                                ref={linePart(i, 'tick') as never}
+                                aria-hidden
+                                pointerEvents="none"
+                                style={[
+                                  lineMark,
+                                  {
+                                    top: size.versionRow - lineSidebar.hairline / 2,
+                                    width: lineSidebar.markerLength * lineSidebar.tickScale,
+                                  },
+                                ]}
+                              />
+                            )}
+                          </>
+                        )}
                         <View
+                          ref={linePart(i, 'dot') as never}
                           className={`rounded-pill ${current ? 'h-versionDotCurrent w-versionDotCurrent bg-ink' : 'h-versionDot w-versionDot bg-border'}`}
                         />
                       </View>
                       <View
+                        ref={linePart(i, 'pill', current) as never}
                         className={`h-versionLabelHeight w-versionLabel justify-center rounded-6 px-6 ${current ? 'bg-softBlue' : ''}`}
                       >
-                        <Text className={`font-regular text-labelUi ${current ? 'text-ink' : 'text-secondaryText'}`}>
+                        <Text
+                          ref={linePart(i, 'text') as never}
+                          className={`font-regular text-labelUi ${current ? 'text-ink' : 'text-secondaryText'}`}>
                           Version {v.number}
                         </Text>
                       </View>

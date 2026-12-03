@@ -1056,3 +1056,26 @@ export const liquidFold = {
   rowStep: 22, // ms between rows
   reducedFade: 160, // ms: reduce motion fades the panel in place
 } as const;
+
+/**
+ * Version switcher (R9 · Versions sidebar): React Bits LineSidebar's proximity effect, lib/lineSidebar.ts.
+ * As the pointer nears a version, its label slides right and its label, dot and marker shift toward Arti blue (compare
+ * and select); a marker line and the small tick below it grow out of the rail. At rest nothing is drawn, so the
+ * switcher looks exactly as before. Sizes in px, times in ms.
+ */
+export const lineSidebar = {
+  accent: color.artiBlue, // accentColor
+  text: color.secondaryText, // textColor, a version that is not shown
+  textCurrent: color.ink, // the version that is shown
+  dot: color.border, // a version that is not shown
+  dotCurrent: color.ink,
+  marker: color.border, // markerColor: the rail's own colour
+  proximityRadius: 72, // a little over 1.5 rows
+  maxShift: 8, // the label has 20px before the work starts
+  falloff: 'smooth' as 'linear' | 'smooth' | 'sharp',
+  markerLength: 22,
+  tickScale: 0.5,
+  hairline: 1,
+  rail: 8, // the rail sits in the middle of the 16px dot column
+  smoothing: 120,
+} as const;
