@@ -54,7 +54,8 @@ function Row({
     // On the ink layer every stage reads as if it sits on the pill; on the base layer none of them has the pill.
     const onInk = layer === 'ink' || (layer === 'plain' && active);
     const pill = layer === 'plain' && active;
-    const className = `h-stageButton flex-row items-center gap-8 rounded-10 ${pill ? 'bg-ink' : ''} ${active ? 'px-12' : 'px-8'}`;
+    // Every stage keeps the current stage's padding, so no stage moves when the current one changes.
+    const className = `h-stageButton flex-row items-center gap-8 rounded-10 px-12 ${pill ? 'bg-ink' : ''}`;
     const content = (
       <>
         <View
