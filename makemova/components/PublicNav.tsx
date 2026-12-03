@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -21,6 +21,11 @@ export function PublicNav({ variant = 'account', onSection, onHome }: Props) {
   const { session } = useAuth();
   const home = variant === 'home';
   const [guide, setGuide] = useState(false);
+  // On the account pages the card's button is the one primary action. The nav offers the other way in as a
+  // secondary button and drops the link to the page you are already on.
+  const path = usePathname();
+  const onSignIn = !home && path === '/sign-in';
+  const onCreate = !home && path === '/create-account';
   const link = home ? 'font-medium text-action text-ink' : 'font-medium text-action text-secondaryText';
   const go = (id: 'how' | 'example' | 'plans') => (onSection ? onSection(id) : router.push(`/#${id}` as never));
   return (
@@ -62,15 +67,22 @@ export function PublicNav({ variant = 'account', onSection, onHome }: Props) {
           />
         ) : (
           <>
-            <Pressable accessibilityRole="link" onPress={() => router.push('/sign-in')}>
-              <Text className={`text-ink font-semibold text-action ${home ? 'pr-8' : ''}`}>Sign in</Text>
-            </Pressable>
-            <Button
-              label="Create account"
-              size={home ? 'nav' : 'bar'}
-              arrow={home}
-              onPress={() => router.push('/create-account')}
-            />
+            {!onSignIn && !onCreate && (
+              <Pressable accessibilityRole="link" onPress={() => router.push('/sign-in')}>
+                <Text className={`text-ink font-semibold text-action ${home ? 'pr-8' : ''}`}>Sign in</Text>
+              </Pressable>
+            )}
+            {onCreate ? (
+              <Button label="Sign in" size="bar" variant="secondary" onPress={() => router.push('/sign-in')} />
+            ) : (
+              <Button
+                label="Create account"
+                size={home ? 'nav' : 'bar'}
+                variant={home ? 'primary' : 'secondary'}
+                arrow={home}
+                onPress={() => router.push('/create-account')}
+              />
+            )}
           </>
         )}
       </View>

@@ -13,6 +13,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { MinWidth } from '@/components/MinWidth';
 import { AuthProvider } from '@/lib/auth';
 
 SplashScreen.preventAutoHideAsync();
@@ -29,7 +30,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <MinWidth>
+        <Stack screenOptions={{ headerShown: false }} />
+      </MinWidth>
     </AuthProvider>
   );
 }

@@ -25,7 +25,7 @@ export default function UpdatePassword() {
 
   const back = (
     <Pressable accessibilityRole="link" onPress={() => router.replace('/sign-in')}>
-      <Text className="font-medium text-labelSmall text-ink">Back to sign in</Text>
+      <Text className="font-semibold text-bodySmall text-ink">Back to sign in</Text>
     </Pressable>
   );
 
@@ -97,7 +97,7 @@ export default function UpdatePassword() {
             onChangeText={setPassword}
             placeholder="At least 8 characters"
           />
-          <Text className="font-regular text-labelSmall text-secondaryText">At least 8 characters</Text>
+          <Text className="font-regular text-bodySmall text-secondaryText">At least 8 characters</Text>
         </View>
         <AuthField
           label="Confirm new password"

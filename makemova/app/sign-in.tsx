@@ -47,7 +47,7 @@ export default function SignIn() {
           <Pressable accessibilityRole="link" onPress={() => router.push(destination === '/projects/example'
             ? { pathname: '/create-account', params: { project: 'example' } }
             : '/create-account')}>
-            <Text className="font-medium text-labelSmall text-ink">Create an account</Text>
+            <Text className="font-semibold text-bodySmall text-ink">Create an account</Text>
           </Pressable>
         </>
       }
@@ -77,7 +77,7 @@ export default function SignIn() {
           placeholder="Your password"
         />
         <Pressable accessibilityRole="link" onPress={() => router.push('/reset-password')} className="self-end">
-          <Text className="font-medium text-labelSmall text-secondaryText">Forgot password?</Text>
+          <Text className="font-medium text-bodySmall text-secondaryText">Forgot password?</Text>
         </Pressable>
       </View>
       {error && <AccountNote tone="error">{error}</AccountNote>}

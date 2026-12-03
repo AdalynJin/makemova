@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { DecisionPanel } from '@/components/DecisionPanel';
 import { FeedbackNote, type FeedbackNoteState } from '@/components/FeedbackNote';
+import { FeedbackPin } from '@/components/FeedbackPin';
 import { FocusChoice } from '@/components/FocusChoice';
 import { LearningPath, type LearningPathStage } from '@/components/LearningPath';
 import { NavigationItem, type NavigationItemState } from '@/components/NavigationItem';
@@ -12,6 +13,7 @@ import { PillAction, type PillActionState, type PillActionType } from '@/compone
 import { ScreenshotUpload, type ScreenshotUploadState } from '@/components/ScreenshotUpload';
 import { StatusNotice, type StatusNoticeState } from '@/components/StatusNotice';
 import { TextField, type TextFieldState } from '@/components/TextField';
+import { feedbackPinArt } from '@/tokens';
 
 /**
  * Dev screen: every component in every state, labeled.
@@ -62,6 +64,15 @@ const fieldHelper: Record<TextFieldState, string> = {
   disabled: 'Choose a direction to start.',
   readOnly: 'Saved with v2. Choose Edit to change it.',
 };
+
+/** Feedback pin bodies: the Figma length, and AI feedback that runs long (the card grows, then scrolls). */
+const pinBodies = [
+  ['short', 'Both actions have similar weight, so the first step is harder to see.'],
+  [
+    'long AI text',
+    'Both actions have similar weight, so the first step is harder to see. “Order pickup” and “View menu” share the same size, colour and position, which asks the eye to choose before the student knows which one gets them a coffee faster. Try giving pickup the filled style and the stronger contrast, and let the menu link step back to an outline or a text link. Then check that the menu is still easy to find for someone who has never ordered here, for example by keeping it in the top bar as well. Once the change is in, save it as a new version so you can compare the two and write down why the stronger pickup button works better for a rushed morning.',
+  ],
+] as const;
 
 export default function Dev() {
   return (
@@ -135,6 +146,16 @@ export default function Dev() {
                 observation="Both actions have similar weight, so the first step is harder to see."
                 next={s === 'resolved' ? 'Pickup stays filled. Menu is outlined.' : 'Give “Order pickup” the strongest contrast.'}
               />
+            </Case>
+          ))}
+        </Section>
+
+        <Section name="Feedback pin">
+          {pinBodies.map(([label, body]) => (
+            <Case key={label} label={`state=open · ${label}`}>
+              <View style={{ height: feedbackPinArt.bellyRight[1] + feedbackPinArt.bellyMaxHeight }}>
+                <FeedbackPin number={1} state="open" left={0} top={0} title="Let pickup lead." body={body} />
+              </View>
             </Case>
           ))}
         </Section>

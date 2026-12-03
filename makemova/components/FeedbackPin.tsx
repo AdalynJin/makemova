@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, Text, View, type DimensionValue } from 'react-native';
+import { Animated, Pressable, ScrollView, Text, View, type DimensionValue } from 'react-native';
 
 import { asset } from '@/lib/ui';
 import { easeInOut, easeOut, useReducedMotion } from '@/lib/motion';
@@ -37,6 +37,15 @@ export function FeedbackPin({ number, title, body, side = 'right', state, left, 
   const idle = useRef(new Animated.Value(0)).current;
   const hop = useRef(new Animated.Value(0)).current;
   const leave = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // AI feedback runs to any length: the card keeps its Figma size as a minimum and grows with the words.
+  const [extra, setExtra] = useState(0);
+  const stay = () => {
+    if (leave.current) clearTimeout(leave.current);
+    setHover(true);
+  };
+  const go = () => {
+    leave.current = setTimeout(() => setHover(false), play.pinLeaveDelay);
+  };
 
   useEffect(() => {
     if (reduced) {
@@ -75,7 +84,8 @@ export function FeedbackPin({ number, title, body, side = 'right', state, left, 
 
   const shellOpen = side === 'right' ? art.shellRight : art.shellLeft;
   const belly = side === 'right' ? art.bellyRight : art.bellyLeft;
-  const lerp = (i: number) => grow.interpolate({ inputRange: [0, 1], outputRange: [art.shellClosed[i], shellOpen[i]] });
+  const lerp = (i: number) =>
+    grow.interpolate({ inputRange: [0, 1], outputRange: [art.shellClosed[i], shellOpen[i] + (i === 3 ? extra : 0)] });
   const fade = grow.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] });
   const words = grow.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] });
   const rise = Animated.add(
@@ -108,19 +118,32 @@ export function FeedbackPin({ number, title, body, side = 'right', state, left, 
         pointerEvents="none"
         style={[box(art.neck), { opacity: fade, borderRadius: art.neckRadius, backgroundColor: color.versaPink }]}
       />
-      {/* Feedback / Belly */}
+      {/* Feedback / Belly: Figma size at least; taller feedback grows it, past the max it scrolls. */}
       <Animated.View
         pointerEvents={open ? 'auto' : 'none'}
         accessibilityElementsHidden={!open}
         importantForAccessibility={open ? 'auto' : 'no-hide-descendants'}
-        style={[
-          box(belly),
-          { opacity: words, borderRadius: art.bellyRadius, padding: art.bellyPadding, gap: art.bellyGap, backgroundColor: color.white },
-        ]}
+        onLayout={(e) => setExtra(Math.max(0, e.nativeEvent.layout.height - belly[3]))}
+        onPointerEnter={open ? stay : undefined}
+        onPointerLeave={open ? go : undefined}
+        style={{
+          position: 'absolute',
+          left: belly[0],
+          top: belly[1],
+          width: belly[2],
+          minHeight: belly[3],
+          maxHeight: art.bellyMaxHeight,
+          opacity: words,
+          borderRadius: art.bellyRadius,
+          backgroundColor: color.white,
+          overflow: 'hidden',
+        }}
       >
-        <Text className="font-semibold text-pinSource text-secondaryText">AI FEEDBACK · THIS VERSION</Text>
-        <Text className="font-medium text-labelUi text-ink">{title}</Text>
-        <Text className="font-regular text-bodySmall text-ink">{body}</Text>
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: art.bellyPadding, gap: art.bellyGap }}>
+          <Text className="font-semibold text-pinSource text-secondaryText">AI FEEDBACK · THIS VERSION</Text>
+          <Text className="font-medium text-labelUi text-ink">{title}</Text>
+          <Text className="font-regular text-bodySmall text-ink">{body}</Text>
+        </ScrollView>
       </Animated.View>
 
       {/* Character / Versa sticker with Feedback / Number badge on its body. */}
@@ -129,13 +152,8 @@ export function FeedbackPin({ number, title, body, side = 'right', state, left, 
         accessibilityLabel={`Feedback ${number}: ${title}`}
         accessibilityState={{ expanded: open }}
         onPress={() => setPinned(!pinned)}
-        onHoverIn={() => {
-          if (leave.current) clearTimeout(leave.current);
-          setHover(true);
-        }}
-        onHoverOut={() => {
-          leave.current = setTimeout(() => setHover(false), play.pinLeaveDelay);
-        }}
+        onHoverIn={stay}
+        onHoverOut={go}
         style={box(art.sticker)}
       >
         <Animated.View style={{ flex: 1, transform: [{ translateY: rise }, { rotate: tip }] }}>

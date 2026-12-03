@@ -1,4 +1,5 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
@@ -23,6 +24,8 @@ export default function CreateAccount() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // Email confirmation is on: after sign up the form steps aside for "Check your email".
+  const [sent, setSent] = useState(false);
 
   if (session) return <Redirect href={destination} />;
 
@@ -48,8 +51,57 @@ export default function CreateAccount() {
     });
     setBusy(false);
     if (authError) setError(authError.message);
-    else if (!data.session) setNotice('Check your email to confirm, then sign in.');
+    else if (!data.session) setSent(true);
     else router.replace(destination);
+  }
+
+  async function resend() {
+    setError(null);
+    setNotice(null);
+    const { error: resendError } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: authRedirect(destination) },
+    });
+    if (resendError) setError(resendError.message);
+    else setNotice('We sent another link.');
+  }
+
+  const signIn = (label: string) => (
+    <Pressable
+      accessibilityRole="link"
+      onPress={() =>
+        router.push(destination === '/projects/example' ? { pathname: '/sign-in', params: { project: 'example' } } : '/sign-in')
+      }
+    >
+      <Text className="font-semibold text-bodySmall text-ink">{label}</Text>
+    </Pressable>
+  );
+
+  // Figma: CH00d · Check your email (11876:32549). The confirm link is in their inbox, the form is done.
+  if (sent) {
+    return (
+      <AccountScreen
+        title="Check your email"
+        subtitle={`We sent a confirmation link to ${email.trim()}. Open it to finish creating your account.`}
+        icon="message"
+        art={{ crew: 'mateSetTheGoal', width: size.peekSetTheGoal, left: size.peekSetTheGoalLeft }}
+        footer={
+          <>
+            <Text className="font-regular text-bodySmall text-secondaryText">Didn’t get it?</Text>
+            <Pressable accessibilityRole="link" onPress={resend}>
+              <Text className="font-semibold text-bodySmall text-ink">Resend link</Text>
+            </Pressable>
+            <Text className="font-regular text-bodySmall text-secondaryText">·</Text>
+            {signIn('Back to sign in')}
+          </>
+        }
+      >
+        {error && <AccountNote tone="error">{error}</AccountNote>}
+        {notice && <AccountNote tone="notice">{notice}</AccountNote>}
+        <Button label="Open email app" full onPress={() => Linking.openURL('mailto:')} />
+      </AccountScreen>
+    );
   }
 
   return (
@@ -61,11 +113,7 @@ export default function CreateAccount() {
       footer={
         <>
           <Text className="font-regular text-bodySmall text-secondaryText">Already have an account?</Text>
-          <Pressable accessibilityRole="link" onPress={() => router.push(destination === '/projects/example'
-            ? { pathname: '/sign-in', params: { project: 'example' } }
-            : '/sign-in')}>
-            <Text className="font-medium text-labelSmall text-ink">Sign in</Text>
-          </Pressable>
+          {signIn('Sign in')}
         </>
       }
     >

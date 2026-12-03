@@ -136,14 +136,22 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
       </View>
     );
   }
+  // Desktop: the 1440 frame. Narrower rooms (1280–1439, or a Windows scrollbar) see it scaled as a whole;
+  // wider ones keep the copy 64 from the left and the arch 64 from the right, like every section below.
   return (
-    <View className="overflow-hidden bg-paper" style={{ height: size.heroHeight }}>
+    <View className="overflow-hidden bg-paper">
       {/* Figma: MOVA · Decorative background / Welcome. The repeat starts at the frame top, under the nav. */}
       <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
-      {arch}
-      {/* Figma: Hero · Mate looks (interactive). Mate's eyes follow the pointer; press Mate to say hi. */}
-      <HeroMate />
-      {copy}
+      <Fit width={size.page} className="self-stretch">
+        <View className="self-stretch" style={{ height: size.heroHeight }}>
+          <View style={{ position: 'absolute', right: 0, top: 0, width: size.page, height: size.heroHeight }}>
+            {arch}
+            {/* Figma: Hero · Mate looks (interactive). Mate's eyes follow the pointer; press Mate to say hi. */}
+            <HeroMate />
+          </View>
+          {copy}
+        </View>
+      </Fit>
     </View>
   );
 }

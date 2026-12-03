@@ -40,7 +40,7 @@ export default function ResetPassword() {
 
   const back = (
     <Pressable accessibilityRole="link" onPress={() => router.push('/sign-in')}>
-      <Text className="font-medium text-labelSmall text-ink">Back to sign in</Text>
+      <Text className="font-semibold text-bodySmall text-ink">Back to sign in</Text>
     </Pressable>
   );
 
@@ -60,7 +60,7 @@ export default function ResetPassword() {
                 if (await send()) setNotice('We sent another link.');
               }}
             >
-              <Text className="font-medium text-labelSmall text-ink">Resend link</Text>
+              <Text className="font-semibold text-bodySmall text-ink">Resend link</Text>
             </Pressable>
             <Text className="font-regular text-bodySmall text-secondaryText">·</Text>
             {back}

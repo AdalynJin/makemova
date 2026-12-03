@@ -868,6 +868,7 @@ export const feedbackPinArt = {
   bellyRadius: 12,
   bellyPadding: 16,
   bellyGap: 8, // Source → title → body
+  bellyMaxHeight: 320, // longer AI feedback grows the card up to here, then scrolls inside it
 } as const;
 
 /**
