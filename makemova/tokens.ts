@@ -931,8 +931,7 @@ export const techText = {
   frameGlide: 0.08,
   dragGlide: 0.03,
   fontCheckSlack: 1.5, // px a canvas letter's width may differ from the page before the canvas font counts as wrong
-  fontRetries: 8, // times to look the canvas font up again before giving up
-  fontRetryDelay: 150, // ms before the first retry; each retry waits longer
+  canvasFontPrefix: 'makemovaCanvas_', // the canvas's private copy of the page font is loaded under this family name
 } as const;
 
 /**
