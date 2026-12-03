@@ -1,6 +1,6 @@
 import type { ImageSource } from 'expo-image';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AddScreenDialog } from '@/components/AddScreenDialog';
@@ -44,6 +44,7 @@ import { loadCritiques, requestCritique, type CritiquePin } from '@/lib/critique
 import { credits } from '@/lib/credits';
 import { supabase } from '@/lib/supabase';
 import { asset } from '@/lib/ui';
+import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
 import {
   WORK_UNAVAILABLE,
   checkWork,
@@ -148,6 +149,11 @@ export default function ProjectWorkspace() {
   const [hoverVersion, setHoverVersion] = useState<number | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
+  // Fold-out panels open and close with Bencho Create menu's liquid motion (lib/liquidFold.tsx), from these triggers.
+  const toolsTrigger = useLiquidTrigger();
+  const editTrigger = useLiquidTrigger();
+  const decisionTrigger = useLiquidTrigger();
+  const workArea = useRef<ComponentRef<typeof View> | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
 
   // Critique: Use 5 credits saves feedback pins on that version and shows Critique saved.
@@ -553,12 +559,19 @@ export default function ProjectWorkspace() {
           {headerActions && (
             <>
               <View>
-                <Button label="Edit" variant="secondary" size="header" onPress={() => setEditOpen(!editOpen)} />
-                {editOpen && (
-                  <View style={{ position: 'absolute', left: 0, top: size.editDropdownTop }}>
+                <View ref={editTrigger.ref}>
+                  <Button
+                    label="Edit"
+                    variant="secondary"
+                    size="header"
+                    onPress={() => editTrigger.press(() => setEditOpen((o) => !o))}
+                  />
+                </View>
+                <View style={{ position: 'absolute', left: 0, top: size.editDropdownTop }}>
+                  <LiquidFold open={editOpen} from={editTrigger}>
                     <EditDropdown items={editItems} />
-                  </View>
-                )}
+                  </LiquidFold>
+                </View>
               </View>
               <Button
                 label={n.label}
@@ -589,7 +602,7 @@ export default function ProjectWorkspace() {
 
       <ScrollView className="flex-1" contentContainerClassName="items-center">
         {/* The 1440 frame, centred: the work sits in the middle of the window, as in every Figma frame. */}
-        <View className="p-24" style={{ width: size.page }}>
+        <View ref={workArea} className="p-24" style={{ width: size.page }}>
           <View style={{ minHeight: step === 'reflect' ? size.reflectHeight : size.artworkHeight }}>
             {comparing ? (
               <View style={{ marginLeft: size.compareModeLeft }}>
@@ -714,7 +727,7 @@ export default function ProjectWorkspace() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={panelOpen ? 'Collapse panel' : 'Expand panel'}
-                onPress={() => setPanelOpen(!panelOpen)}
+                onPress={() => toolsTrigger.press(() => setPanelOpen((o) => !o))}
                 className="flex-row items-center gap-8"
                 style={[
                   { position: 'absolute' },
@@ -726,7 +739,10 @@ export default function ProjectWorkspace() {
                 {!panelOpen && step === 'make' && critiqued.includes(version) && (
                   <Text className="font-regular text-labelSmall text-secondaryText">Details</Text>
                 )}
-                <View className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white">
+                <View
+                  ref={toolsTrigger.ref}
+                  className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white"
+                >
                   <Icon
                     name={!panelOpen && step === 'make' ? 'message' : step === 'make' && panelOpen ? 'chevronDown' : 'arrowRight'}
                     size={size.icon}
@@ -735,7 +751,7 @@ export default function ProjectWorkspace() {
               </Pressable>
             )}
 
-            {panelOpen && !comparing && (hasScreen || step === 'brief') && (step !== 'reflect' || revisionSaved) && (
+            {!comparing && (hasScreen || step === 'brief') && (step !== 'reflect' || revisionSaved) && (
               <View
                 style={[
                   { position: 'absolute' },
@@ -750,89 +766,106 @@ export default function ProjectWorkspace() {
                       : { right: 0, top: size.panelTop, width: step === 'make' && (view === 'work' || view === 'direction') ? size.panelMake : size.panel },
                 ]}
               >
-                {step === 'brief' && (
-                  <BriefPanel title={ws.example ? 'The café brief' : 'Your brief'} audience={ws.audience} goal={ws.goal} />
-                )}
-                {step === 'make' && view === 'work' && (
-                  <MakePanel
-                    version={shown?.name ?? `v${version}`}
-                    balance={balance}
-                    onCritique={(focus: CritiqueFocus) => (ws.example ? critiqueExample() : critiqueOwn(focus))}
-                    onCompare={compare}
-                    onGuidelines={() => openDialog('guidelines')}
-                    onPlans={() => router.push('/account/plans')}
-                  />
-                )}
-                {step === 'make' && view === 'direction' && (
-                  <AddDirectionPanel
-                    example={ws.example}
-                    next={ws.example ? 2 : Math.max(0, ...all.map((v) => v.number)) + 1}
-                    change={ws.example ? EXAMPLE_COPY.direction : `Change one thing toward your goal: ${ws.goal}`}
-                    constant={ws.example ? EXAMPLE_COPY.constant : 'Same audience, content, images and screen size.'}
-                    onSample={() => {
-                      setCafeHas(2);
-                      setVersion(2);
-                      setView('work');
-                      setPanelOpen(true);
-                    }}
-                    onUpload={() => openDialog('add', 'version')}
-                    onBack={() => {
-                      setView('work');
-                      setPanelOpen(true);
-                    }}
-                  />
-                )}
-                {step === 'make' && view === 'decision' && ws.example && (
-                  <ExplainPanel
-                    chosen={cafeChosen}
-                    answers={cafeAnswers}
-                    onAnswers={setCafeAnswers}
-                    onBack={compare}
-                    onTips={() => openDialog('decisionTips')}
-                  />
-                )}
-                {ownDecision &&
-                  (decisionOpen ? (
-                    <ExplainYourChoice
-                      decision={decision}
-                      onDecision={setDecision}
-                      onFold={() => setDecisionOpen(false)}
-                      onNext={() => go('revise')}
+                <LiquidFold
+                  open={panelOpen}
+                  from={toolsTrigger}
+                  within={workArea}
+                  // Brief and the Tools are looked at, not written in: a press anywhere else folds them away.
+                  onOutside={
+                    !dialog && (step === 'brief' || (step === 'make' && view === 'work')) ? () => setPanelOpen(false) : undefined
+                  }
+                >
+                  {step === 'brief' && (
+                    <BriefPanel title={ws.example ? 'The café brief' : 'Your brief'} audience={ws.audience} goal={ws.goal} />
+                  )}
+                  {step === 'make' && view === 'work' && (
+                    <MakePanel
+                      version={shown?.name ?? `v${version}`}
+                      balance={balance}
+                      onCritique={(focus: CritiqueFocus) => (ws.example ? critiqueExample() : critiqueOwn(focus))}
+                      onCompare={compare}
+                      onGuidelines={() => openDialog('guidelines')}
+                      onPlans={() => router.push('/account/plans')}
                     />
-                  ) : (
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => setDecisionOpen(true)}
-                      className="flex-row items-center justify-end gap-8"
-                    >
-                      <Text className="font-regular text-labelSmall text-secondaryText">Decision</Text>
-                      <View className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white">
-                        <Icon name="message" size={size.icon} />
-                      </View>
-                    </Pressable>
-                  ))}
-                {step === 'revise' && (
-                  <RevisePanel
-                    example={ws.example}
-                    starting={ws.example ? `v${startingVersion} · Current` : `v${startingVersion} · Selected`}
-                    lead={ws.example ? EXAMPLE_COPY.revise : `Keep what works and change one thing toward: ${ws.goal}`}
-                    file={ws.example ? { name: 'cafe-revision.png', meta: 'PNG · 1.2 MB' } : (revision?.file ?? null)}
-                    onSource={() => openDialog(ws.example ? 'source' : 'sourceGuide')}
-                    onUpload={() => openDialog('addShot', 'revision')}
-                    onTips={() => openDialog('revisionTips')}
-                    onWhy={() => openDialog('why')}
-                  />
-                )}
-                {step === 'reflect' && (
-                  <ReflectPanel
-                    example={ws.example}
-                    takeaway={takeaway}
-                    onTakeaway={setTakeaway}
-                    onNotes={() => openDialog('notes')}
-                    onBack={() => go('make')}
-                    onFinish={() => router.replace('/projects')}
-                  />
-                )}
+                  )}
+                  {step === 'make' && view === 'direction' && (
+                    <AddDirectionPanel
+                      example={ws.example}
+                      next={ws.example ? 2 : Math.max(0, ...all.map((v) => v.number)) + 1}
+                      change={ws.example ? EXAMPLE_COPY.direction : `Change one thing toward your goal: ${ws.goal}`}
+                      constant={ws.example ? EXAMPLE_COPY.constant : 'Same audience, content, images and screen size.'}
+                      onSample={() => {
+                        setCafeHas(2);
+                        setVersion(2);
+                        setView('work');
+                        setPanelOpen(true);
+                      }}
+                      onUpload={() => openDialog('add', 'version')}
+                      onBack={() => {
+                        setView('work');
+                        setPanelOpen(true);
+                      }}
+                    />
+                  )}
+                  {step === 'make' && view === 'decision' && ws.example && (
+                    <ExplainPanel
+                      chosen={cafeChosen}
+                      answers={cafeAnswers}
+                      onAnswers={setCafeAnswers}
+                      onBack={compare}
+                      onTips={() => openDialog('decisionTips')}
+                    />
+                  )}
+                  {ownDecision && (
+                    <>
+                      <LiquidFold open={decisionOpen} from={decisionTrigger}>
+                        <ExplainYourChoice
+                          decision={decision}
+                          onDecision={setDecision}
+                          onFold={() => setDecisionOpen(false)}
+                          onNext={() => go('revise')}
+                        />
+                      </LiquidFold>
+                      {!decisionOpen && (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => decisionTrigger.press(() => setDecisionOpen(true))}
+                          className="flex-row items-center justify-end gap-8"
+                        >
+                          <Text className="font-regular text-labelSmall text-secondaryText">Decision</Text>
+                          <View
+                            ref={decisionTrigger.ref}
+                            className="h-collapse w-collapse items-center justify-center rounded-pill border border-border bg-white"
+                          >
+                            <Icon name="message" size={size.icon} />
+                          </View>
+                        </Pressable>
+                      )}
+                    </>
+                  )}
+                  {step === 'revise' && (
+                    <RevisePanel
+                      example={ws.example}
+                      starting={ws.example ? `v${startingVersion} · Current` : `v${startingVersion} · Selected`}
+                      lead={ws.example ? EXAMPLE_COPY.revise : `Keep what works and change one thing toward: ${ws.goal}`}
+                      file={ws.example ? { name: 'cafe-revision.png', meta: 'PNG · 1.2 MB' } : (revision?.file ?? null)}
+                      onSource={() => openDialog(ws.example ? 'source' : 'sourceGuide')}
+                      onUpload={() => openDialog('addShot', 'revision')}
+                      onTips={() => openDialog('revisionTips')}
+                      onWhy={() => openDialog('why')}
+                    />
+                  )}
+                  {step === 'reflect' && (
+                    <ReflectPanel
+                      example={ws.example}
+                      takeaway={takeaway}
+                      onTakeaway={setTakeaway}
+                      onNotes={() => openDialog('notes')}
+                      onBack={() => go('make')}
+                      onFinish={() => router.replace('/projects')}
+                    />
+                  )}
+                </LiquidFold>
               </View>
             )}
           </View>

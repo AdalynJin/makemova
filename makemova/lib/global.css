@@ -87,3 +87,55 @@
 .cmp:hover .cmp-knob { scale: var(--cmp-knob-hover); }
 
 .cmp[data-held] .cmp-knob { scale: var(--cmp-knob-held); }
+
+/* ══ Liquid fold ══════════════════════════════════════════
+   Bencho Create menu's open and close (MIT, bencho.dev/licence), on the
+   workspace's fold-out panels: lib/liquidFold.tsx. Every number comes from
+   tokens.ts (liquidFold), set as custom properties on the block's own root,
+   so nothing here leaks out. At rest none of this applies: the rows are only
+   marked while the panel is opening or closing. */
+.lq {
+  position: relative;
+  display: flex;
+  flex-direction: column;}
+
+/* the one moving shape. It wears the card's own fill, edge and shadow,
+   handed over in JS, and no filter: one shape has nothing to fuse with, so
+   a blur could only damage it */
+.lq-body {
+  display: none;
+  position: absolute;
+  box-sizing: border-box;
+  pointer-events: none;}
+
+/* each row arrives on the shell's own curve, and no overshoot either: a row
+   that slides past its resting line and comes back is the same wobble at a
+   smaller size. `translate`, not `transform`, so a row's own transform is
+   never touched. Leaving, they all go at once. */
+.lq[data-lq] [data-lq-row] {
+  transition:
+    opacity var(--lq-fade) ease,
+    translate var(--lq-travel) var(--lq-ease);
+  transition-delay: 0ms;}
+
+.lq[data-lq="shut"] [data-lq-row] {
+  opacity: 0;
+  translate: 0 var(--lq-rise);}
+
+/* tightened with the shell: the last row must not keep arriving after the
+   shape has landed */
+.lq[data-lq="open"] [data-lq-row] {
+  transition-delay: calc(var(--lq-first) + var(--lq-i, 0) * var(--lq-step));}
+
+/* reduce motion: no sink, no travel, no spread; the panel fades in place */
+.lq[data-lq-fade] [data-lq-row] {
+  translate: none;
+  transition: opacity var(--lq-reduced) ease;
+  transition-delay: 0ms;}
+
+/* where an opening starts: hidden and lowered at once, with no transition, so
+   the rows do not first fade out from where they were */
+.lq[data-lq="start"] [data-lq-row] {
+  opacity: 0;
+  translate: 0 var(--lq-rise);
+  transition: none;}

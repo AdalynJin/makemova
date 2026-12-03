@@ -14,6 +14,7 @@ import { Sticker } from '@/components/Sticker';
 import { MovaToolCard, type Tool } from '@/components/MovaToolCard';
 import { ToolHoverPreview } from '@/components/ToolHoverPreview';
 import { TutorialsDialog } from '@/components/TutorialsDialog';
+import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
 import { cardShadow, toolsShadow } from '@/lib/ui';
 import { color, size, space } from '@/tokens';
 
@@ -89,12 +90,14 @@ export function MakePanel({
 }) {
   const [hovered, setHovered] = useState<Tool | null>(null);
   const [request, setRequest] = useState(false);
+  // The Critique card sinks when pressed, then Critique · One focus only unfolds (Bencho Create menu's motion, lib/liquidFold.tsx).
+  const critiqueTrigger = useLiquidTrigger();
   const [focus, setFocus] = useState<CritiqueFocus>('Main action');
   const [dialog, setDialog] = useState<'focus' | 'confirm' | 'short' | 'tutorials' | null>(null);
 
   function press(tool: Tool) {
     setHovered(null);
-    if (tool === 'critique') return setRequest(!request);
+    if (tool === 'critique') return critiqueTrigger.press(() => setRequest((r) => !r));
     setRequest(false);
     if (tool === 'compare') return onCompare();
     setDialog('tutorials');
@@ -108,14 +111,16 @@ export function MakePanel({
       </View>
       <View className="gap-12">
         {(['critique', 'compare', 'tutorials'] as const).map((tool) => (
-          <MovaToolCard
-            key={tool}
-            tool={tool}
-            onPress={() => press(tool)}
-            onHover={(on) => setHovered((cur) => (on ? tool : cur === tool ? null : cur))}
-          />
+          <View key={tool} ref={tool === 'critique' ? critiqueTrigger.ref : undefined}>
+            <MovaToolCard
+              tool={tool}
+              onPress={() => press(tool)}
+              onHover={(on) => setHovered((cur) => (on ? tool : cur === tool ? null : cur))}
+            />
+          </View>
         ))}
-        {request && (
+        {/* unfolds in place, from its own top edge: grown from the Critique card it would sweep over Compare */}
+        <LiquidFold open={request}>
           <CritiqueRequest
             version={version}
             focus={focus}
@@ -123,7 +128,7 @@ export function MakePanel({
             onChange={() => setDialog('focus')}
             onGetFeedback={() => setDialog(balance >= CRITIQUE_COST ? 'confirm' : 'short')}
           />
-        )}
+        </LiquidFold>
       </View>
       {hovered && <ToolHoverPreview tool={hovered} />}
 
