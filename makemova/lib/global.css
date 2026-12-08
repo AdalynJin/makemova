@@ -158,8 +158,6 @@
 .hs .hs-thumb[data-selected] { border-color: var(--hs-ink); }
 .hs .hs-letter { touch-action: none; transition: left var(--hs-snap), top var(--hs-snap); }
 .hs .hs-letter[data-dragging] { transition: none; z-index: 5; cursor: grabbing; filter: var(--hs-lift); }
-.hs .hs-cue-icon { animation: hs-nudge 2.8s ease-in-out infinite; }
-@keyframes hs-nudge { 0%, 60%, 100% { translate: 0 0; } 72% { translate: 0 var(--hs-nudge); } 84% { translate: 0 0; } }
 .hs .hs-dots { display: inline-flex; }
 .hs .hs-dots i { border-radius: 999px; background: var(--hs-signal); animation: hs-dot 1s ease-in-out infinite; }
 .hs .hs-dots i:nth-child(2) { animation-delay: 0.15s; }
@@ -167,4 +165,17 @@
 @keyframes hs-dot { 0%, 60%, 100% { opacity: 0.3; translate: 0 0; } 30% { opacity: 1; translate: 0 calc(var(--hs-nudge) / -2); } }
 .hs .hs-caret { animation: hs-caret 1s steps(1) infinite; }
 @keyframes hs-caret { 50% { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .hs .hs-cue-icon, .hs .hs-dots i, .hs .hs-caret { animation: none; } }
+/* What each tool costs: each row is tapped in turn when the chapter shows. */
+.hs .hs-tool { --hs-at: calc(var(--hs-tool-delay) + var(--hs-row) * var(--hs-tool-step)); }
+.hs .hs-tool-ring { opacity: 0; pointer-events: none; }
+.hs .hs-tool-cost { opacity: 0; }
+.hs .hs-scene.hs-on .hs-tool-icon { animation: hs-tap 0.5s ease-out var(--hs-at) both; }
+.hs .hs-scene.hs-on .hs-tool-ring { animation: hs-ring 0.7s ease-out var(--hs-at) both; }
+.hs .hs-scene.hs-on .hs-tool-cost { animation: hs-pop 0.45s cubic-bezier(.2,.9,.3,1.4) calc(var(--hs-at) + 0.15s) both; }
+@keyframes hs-tap { 0%, 100% { scale: 1; } 35% { scale: 0.86; } 70% { scale: 1.05; } }
+@keyframes hs-ring { 0% { opacity: 0.35; scale: 1; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes hs-pop { 0% { opacity: 0; scale: 0.6; translate: calc(var(--hs-nudge) * -3) 0; } 100% { opacity: 1; scale: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hs .hs-dots i, .hs .hs-caret, .hs .hs-scene.hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
+  .hs .hs-tool-cost { opacity: 1; }
+}

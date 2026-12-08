@@ -54,7 +54,18 @@ export default function Home() {
     return (
       <View className="flex-1 bg-paper">
         <PublicNav variant="home" onSection={(id) => storyRef.current?.go(chapters[id])} onHome={() => storyRef.current?.go(0)} />
-        <HomeStory ref={storyRef} onStart={start} onExample={example} onPlan={plan} />
+        <HomeStory
+          ref={storyRef}
+          onStart={start}
+          onExample={example}
+          onPlan={plan}
+          lead={
+            <>
+              <Hero onStart={start} onExample={example} />
+              <ValueStrip />
+            </>
+          }
+        />
       </View>
     );
   }
@@ -139,6 +150,42 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
         borderTopRightRadius: radius.arch,
       }}
     >
+      {/* Fix 7: a faint light inside the arch, a glow and two soft inner arches, so it has gentle depth. */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'hidden', borderTopLeftRadius: radius.arch, borderTopRightRadius: radius.arch }}
+      >
+        <View
+          className="bg-white"
+          style={{
+            position: 'absolute',
+            left: (size.heroArch - size.heroGlow.size) / 2,
+            top: size.heroArchHeight * size.heroGlow.centre - size.heroGlow.size / 2,
+            width: size.heroGlow.size,
+            height: size.heroGlow.size,
+            borderRadius: size.heroGlow.size / 2,
+            opacity: size.heroGlow.opacity,
+            filter: `blur(${size.heroGlow.blur}px)`,
+          } as object}
+        />
+        {size.heroGlow.arches.map(([inset, soft, amount]) => (
+          <View
+            key={inset}
+            className="bg-white"
+            style={{
+              position: 'absolute',
+              left: inset,
+              top: inset,
+              width: size.heroArch - inset * 2,
+              height: size.heroArchHeight - inset,
+              borderTopLeftRadius: (size.heroArch - inset * 2) / 2,
+              borderTopRightRadius: (size.heroArch - inset * 2) / 2,
+              opacity: amount,
+              filter: `blur(${soft}px)`,
+            } as object}
+          />
+        ))}
+      </View>
       {/* Figma: Workspace preview (11125:38771), exported with its 0 24 48 shadow. */}
       <Image
         source={asset.heroPreview}
@@ -206,14 +253,14 @@ function ValueStrip() {
   const { wide } = useLayout();
   return (
     <View
-      className="justify-center gap-36 bg-paper px-32 py-80 lg:px-64 xl:py-0"
+      className="justify-center gap-36 bg-white px-32 py-80 lg:px-64 xl:py-0"
       style={wide ? { height: size.valueStripHeight } : undefined}
     >
       <Text className="font-bold text-headline text-ink">Get help only{'\n'}where you need it</Text>
-      {/* Paper page, Mate orange only on the three rules (Motion lab v2 · Fix 1, 2026-12-08). One column on phones. */}
+      {/* As in Figma: white page, a quiet rule above each point. Right under the hero on every layout. One column on phones. */}
       <View className="gap-24 md:flex-row md:gap-32">
         {values.map((v) => (
-          <View key={v.title} className="gap-8 border-t-chosen border-mateOrange pt-24 md:flex-1 md:pt-32">
+          <View key={v.title} className="gap-8 border-t border-border pt-24 md:flex-1 md:pt-32">
             <Text className="font-bold text-h4 text-ink">{v.title}</Text>
             <Text className="font-regular text-bodyLarge text-secondaryText">{v.body}</Text>
           </View>
@@ -262,7 +309,19 @@ function HowItWorks() {
             className={`items-start gap-96 xl:items-center xl:justify-between xl:gap-72 ${i % 2 ? 'xl:flex-row-reverse' : 'xl:flex-row'}`}
           >
             <Reveal className="w-stepText gap-20">
-              <Image accessibilityLabel="" source={s.badge} style={{ width: size.stepBadge, height: size.stepBadge }} />
+              {i === 0 ? (
+                // Step 1: a solid Mate arch with the number in the middle (the open arch hid the 1).
+                <View
+                  accessibilityRole="image"
+                  accessibilityLabel="Step 1"
+                  className="items-center justify-center bg-mateOrange"
+                  style={{ width: size.stepBadge, height: size.stepBadge, borderTopLeftRadius: size.stepBadge / 2, borderTopRightRadius: size.stepBadge / 2 }}
+                >
+                  <Text className="font-bold text-h4 text-ink">1</Text>
+                </View>
+              ) : (
+                <Image accessibilityLabel={`Step ${i + 1}`} source={s.badge} style={{ width: size.stepBadge, height: size.stepBadge }} />
+              )}
               <Text className="font-bold text-stepTitle text-ink">{s.title}</Text>
               <Text className="w-stepBody font-regular text-leadSmall text-secondaryText">{s.body}</Text>
               <View className="mt-48 w-stepBody gap-6 border-t border-border pt-24">
@@ -305,8 +364,8 @@ function ExampleProject({ onExample }: { onExample: () => void }) {
 
 const crew: CrewCardProps[] = [
   { name: 'Mate', tag: 'm  ·  make', body: 'Your guide. Shows the brief and the next step.', bg: 'bg-mateOrange', shape: asset.crewMate, crew: 'mate', width: size.crewCardMate, left: size.crewCardMateLeft, top: size.crewCardMateTop },
-  { name: 'Versa', tag: 'v · compare', body: 'Lays two versions side by side.', bg: 'bg-versaPink', shape: asset.crewVersa, crew: 'versa', width: size.crewCardVersa, left: size.crewCardVersaLeft, top: size.crewCardVersaTop },
   { name: 'Opus', tag: 'o · teach', body: 'Explains the why behind a tip.', bg: 'bg-opusYellow', shape: asset.crewMate, crew: 'opus', width: size.crewCardOpus, left: size.crewCardOpusLeft, top: size.crewCardOpusTop },
+  { name: 'Versa', tag: 'v · compare', body: 'Lays two versions side by side.', bg: 'bg-versaPink', shape: asset.crewVersa, crew: 'versa', width: size.crewCardVersa, left: size.crewCardVersaLeft, top: size.crewCardVersaTop },
   { name: 'Arti', tag: 'a · critique', body: 'Points out what to improve.', bg: 'bg-artiBlue', light: true, shape: asset.crewArti, crew: 'arti', width: size.crewCardArti, left: size.crewCardArtiLeft, top: size.crewCardArtiTop },
 ];
 
@@ -315,7 +374,7 @@ function CrewSection() {
   const { wide } = useLayout();
   return (
     <View className="gap-56 bg-paper px-32 pb-64 pt-100 lg:px-64">
-      <Text className="font-bold text-section text-ink">Meet your{'\n'}four helpers</Text>
+      <Text className="font-bold text-section text-ink">Meet your four helpers</Text>
       {/* Wide: one row of four, scaled down a little under 1440. Tablet: two by two. */}
       {wide ? (
         <Fit width={size.puzzle}>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 412 90" preserveAspectRatio="none">
+  <!-- Fix 7 · hand-drawn marker under "decisions": a main pass and a quicker second pass, Opus yellow. -->
+  <path transform="translate(4 2) rotate(1.2)" fill="#FFE14D" fill-opacity="0.92" d="M 4 22 C 40 14 90 16 140 12 C 210 7 280 10 350 6 C 370 5 392 2 404 0 C 400 10 410 18 402 26 C 408 40 398 52 404 62 C 396 66 388 70 396 76 C 320 80 250 76 170 82 C 110 86 60 80 14 86 C 8 76 2 66 8 56 C 0 46 6 34 4 22 Z"/>
+  <path transform="translate(28 46) rotate(-1.6)" fill="#FFE14D" fill-opacity="0.7" d="M 0 14 C 80 6 200 10 300 4 C 330 2 352 0 366 0 C 370 10 364 20 370 28 C 280 34 180 30 90 36 C 50 38 20 38 4 40 C -2 32 4 22 0 14 Z"/>
+</svg>

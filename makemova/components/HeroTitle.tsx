@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, Text, View } from 'react-native';
 
+import { Image } from 'expo-image';
+
 import { easeOut, useReducedMotion } from '@/lib/motion';
+import { asset } from '@/lib/ui';
 import { useTechText } from '@/lib/techText';
 import { play, size, space, techText } from '@/tokens';
 
@@ -81,7 +84,8 @@ export function HeroTitle() {
                   transform: [{ scaleX: mark }],
                 }}
               >
-                <View className="flex-1 rounded-18 bg-opusYellow" />
+                {/* Fix 7: a hand-drawn marker, two quick strokes, instead of a flat rounded bar. */}
+                <Image source={asset.heroMarker} style={{ flex: 1 }} contentFit="fill" />
               </Animated.View>
             )}
             {line.map((text, i) => word(text, i === line.length - 1))}

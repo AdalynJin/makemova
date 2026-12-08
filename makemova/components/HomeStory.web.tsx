@@ -53,6 +53,8 @@ import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity
 type Introduction = { name: ActorName; wash: string; board: string; actor: Pose; card: number[]; image: number[] };
 const INTRO = S.introduction as unknown as Record<number, Introduction>;
 const INTRO_KEYS = [2, 3, 4, 5];
+type BoardShape = readonly ['arch' | 'circle' | 'ring', number, number, number, number, string, number, number];
+const SHAPES = S.boardShapes as unknown as Record<number, readonly BoardShape[] | undefined>;
 /** Footer section links jump to their chapter. */
 const FOOTER_TO = { how: 2, example: 5, plans: 9, faq: 10 } as const;
 const LAST = S.models.length - 1;
@@ -60,20 +62,6 @@ const STAGE_W = S.stage.width;
 const STAGE_H = S.stage.height;
 const [FRAME_W, FRAME_H] = S.actor.frame;
 
-const CUES = [
-  'Scroll · How it works',
-  'Scroll · Bring your work',
-  'Next step · Ask about one decision',
-  'Next step · Compare, revise, reflect',
-  'Next step · Look inside the café project',
-  'Scroll · Meet your helpers',
-  'Scroll · Make mova',
-  'Scroll · What each tool costs',
-  'Scroll · Plans and credits',
-  'Scroll · Common questions',
-  'Scroll · Try the café project',
-  'End of homepage',
-];
 const LABELS = [
   'Welcome',
   'Get help only where you need it',
@@ -102,10 +90,11 @@ const RING = {
 };
 const CAFE = { 1: asset.cafe1, 2: asset.cafe2, 3: asset.cafe3 } as Record<number, number>;
 const CREW_COLORS: Record<ActorName, string> = { mate: color.mateOrange, versa: color.versaPink, opus: color.opusYellow, arti: color.artiBlue };
+/** In MOVA order: m, o, v, a. */
 const CREW_CARDS: [ActorName, string, string, string][] = [
   ['mate', 'Mate', 'm · make', 'Your guide. Shows the brief and the next step.'],
-  ['versa', 'Versa', 'v · compare', 'Lays two versions side by side.'],
   ['opus', 'Opus', 'o · teach', 'Explains the why behind a tip.'],
+  ['versa', 'Versa', 'v · compare', 'Lays two versions side by side.'],
   ['arti', 'Arti', 'a · critique', 'Points out what to improve.'],
 ];
 
@@ -223,10 +212,11 @@ const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; 
 
 /* ── The story ───────────────────────────────────────────── */
 
-export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function HomeStory({ onStart, onExample, onPlan }, ref) {
+export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function HomeStory({ onStart, onExample, onPlan, lead: leadContent }, ref) {
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const goRef = useRef<(i: number) => void>(() => {});
+  const hasLead = Boolean(leadContent);
   const actorFrames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
   const actors = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
   const jelly = useRef<ImageCompareHandle>(null);
@@ -260,6 +250,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const qa = <T extends HTMLElement = HTMLElement>(sel: string) => Array.from(el.querySelectorAll<T>(sel));
     const scroller = el;
     const story = q('story');
+    const leadBox = q('lead');
+    // With a lead (hero and value strip, 2026-12-08), those scroll by as a normal page and the pinned story starts at
+    // How a project works, like whyspace: a still first screen, then the motion.
+    const first = hasLead ? 2 : 0;
+    let leadTop = 0;
+    // Mate on How a project works hides behind the board's top edge and peeks over it once the story comes into view.
+    let peekStart = 0;
+    const peekRise = () => (reduced ? 1 : peekStart ? smooth((performance.now() - peekStart - S.peek.delay) / S.peek.ms) : 0);
+    const peeking = () => !reduced && peekStart > 0 && performance.now() - peekStart < S.peek.delay + S.peek.ms;
     const sticky = q('sticky');
     const stage = q('stage');
     const scenes = INDEXES.map((i) => q(`scene-${i}`));
@@ -287,10 +286,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const keep = q('keep');
     const keepImage = q('keep-image');
     const ring = q('ring');
-    const cue = q('cue');
-    const cueText = q('cue-text');
-    const cueIcon = q('cue-icon');
-    const cueBody = q('cue-body');
     const crewTitle = q('crew-title');
     const crewGrid = q('crew-grid');
     const crewCards = qa('[data-hs-card]');
@@ -302,8 +297,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let scale = 1;
     let extra = 0;
     let unit = 1;
-    let progress = 0;
-    let desired = 0;
+    let progress = first;
+    let desired = first;
     let raf = 0;
     let active = -1;
     let holdInput = false;
@@ -320,6 +315,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       node.style.height = px(v[3]);
     };
     const box = (a: number[], b: number[], t: number) => a.map((v, i) => mix(v, b[i], t));
+    const toChapter = (top: number) => clamp(first + (top - leadTop) / unit, first, LAST);
+    const topOf = (i: number) => (i < first ? 0 : leadTop + (i - first) * unit);
     const width = () => STAGE_W + extra;
 
     const layoutWord = () => {
@@ -355,8 +352,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       setCompareBox((c) => (Math.abs(c[0] - compare[2]) < 0.5 && Math.abs(c[1] - compare[3]) < 0.5 ? c : [compare[2], compare[3]]));
       layoutWord();
       unit = scrollUnit(window.innerHeight, h, LAST);
-      story.style.height = px(unit * LAST + h);
-      desired = clamp(scroller.scrollTop / unit, 0, LAST);
+      leadTop = leadBox.offsetHeight;
+      story.style.height = px(unit * (LAST - first) + h);
+      desired = toChapter(scroller.scrollTop);
       requestRender();
     };
 
@@ -393,27 +391,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       surface.setAttribute('aria-hidden', String(i >= 6 || i === 0));
       surface.style.overflow = i >= 6 ? 'hidden' : 'visible';
       if (i !== 3) resetGlass();
-    };
-
-    // The scroll cue never cuts: the old words fade out, the new ones fade in.
-    let cueKey = '';
-    let cueTimer: ReturnType<typeof setTimeout> | undefined;
-    const showCue = (text: string, dark: boolean, end: boolean) => {
-      cueText.textContent = text;
-      cue.style.color = dark ? color.white : color.ink;
-      cueIcon.style.filter = dark ? 'invert(1)' : 'none';
-      cueIcon.style.display = end ? 'none' : 'block';
-      cueBody.style.opacity = '1';
-    };
-    const setCue = (text: string, dark: boolean, end: boolean) => {
-      const key = `${text}|${dark}|${end}`;
-      if (key === cueKey) return;
-      const first = cueKey === '';
-      cueKey = key;
-      clearTimeout(cueTimer);
-      if (first || reduced) return showCue(text, dark, end);
-      cueBody.style.opacity = '0';
-      cueTimer = setTimeout(() => showCue(text, dark, end), S.cue.fade);
     };
 
     const draw = () => {
@@ -527,6 +504,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
       const exits = helperExits(W);
       const H = S.helpers;
+      const seen = scroller.scrollTop > leadTop - scroller.clientHeight * S.peek.start;
+      if (seen && !peekStart) peekStart = performance.now();
+      if (!seen) peekStart = 0;
       ACTORS.forEach((name) => {
         const frame = actorFrames.current[name];
         if (!frame) return;
@@ -560,6 +540,17 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           angle = (name === 'mate' || name === 'opus' ? -1 : 1) * run * H.tilt;
           amount = 1 - smooth((travel - H.fade[0]) / H.fade[1]);
         }
+        let wall = -1;
+        if (name === 'mate' && i === 2) {
+          // Rises from behind the board as the story shows, and sinks back down as the chapter leaves.
+          const rise = Math.min(peekRise(), 1 - smooth(travel / S.arrival.out));
+          const base = a.mate as Pose;
+          v = [base[0], base[1] + (1 - rise) * base[2] * S.peek.depth, base[2]];
+          angle = S.peek.lean * (1 - rise);
+          amount = rise > 0.001 ? 1 : 0;
+          wall = (introLayouts[2] ?? introLayout(W, 2)).board.y;
+        }
+        frame.style.clipPath = wall < 0 ? '' : `polygon(-100% -100%, 200% -100%, 200% ${(wall - v[1]) / (v[2] / FRAME_W)}px, -100% ${(wall - v[1]) / (v[2] / FRAME_W)}px)`;
         const still = (travel === 0 || travel === 1) && amount > 0.98;
         frame.style.visibility = amount > 0.001 ? 'visible' : 'hidden';
         frame.style.opacity = String(amount);
@@ -573,7 +564,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           button.style.pointerEvents = still ? 'auto' : 'none';
         }
         frame.dataset.entryEdge = near.edge;
-        setIdle(still);
+        // No hello waves while Mate peeks: it just watches.
+        setIdle(still && wall < 0);
       });
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
@@ -584,10 +576,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       el.dataset.progress = progress.toFixed(4);
       el.dataset.transition = travel.toFixed(4);
 
-      const inTransit = travel > 0 && travel < 1;
-      cue.style.left = px(W / 2);
-      cue.style.opacity = inTransit ? String(S.cue.transit) : '1';
-      setCue(inTransit ? `Continue · ${LABELS[i + 1]}` : CUES[state], state === 9 || state === LAST, state === LAST && !inTransit);
     };
 
     const tick = () => {
@@ -597,16 +585,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         if (Math.abs(progress - desired) < S.settle) progress = desired;
       }
       draw();
-      if (Math.abs(progress - desired) > S.settle && !holdInput) raf = requestAnimationFrame(tick);
+      if ((Math.abs(progress - desired) > S.settle && !holdInput) || peeking()) raf = requestAnimationFrame(tick);
     };
     const requestRender = () => {
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const onScroll = () => {
-      desired = clamp(scroller.scrollTop / unit, 0, LAST);
+      desired = toChapter(scroller.scrollTop);
       requestRender();
     };
-    const go = (i: number) => scroller.scrollTo({ top: i * unit, behavior: reduced ? 'instant' : 'smooth' });
+    const go = (i: number) => scroller.scrollTo({ top: topOf(i), behavior: reduced ? 'instant' : 'smooth' });
     goRef.current = go;
 
     // Eyes follow the pointer for every role on screen; the lens follows it over the café screen.
@@ -785,11 +773,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest?.('input,button,a,[role="slider"],[role="dialog"],textarea') || document.querySelector('[role="dialog"]')) return;
+      // Over the lead the page scrolls as usual.
+      if (scroller.scrollTop < leadTop - 1 && e.key !== 'End') return;
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault();
         go(Math.min(LAST, Math.floor(desired + 0.001) + 1));
       } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
         e.preventDefault();
+        // From the first story chapter, one step up returns to the top of the lead.
         go(Math.max(0, Math.ceil(desired - 0.001) - 1));
       } else if (e.key === 'Home') go(0);
       else if (e.key === 'End') go(LAST);
@@ -889,15 +880,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     layout();
     draw();
     const asked = Number(new URLSearchParams(window.location.search).get('scene'));
-    if (Number.isFinite(asked) && asked > 0 && asked <= LAST) {
-      scroller.scrollTo({ top: asked * unit, behavior: 'instant' });
+    if (Number.isFinite(asked) && asked >= first && asked > 0 && asked <= LAST) {
+      scroller.scrollTo({ top: topOf(asked), behavior: 'instant' });
       desired = progress = asked;
       draw();
     }
 
     return () => {
       cancelAnimationFrame(raf);
-      clearTimeout(cueTimer);
       resizeObserver.disconnect();
       scroller.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', layout);
@@ -922,7 +912,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       letterOff.forEach((off) => off());
       goRef.current = () => {};
     };
-  }, [reduced]);
+  }, [reduced, hasLead]);
 
   const vars = {
     '--hs-regular': fontFamily.regular,
@@ -938,21 +928,45 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     '--hs-snap': `${S.misc.snapMs}ms cubic-bezier(.2,.8,.2,1)`,
     '--hs-lift': `drop-shadow(0 ${S.game.lift}px ${S.game.liftBlur}px ${alpha(color.ink, S.game.liftOpacity)})`,
     '--hs-nudge': px(S.cue.nudge),
+    '--hs-tool-delay': `${S.tools.clickDelay}ms`,
+    '--hs-tool-step': `${S.tools.clickStep}ms`,
   } as CSSProperties;
 
   const copyP: CSSProperties = { fontSize: S.introCopy.p[0], lineHeight: px(S.introCopy.p[1]), color: S.ink.text, marginTop: S.introCopy.pGap };
   const stepCopy = (step: 1 | 2 | 3, title: string, body: string, note: string, noteBody: string, how?: boolean) => (
     <>
-      {how && (
-        <h2 style={{ fontSize: S.introCopy.howSize[0], lineHeight: px(S.introCopy.howSize[1]), marginBottom: S.introCopy.howGap }}>How a project works</h2>
-      )}
+      {/* The section title, full size above the boards, as in Figma (How a project works, 11125:38863). */}
+      {how && <h2 style={h2(0, S.introCopy.howTop - S.intro.copyTop, { whiteSpace: 'nowrap' })}>How a project works</h2>}
       <div>
-        <Image
-          source={[asset.step1, asset.step2, asset.step3][step - 1]}
-          accessibilityLabel={`Step ${step}`}
-          style={{ width: S.introCopy.icon, height: S.introCopy.icon, marginBottom: S.introCopy.iconGap }}
-          contentFit="contain"
-        />
+        {step === 1 ? (
+          // Step 1: a solid Mate arch with the number in the middle (the open arch hid the 1).
+          <div
+            role="img"
+            aria-label="Step 1"
+            style={{
+              width: S.introCopy.icon,
+              height: S.introCopy.icon,
+              marginBottom: S.introCopy.iconGap,
+              background: color.mateOrange,
+              borderRadius: `${S.introCopy.icon / 2}px ${S.introCopy.icon / 2}px 0 0`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: fontFamily.bold,
+              fontSize: S.introCopy.badgeNumber,
+              paddingTop: S.introCopy.badgeNumber / 4,
+            }}
+          >
+            1
+          </div>
+        ) : (
+          <Image
+            source={[asset.step2, asset.step3][step - 2]}
+            accessibilityLabel={`Step ${step}`}
+            style={{ width: S.introCopy.icon, height: S.introCopy.icon, marginBottom: S.introCopy.iconGap }}
+            contentFit="contain"
+          />
+        )}
         <h3 style={{ fontSize: S.introCopy.h3[0], lineHeight: px(S.introCopy.h3[1]), letterSpacing: S.introCopy.h3[2] }}>{title}</h3>
         <p style={copyP}>{body}</p>
         <aside style={{ borderTop: `1px solid ${S.ink.ruleSoft}`, marginTop: S.introCopy.asideGap, paddingTop: S.introCopy.asidePad }}>
@@ -976,6 +990,27 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         willChange: 'transform,opacity',
       }}
     >
+      {SHAPES[i] && (
+        <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: S.board.radius, overflow: 'hidden', pointerEvents: 'none' }}>
+          {SHAPES[i].map(([shape, x, y, w, h, tone, amount, stroke], n) => (
+            <span
+              key={n}
+              style={{
+                position: 'absolute',
+                left: `${x * 100}%`,
+                top: `${y * 100}%`,
+                width: w,
+                height: h,
+                opacity: amount,
+                borderRadius: shape === 'arch' ? `${w / 2}px ${w / 2}px 0 0` : 999,
+                background: shape === 'ring' ? 'none' : tone,
+                border: shape === 'ring' ? `${stroke}px solid ${tone}` : 'none',
+                boxSizing: 'border-box',
+              }}
+            />
+          ))}
+        </div>
+      )}
       <div data-hs={`inner-${i}`} style={{ position: 'absolute', left: 0, top: 0, width: S.intro.inner[0], height: S.intro.inner[1], transformOrigin: 'top left' }}>
         {children}
       </div>
@@ -995,9 +1030,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {children}
     </section>
   );
+  // Fix 9: the file and goal chips float over the board, turned a little.
   const chip = (dark: boolean, top: number, children: ReactNode) => (
     <div
-      style={abs(S.brief.chip[0], top, {
+      style={abs(S.brief.chip[0] + S.brief.chipShift[dark ? 1 : 0], top, {
+        transform: `rotate(${S.brief.chipTilt[dark ? 1 : 0]}deg)`,
         display: 'flex',
         alignItems: 'center',
         gap: space[8],
@@ -1025,6 +1062,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
   return (
     <div ref={root} className="hs" aria-label="Homepage. Scroll to move through the sections." style={{ ...vars, flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', fontSize: S.type.body }}>
+      <div data-hs="lead">{leadContent}</div>
       <div data-hs="story" style={{ position: 'relative', height: '4300vh' }}>
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
           <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate', overflow: 'hidden' }}>
@@ -1177,16 +1215,12 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                           padding: S.compare.lessonPad,
                           boxSizing: 'border-box',
                           fontSize: S.compare.lessonSize,
+                          display: 'flex',
+                          flexDirection: 'column',
                         }),
                       )}
                     >
-                      <b style={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
-                        <span style={{ width: space[16], height: space[16], borderRadius: 999, background: color.opusYellow }} />
-                        What I learned
-                      </b>
-                      <p style={{ fontSize: S.compare.lessonP[0], lineHeight: px(S.compare.lessonP[1]), color: color.ink, marginTop: S.compare.lessonGap }}>
-                        Make the main button stand out and keep the second one quieter.
-                      </p>
+                      <VersaAnswer on={scene === 4} reduced={reduced} />
                     </div>
                   </>,
                 )}
@@ -1199,6 +1233,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               <>
                 {board(
                   5,
+                  <>
                   <div style={white(abs(S.versions.box[0], S.versions.box[1], { width: S.versions.box[2], height: S.versions.box[3], padding: S.versions.pad, boxSizing: 'border-box' }))}>
                     <b>Versions</b>
                     <div style={abs(S.versions.thumbs[0], S.versions.thumbs[1], { width: S.versions.thumbs[2], display: 'grid', gap: S.versions.thumbGap })}>
@@ -1237,7 +1272,38 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       <b>{VERSION_NOTES[version][0]}</b>
                       <p style={{ fontSize: S.versions.savedP[0], lineHeight: px(S.versions.savedP[1]), marginTop: S.versions.savedGap }}>{VERSION_NOTES[version][1]}</p>
                     </div>
-                  </div>,
+                  </div>
+                  {/* Fix 11: what was decided, which version, who helped. */}
+                  {DECIDED.map(([tag, tone, title, who], n) => {
+                    const [x, y, tilt] = S.decided.cards[n];
+                    const D = S.decided;
+                    return (
+                      <div
+                        key={tag}
+                        style={white(
+                          abs(x, y, {
+                            width: D.width,
+                            padding: `${D.pad[0]}px ${D.pad[1]}px`,
+                            boxSizing: 'border-box',
+                            borderRadius: D.radius,
+                            boxShadow: D.shadow,
+                            transform: `rotate(${tilt}deg)`,
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: D.gap,
+                          }),
+                        )}
+                      >
+                        <b style={{ display: 'flex', alignItems: 'center', gap: space[6], fontSize: D.tag, color: color.secondaryText }}>
+                          <span style={{ width: D.dot, height: D.dot, borderRadius: 999, background: tone }} />
+                          {tag}
+                        </b>
+                        <b style={{ fontSize: D.h[0], lineHeight: px(D.h[1]) }}>{title}</b>
+                        <span style={{ fontSize: D.who, color: color.secondaryText }}>{who}</span>
+                      </div>
+                    );
+                  })}
+                  </>,
                 )}
                 {copy(
                   5,
@@ -1263,11 +1329,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             {chapter(
               6,
               <>
-                <h2 data-hs="crew-title" style={h2(S.crew.left, S.crew.titleTop)}>
-                  Meet your
-                  <br />
-                  four helpers
-                </h2>
+                <h2 data-hs="crew-title" style={h2(S.crew.left, S.crew.titleTop, { whiteSpace: 'nowrap' })}>Meet your four helpers</h2>
                 <div data-hs="crew-grid" style={{ position: 'absolute', left: `calc(${S.crew.left}px + var(--hs-half))`, top: S.crew.top, display: 'flex', gap: S.crew.gap, willChange: 'transform,opacity,filter' }}>
                   {CREW_CARDS.map(([name, title, job, body]) => {
                     const C = S.crew;
@@ -1319,8 +1381,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                         ) : (
                           <Image
                             source={{ mate: asset.crewShapeMate, versa: asset.crewShapeVersa, arti: asset.crewShapeArti }[name]}
-                            style={abs(C.pedestal[0], C.pedestal[1], { width: C.pedestal[2], height: C.pedestal[2], pointerEvents: 'none' }) as object}
-                            contentFit="contain"
+                            style={abs(C.pedestal[0], C.pedestal[1], { width: C.pedestal[2], height: C.shape[name], pointerEvents: 'none' }) as object}
+                            contentFit="fill"
                           />
                         )}
                       </button>
@@ -1367,17 +1429,22 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     [asset.toolIconCritique, 'Critique', 'Find what to improve.', '5 credits / new run'],
                     [asset.toolIconCompare, 'Compare', 'View versions side by side.', 'Manual comparison · Free'],
                     [asset.toolIconTutorials, 'Tutorials', 'Learn a tool or principle.', 'Short guides · Free'],
-                  ].map(([icon, title, body, cost]) => (
+                  ].map(([icon, title, body, cost], n) => (
                     <article
                       key={title as string}
-                      style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0` }}
+                      className="hs-tool"
+                      style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0`, '--hs-row': n } as CSSProperties}
                     >
-                      <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
+                      {/* Each row is tapped in turn as the chapter shows: the icon presses, a ring spreads, the cost pops in. */}
+                      <span className="hs-tool-icon" style={{ position: 'relative', display: 'block', width: S.tools.icon, height: S.tools.icon, flexShrink: 0 }}>
+                        <span className="hs-tool-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }} />
+                        <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
+                      </span>
                       <div>
                         <h3 style={{ fontSize: S.tools.h3 }}>{title as string}</h3>
                         <p style={{ fontSize: S.tools.p, marginTop: S.tools.pGap }}>{body as string}</p>
                       </div>
-                      <b style={{ fontSize: S.tools.tag, background: color.paper, borderRadius: 999, padding: S.tools.tagPad, marginLeft: 'auto' }}>{cost as string}</b>
+                      <b className="hs-tool-cost" style={{ fontSize: S.tools.tag, background: color.paper, borderRadius: 999, padding: S.tools.tagPad, marginLeft: 'auto' }}>{cost as string}</b>
                     </article>
                   ))}
                 </div>
@@ -1475,11 +1542,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             {chapter(
               10,
               <>
-                <h2 style={h2(space[64], S.faq.titleTop)}>
-                  Common
-                  <br />
-                  questions
-                </h2>
+                <h2 style={h2(space[64], S.faq.titleTop, { whiteSpace: 'nowrap' })}>Common questions</h2>
                 <div style={{ position: 'absolute', left: `calc(${S.faq.left}px + var(--hs-extra))`, top: S.faq.top, width: S.faq.width }}>
                   {FAQS.map(([qn, an], i) => {
                     const shown = faqOpen === i;
@@ -1646,38 +1709,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               </div>
             </div>
 
-            <div
-              data-hs="cue"
-              aria-hidden
-              style={{
-                position: 'absolute',
-                bottom: S.cue.bottom,
-                transform: 'translateX(-50%)',
-                zIndex: 12,
-                display: 'flex',
-                alignItems: 'center',
-                gap: S.cue.gap,
-                minHeight: S.cue.minHeight,
-                padding: `${S.cue.pad}px 0`,
-                fontSize: S.cue.size,
-                lineHeight: px(S.cue.line),
-                fontFamily: fontFamily.bold,
-                whiteSpace: 'nowrap',
-                pointerEvents: 'none',
-                cursor: 'default',
-                transition: reduced ? 'none' : `opacity ${S.cue.fade}ms ease`,
-              }}
-            >
-              <div
-                data-hs="cue-body"
-                style={{ display: 'flex', alignItems: 'center', gap: S.cue.gap, transition: reduced ? 'none' : `opacity ${S.cue.fade}ms ease` }}
-              >
-                <div data-hs="cue-icon" className="hs-cue-icon" style={{ width: S.cue.icon, height: S.cue.icon, transform: 'rotate(90deg)' }}>
-                  <Image source={asset.iconArrowRight} style={{ width: S.cue.icon, height: S.cue.icon }} contentFit="contain" />
-                </div>
-                <span data-hs="cue-text" />
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -1708,6 +1739,72 @@ const CHAT_SUMMARY =
  * where the AI shows itself. A short thread plays on a loop while the chapter is on screen: you ask, Arti looks, the answer writes itself, "saved", your decision.
  * Steps: 0 empty, 1 question, 2 Arti looking, 3 answer writing, 4 (pause), 5 saved, 6 decided.
  */
+const DECIDED = [
+  ['Decided · v2', color.mateOrange, 'Pickup is the only filled button', 'Arti · critique'],
+  ['Decided · v3', color.versaPink, 'The menu keeps an outline', 'Versa · compare'],
+] as const;
+
+const VERSA_WORDS = 'v3 keeps pickup as the only filled button, so it reads first. The outlined menu button keeps the second action easy to find.'.split(' ');
+
+/** Fix 10: Versa types its comparison while the chapter is on screen, then the lesson is saved. Plays once per visit. */
+function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
+  const C = S.compare;
+  const [words, setWords] = useState(reduced ? VERSA_WORDS.length : 0);
+  useEffect(() => {
+    if (reduced) {
+      setWords(VERSA_WORDS.length);
+      return undefined;
+    }
+    setWords(0);
+    if (!on) return undefined;
+    let n = 0;
+    let tick: ReturnType<typeof setInterval> | undefined;
+    const wait = setTimeout(() => {
+      tick = setInterval(() => {
+        n += 1;
+        setWords(n);
+        if (n >= VERSA_WORDS.length && tick) clearInterval(tick);
+      }, play.aiWord * 2);
+    }, play.aiThink);
+    return () => {
+      clearTimeout(wait);
+      if (tick) clearInterval(tick);
+    };
+  }, [on, reduced]);
+  const done = words >= VERSA_WORDS.length;
+  return (
+    <>
+      <b style={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
+        <span style={{ width: space[14], height: space[14], borderRadius: 999, background: color.versaPink, flex: 'none' }} />
+        Versa · comparing v2 and v3
+      </b>
+      <p aria-label={VERSA_WORDS.join(' ')} style={{ fontSize: C.answer[0], lineHeight: px(C.answer[1]), color: color.ink, marginTop: C.answerGap }}>
+        <span aria-hidden>{VERSA_WORDS.slice(0, words).join(' ')}</span>
+        {!done && <span aria-hidden className="hs-caret" style={{ color: color.artiBlue }}> |</span>}
+      </p>
+      <span
+        style={{
+          marginTop: 'auto',
+          alignSelf: 'flex-start',
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: space[6],
+          padding: `${C.savedPad[0]}px ${C.savedPad[1]}px`,
+          borderRadius: 999,
+          background: color.paper,
+          fontFamily: fontFamily.bold,
+          fontSize: C.saved,
+          opacity: done ? 1 : 0,
+          transition: reduced ? 'none' : `opacity ${play.settle}ms ease-out`,
+        }}
+      >
+        <span style={{ width: space[10], height: space[10], borderRadius: 999, background: color.opusYellow }} />
+        Lesson saved
+      </span>
+    </>
+  );
+}
+
 function AskChat({ on, reduced }: { on: boolean; reduced: boolean }) {
   const C = S.askChat;
   const [step, setStep] = useState(reduced ? 6 : 0);
