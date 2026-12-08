@@ -697,6 +697,9 @@ export const motion = {
   guide: [320, 380, 140, 360, 300, 300, 360, 380], // 11125:62550
 } as const;
 
+/** Sticker motions dissolve frame to frame: the next frame is fully in by `in`, the current one leaves after `hold` (shares of each transition). */
+export const motionBlend = { in: 0.7, hold: 0.7 } as const;
+
 /**
  * Crew v3 split into layers (assets/figma/crew-layers) so one part can move. Coordinates are SVG units of `view`.
  * render = where the art sits against the sticker frame; pivot = shoulder or elbow the moving arm turns around.
@@ -1165,9 +1168,10 @@ export const story = {
   word: { height: 156, gap: 18, top: 124, ratios: [34.89 / 22.51, 22.52 / 22.51, 1, 22.52 / 22.51], homeX: [36, 0.28, 390, 210], homeXMin: 300, homeY: [24, 244, 20, 242], snap: 115, dragStart: 4 },
   pattern: { tile: 288, value: 0.038, intro: 0.065, light: 0.055 },
   pin: { at: [0.18, 0.58], size: 30, border: 2 },
+  glass: { magnet: 0.55 }, // near "Order pickup" the magnifier is pulled this far from the pointer onto the button
   lens: { size: 210, window: 108, inset: 23, half: 82, image: [1000, 638], centre: 50, clampX: [0.05, 0.95], clampY: [0.08, 0.92] },
   eyes: { reach: 300, x: 2.5, y: 2, face: [0.52, 0.4] },
-  cue: { bottom: 8, size: 18, line: 26, icon: 21, gap: 11, minHeight: 40, pad: 8, transit: 0.75, nudge: 3 },
+  cue: { bottom: 8, size: 18, line: 26, icon: 21, gap: 11, minHeight: 40, pad: 8, transit: 0.75, nudge: 3, fade: 220 }, // fade: ms out, then the same in
   ink: storyInk,
   /** Element styles, in stage units, resolved from the study's style.css + refinement.css. */
   type: {

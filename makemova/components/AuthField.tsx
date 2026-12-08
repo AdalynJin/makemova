@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, TextInput, View, type TextInputProps } from 'react-native';
 
-import { color } from '@/tokens';
+import { border, color } from '@/tokens';
 
 type Props = TextInputProps & { label: string; error?: string | null };
 
@@ -23,9 +23,11 @@ export function AuthField({ label, error, ...input }: Props) {
         }}
         placeholderTextColor={color.secondaryText}
         className={`min-h-control rounded-12 bg-white px-14 py-10 font-regular text-bodyUi text-ink ${
-          focus ? 'border-focus border-artiBlue' : error ? 'border border-mateOrange' : 'border border-secondaryText'
+          focus ? 'border border-artiBlue' : error ? 'border border-mateOrange' : 'border border-secondaryText'
         }`}
-        style={{ outlineStyle: 'none' } as never}
+        // The focus ring is drawn inside the 1px edge, so focusing never makes the field taller: a thicker border
+        // pushed the sign-up card 2px down and, on a window that only just fitted, brought in a scrollbar.
+        style={{ outlineStyle: 'none', boxShadow: focus ? `inset 0 0 0 ${border.focus - 1}px ${color.artiBlue}` : 'none' } as never}
       />
       {error ? <Text className="font-medium text-labelSmall text-ink">{error}</Text> : null}
     </View>

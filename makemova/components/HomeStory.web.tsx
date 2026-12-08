@@ -33,8 +33,8 @@ import {
   type Pose,
 } from '@/lib/homeStory';
 import { useEvery, useGlide, useReducedMotion } from '@/lib/motion';
-import { alpha, asset } from '@/lib/ui';
-import { color, compareJelly, crewLayers, fontFamily, opacity, play, size, space, story as S } from '@/tokens';
+import { alpha, asset, stickerShadow } from '@/lib/ui';
+import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity, play, size, space, story as S } from '@/tokens';
 
 /**
  * Homepage scroll story (web, desktop). The approved motion study of 2026-12-07, ported 1:1 from its reference demo
@@ -89,6 +89,13 @@ const VERSION_NOTES: Record<number, [string, string]> = {
   2: ['v2 · Alternative', 'Pickup is primary. Check whether the menu stays easy to find.'],
   3: ['v3 · Saved revision', 'Pickup stays the primary action. An outlined menu button keeps the second action easy to find.'],
 };
+/** "Order pickup" in the café screen, as shares of the image (the old visual's ring on its 420 shot). */
+const RING = {
+  x: size.askRingLeft / size.askShot,
+  y: size.askRingTop / size.askShotHeight,
+  w: size.askRing / size.askShot,
+  h: size.askRingHeight / size.askShotHeight,
+};
 const CAFE = { 1: asset.cafe1, 2: asset.cafe2, 3: asset.cafe3 } as Record<number, number>;
 const CREW_COLORS: Record<ActorName, string> = { mate: color.mateOrange, versa: color.versaPink, opus: color.opusYellow, arti: color.artiBlue };
 const CREW_CARDS: [ActorName, string, string, string][] = [
@@ -134,7 +141,7 @@ const white = (extra: CSSProperties = {}): CSSProperties => ({ background: color
 
 /* ── A role on the stage ─────────────────────────────────── */
 
-type ActorHandle = { greet: () => void; look: (x: number, y: number) => void; rest: () => void; idle: (on: boolean) => void };
+type ActorHandle = { glassOut: (out: boolean) => void; greet: () => void; look: (x: number, y: number) => void; rest: () => void; idle: (on: boolean) => void };
 
 /**
  * One crew role, drawn as CrewLayers (its own act, eyes and arm) inside the study's 233 × 245 frame. The engine
@@ -149,6 +156,7 @@ const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; 
     const [turn, setTurn] = useState(0);
     const [hop, setHop] = useState(0);
     const [idle, setIdle] = useState(false);
+    const [glassOut, setGlassOut] = useState(false);
     const glide = useGlide([0, 0, 0], ([x, y, arm]) => {
       look.setValue({ x, y });
       aim.setValue(arm);
@@ -165,6 +173,7 @@ const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; 
         setHop((h) => h + 1);
       },
       idle: (on) => setIdle(on),
+      glassOut: (out) => setGlassOut((was) => (was === out ? was : out)),
       rest: () => glide.to([0, 0, 0]),
       look: (cx, cy) => {
         if (reduced || !box.current) return;
@@ -191,7 +200,7 @@ const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; 
         style={{ position: 'absolute', left: 0, top: 0, width: FRAME_W, height: FRAME_H, transformOrigin: 'top left', willChange: 'transform', visibility: 'hidden' }}
       >
         <div ref={box} style={abs((FRAME_W - art.w) / 2, (FRAME_H - art.h) / 2, { width: art.w, height: art.h, pointerEvents: 'none' })}>
-          <CrewLayers crew={name} width={art.w} height={art.h} look={look} aim={aim} turn={turn} hop={hop} />
+          <CrewLayers crew={name} width={art.w} height={art.h} look={look} aim={aim} turn={turn} hop={hop} glassOut={glassOut} />
         </div>
         <button
           type="button"
@@ -265,11 +274,19 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const surface = q('surface');
     const imageBox = q('image');
     const pin = q('pin');
-    const lens = q('lens');
-    const lensImage = q('lens-image');
+    const glass = q('glass');
+    const glassCopy = q('glass-copy');
+    const glassRing = q('glass-ring');
+    const glassMarks = q('glass-marks');
+    const glassArt = qa('[data-hs-glass-art]');
+    const base = q('base');
+    const keep = q('keep');
+    const keepImage = q('keep-image');
+    const ring = q('ring');
     const cue = q('cue');
     const cueText = q('cue-text');
     const cueIcon = q('cue-icon');
+    const cueBody = q('cue-body');
     const crewTitle = q('crew-title');
     const crewGrid = q('crew-grid');
     const crewCards = qa('[data-hs-card]');
@@ -287,7 +304,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let active = -1;
     let holdInput = false;
     let currentScene = 0;
-    let lensOn = true;
+    const lastPose: Partial<Record<ActorName, number[]>> = {};
     const introLayouts: Record<number, ReturnType<typeof introLayout>> = {};
     let wordSlots: Glyph[] = [];
     const idle: Partial<Record<ActorName, boolean>> = {};
@@ -371,7 +388,28 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       imageBox.style.cursor = i === 3 ? 'none' : 'default';
       surface.setAttribute('aria-hidden', String(i >= 6 || i === 0));
       surface.style.overflow = i >= 6 ? 'hidden' : 'visible';
-      if (i !== 3) lens.style.display = 'none';
+      if (i !== 3) resetGlass();
+    };
+
+    // The scroll cue never cuts: the old words fade out, the new ones fade in.
+    let cueKey = '';
+    let cueTimer: ReturnType<typeof setTimeout> | undefined;
+    const showCue = (text: string, dark: boolean, end: boolean) => {
+      cueText.textContent = text;
+      cue.style.color = dark ? color.white : color.ink;
+      cueIcon.style.filter = dark ? 'invert(1)' : 'none';
+      cueIcon.style.display = end ? 'none' : 'block';
+      cueBody.style.opacity = '1';
+    };
+    const setCue = (text: string, dark: boolean, end: boolean) => {
+      const key = `${text}|${dark}|${end}`;
+      if (key === cueKey) return;
+      const first = cueKey === '';
+      cueKey = key;
+      clearTimeout(cueTimer);
+      if (first || reduced) return showCue(text, dark, end);
+      cueBody.style.opacity = '0';
+      cueTimer = setTimeout(() => showCue(text, dark, end), S.cue.fade);
     };
 
     const draw = () => {
@@ -451,6 +489,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const cw = compareWrap();
       if (cw) cw.style.transform = `scale(${im[2] / Math.max(1, Number(cw.dataset.w))})`;
       if (state === 3) {
+        const [rl, rt, rw, rh] = [im[2] * RING.x, im[3] * RING.y, im[2] * RING.w, im[3] * RING.h];
+        rect(keep, [rl, rt, rw, rh]);
+        keepImage.style.width = px(im[2]);
+        keepImage.style.height = px(im[3]);
+        keepImage.style.left = px(-rl);
+        keepImage.style.top = px(-rt);
+        const pad = (space[4] * im[2]) / size.askShot;
+        rect(ring, [rl - pad, rt - pad, rw + pad * 2, rh + pad * 2]);
         pin.style.left = px(im[0] + im[2] * S.pin.at[0] - S.pin.size / 2);
         pin.style.top = px(im[1] + im[3] * S.pin.at[1] - S.pin.size / 2);
       }
@@ -526,6 +572,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         frame.style.visibility = amount > 0.001 ? 'visible' : 'hidden';
         frame.style.opacity = String(amount);
         frame.style.transform = `translate(${v[0]}px,${v[1]}px) scale(${v[2] / FRAME_W}) rotate(${angle}deg)`;
+        lastPose[name] = v;
         frame.style.pointerEvents = still ? 'auto' : 'none';
         frame.setAttribute('aria-hidden', String(!still));
         const button = frame.querySelector('button');
@@ -546,12 +593,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       el.dataset.transition = travel.toFixed(4);
 
       const inTransit = travel > 0 && travel < 1;
-      cueText.textContent = inTransit ? `Continue · ${LABELS[i + 1]}` : CUES[state];
       cue.style.left = px(W / 2);
-      cueIcon.style.filter = state === 9 ? 'invert(1)' : 'none';
-      cueIcon.style.display = state === LAST ? 'none' : 'block';
       cue.style.opacity = inTransit ? String(S.cue.transit) : '1';
-      cue.style.color = state === 9 || state === LAST ? color.white : color.ink;
+      setCue(inTransit ? `Continue · ${LABELS[i + 1]}` : CUES[state], state === 9 || state === LAST, state === LAST && !inTransit);
     };
 
     const tick = () => {
@@ -581,28 +625,160 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     };
     const onLeave = () => ACTORS.forEach((name) => actors.current[name]?.rest());
 
-    const lensAt = (clientX: number, clientY: number) => {
-      if (currentScene !== 3 || !lensOn) return;
-      const r = imageBox.getBoundingClientRect();
-      const x = clamp((clientX - r.left) / r.width, S.lens.clampX[0], S.lens.clampX[1]);
-      const y = clamp((clientY - r.top) / r.height, S.lens.clampY[0], S.lens.clampY[1]);
-      lens.style.display = 'block';
-      lens.style.left = px(imageBox.offsetLeft + x * imageBox.offsetWidth - S.lens.half);
-      lens.style.top = px(imageBox.offsetTop + y * imageBox.offsetHeight - S.lens.half);
-      lensImage.style.left = px(S.lens.centre - x * S.lens.image[0]);
-      lensImage.style.top = px(S.lens.centre - y * S.lens.image[1]);
+    /*
+     * Arti's magnifier, as on the old homepage visual (Magnifier + AskVisual): it leaves Arti's hand, glides after
+     * the pointer and really magnifies the screen, flies home when the pointer leaves. Near "Order pickup" it finds
+     * something: it is pulled onto the button, grows, the rest of the screen dims, a blue ring draws round the
+     * button and Arti hops. The pin, the note and "You decide what to change" hold it on the button too.
+     */
+    const G = { out: false, t: 0, at: [0, 0], goal: [0, 0], grow: 1, mouse: false, pinned: false, found: false, raf: 0, last: 0 };
+    const stageBox = () => stage.getBoundingClientRect();
+    const toStage = (cx: number, cy: number) => {
+      const r = stageBox();
+      return [(cx - r.left) / scale, (cy - r.top) / scale];
     };
-    const onImageMove = (e: PointerEvent) => lensAt(e.clientX, e.clientY);
-    const onImageLeave = () => (lens.style.display = 'none');
-    const focusLens = () => {
+    const imageRect = () => {
       const r = imageBox.getBoundingClientRect();
-      lensOn = true;
-      lensAt(r.left + r.width * S.pin.at[0] + r.width * 0.02, r.top + r.height * S.pin.at[1]);
+      const [x, y] = toStage(r.left, r.top);
+      return { x, y, w: r.width / scale, h: r.height / scale };
+    };
+    const ringCentre = () => {
+      const m = imageRect();
+      return [m.x + m.w * (RING.x + RING.w / 2), m.y + m.h * (RING.y + RING.h / 2)];
+    };
+    const glassHome = () => {
+      const v = lastPose.arti ?? [0, 0, FRAME_W];
+      const f = v[2] / FRAME_W;
+      const [vw, vh] = crewLayers.arti.view;
+      const k = Math.min(FRAME_W / vw, FRAME_H / vh);
+      return {
+        x: v[0] + f * ((FRAME_W - vw * k) / 2 + artiGlass.centre[0] * k),
+        y: v[1] + f * ((FRAME_H - vh * k) / 2 + artiGlass.centre[1] * k),
+        r: artiGlass.radius * k * f,
+      };
+    };
+    const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const paintGlass = () => {
+      const m = imageRect();
+      const R = (size.askLens * m.w) / size.askShot;
+      const home = glassHome();
+      const tt = reduced ? (G.out ? 1 : 0) : easeInOut(G.t);
+      const cx = mix(home.x, G.at[0], tt);
+      const cy = mix(home.y, G.at[1], tt);
+      const s0 = mix(home.r / R, 1, tt) * G.grow;
+      glass.style.visibility = G.out || G.t > 0 ? 'visible' : 'hidden';
+      glass.style.width = px(R * 2);
+      glass.style.height = px(R * 2);
+      glass.style.transform = `translate(${cx - R}px,${cy - R}px) scale(${s0})`;
+      const k = R / artiGlass.radius;
+      glassArt.forEach((a) => rect(a, [R - artiGlass.inset * k, R - artiGlass.inset * k, artiGlass.box * k, artiGlass.box * k]));
+      glassMarks.style.opacity = String(1 - tt);
+      const zoom = play.lensZoom;
+      glassCopy.style.width = px(m.w);
+      glassCopy.style.height = px(m.h);
+      glassCopy.style.transform = `translate(${R - (G.at[0] - m.x) * zoom}px,${R - (G.at[1] - m.y) * zoom}px) scale(${zoom})`;
+      const on = G.found || G.pinned;
+      rect(glassRing, [m.w * RING.x - 2, m.h * RING.y - 2, m.w * RING.w + 4, m.h * RING.h + 4]);
+      glassRing.style.opacity = on ? '1' : '0';
+      actors.current.arti?.glassOut(G.out || G.t > 0);
+    };
+    const glassTick = (now: number) => {
+      const dt = Math.min(0.05, (now - (G.last || now)) / 1000);
+      G.last = now;
+      const goalT = G.out ? 1 : 0;
+      const step = reduced ? 1 : (dt * 1000) / play.lensFly;
+      G.t = goalT > G.t ? Math.min(goalT, G.t + step) : Math.max(goalT, G.t - step);
+      const pull = 1 - Math.exp(-play.lensGlide * dt);
+      G.at = reduced ? [...G.goal] : [mix(G.at[0], G.goal[0], pull), mix(G.at[1], G.goal[1], pull)];
+      const growTo = G.found || G.pinned ? 1 + play.swell : 1;
+      G.grow = reduced ? growTo : mix(G.grow, growTo, 1 - Math.exp(-12 * dt));
+      paintGlass();
+      const still = G.t === goalT && Math.hypot(G.at[0] - G.goal[0], G.at[1] - G.goal[1]) < 0.05 && Math.abs(G.grow - growTo) < 0.001;
+      G.raf = still ? 0 : requestAnimationFrame(glassTick);
+      if (still) G.last = 0;
+    };
+    const wakeGlass = () => {
+      if (!G.raf) G.raf = requestAnimationFrame(glassTick);
+    };
+    const setOn = () => {
+      const on = G.found || G.pinned;
+      base.style.opacity = on ? String(play.dim) : '1';
+      ring.style.clipPath = on ? 'inset(0 0 0 0 round 999px)' : 'inset(0 100% 0 0 round 999px)';
+      ring.style.transitionDuration = `${on ? play.ring : play.hover}ms`;
+      pin.style.transform = on ? `scale(${play.pinScale})` : 'none';
+      pin.setAttribute('aria-expanded', String(on));
+    };
+    const setFound = (found: boolean, pinned: boolean) => {
+      const was = G.found || G.pinned;
+      G.found = found;
+      G.pinned = pinned;
+      const on = found || pinned;
+      if (on && !was) actors.current.arti?.greet();
+      if (on !== was) setOn();
+    };
+    const leaveHand = (to: number[]) => {
+      if (!G.out) {
+        G.out = true;
+        G.at = [...to];
+      }
+      G.goal = [...to];
+      wakeGlass();
+    };
+    const goHome = () => {
+      G.out = false;
+      wakeGlass();
+    };
+    function resetGlass() {
+      cancelAnimationFrame(G.raf);
+      Object.assign(G, { out: false, t: 0, grow: 1, mouse: false, pinned: false, found: false, raf: 0, last: 0 });
+      glass.style.visibility = 'hidden';
+      actors.current.arti?.glassOut(false);
+      stage.style.cursor = 'auto';
+      setOn();
+    }
+    const onGlassMove = (e: PointerEvent) => {
+      if (currentScene !== 3 || e.pointerType === 'touch' || surface.style.pointerEvents === 'none') return;
+      const box = boards[3].getBoundingClientRect();
+      const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+      if (!inside) {
+        if (G.mouse) onGlassLeave();
+        return;
+      }
+      const [x, y] = toStage(e.clientX, e.clientY);
+      const m = imageRect();
+      const k = m.w / size.askShot;
+      const rx = m.x + m.w * RING.x;
+      const ry = m.y + m.h * RING.y;
+      const dx = Math.max(0, rx - x, x - (rx + m.w * RING.w));
+      const dy = Math.max(0, ry - y, y - (ry + m.h * RING.h));
+      const near = Math.hypot(dx, dy) < play.findSlop * k;
+      G.mouse = true;
+      stage.style.cursor = 'none';
+      setFound(near, G.pinned);
+      const c = ringCentre();
+      leaveHand(near ? [mix(x, c[0], S.glass.magnet), mix(y, c[1], S.glass.magnet)] : [x, y]);
+    };
+    const onGlassLeave = () => {
+      G.mouse = false;
+      stage.style.cursor = 'auto';
+      setFound(false, G.pinned);
+      if (G.pinned) leaveHand(ringCentre());
+      else goHome();
+    };
+    const pinOn = () => {
+      setFound(G.found, true);
+      if (!G.mouse) leaveHand(ringCentre());
+    };
+    const pinOff = () => {
+      setFound(G.found, false);
+      if (!G.mouse) goHome();
     };
     const onPinKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') lens.style.display = 'none';
+      if (e.key === 'Escape') pinOff();
     };
-    const focusers = qa('[data-hs-lens]');
+    const onPinFocus = () => pin.matches(':focus-visible') && pinOn();
+    const onPinClick = () => (G.pinned && !G.mouse ? pinOff() : pinOn());
+    const holders = qa('[data-hs-lens]');
 
     // A finger on the compare line holds the page still, so a drag never scrubs the story.
     const onDown = (e: PointerEvent) => {
@@ -704,12 +880,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
     window.addEventListener('keydown', onKey);
-    imageBox.addEventListener('pointermove', onImageMove);
-    imageBox.addEventListener('pointerleave', onImageLeave);
+    stage.addEventListener('pointermove', onGlassMove);
+    stage.addEventListener('pointerleave', onGlassLeave);
     pin.addEventListener('keydown', onPinKey);
-    focusers.forEach((f) => {
-      f.addEventListener('click', focusLens);
-      if (f === pin) f.addEventListener('focus', focusLens);
+    pin.addEventListener('focus', onPinFocus);
+    pin.addEventListener('blur', pinOff);
+    pin.addEventListener('click', onPinClick);
+    holders.forEach((h) => {
+      h.addEventListener('pointerenter', pinOn);
+      h.addEventListener('pointerleave', pinOff);
+      h.addEventListener('click', pinOn);
     });
     const resizeObserver = new ResizeObserver(layout);
     resizeObserver.observe(scroller);
@@ -725,6 +905,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(cueTimer);
       resizeObserver.disconnect();
       scroller.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', layout);
@@ -734,12 +915,17 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
       window.removeEventListener('keydown', onKey);
-      imageBox.removeEventListener('pointermove', onImageMove);
-      imageBox.removeEventListener('pointerleave', onImageLeave);
+      cancelAnimationFrame(G.raf);
+      stage.removeEventListener('pointermove', onGlassMove);
+      stage.removeEventListener('pointerleave', onGlassLeave);
       pin.removeEventListener('keydown', onPinKey);
-      focusers.forEach((f) => {
-        f.removeEventListener('click', focusLens);
-        f.removeEventListener('focus', focusLens);
+      pin.removeEventListener('focus', onPinFocus);
+      pin.removeEventListener('blur', pinOff);
+      pin.removeEventListener('click', onPinClick);
+      holders.forEach((h) => {
+        h.removeEventListener('pointerenter', pinOn);
+        h.removeEventListener('pointerleave', pinOff);
+        h.removeEventListener('click', pinOn);
       });
       letterOff.forEach((off) => off());
       goRef.current = () => {};
@@ -962,6 +1148,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   3,
                   <>
                     <div
+                      data-hs-lens=""
                       style={white(
                         abs(S.critique.box[0], S.critique.box[1], {
                           width: S.critique.box[2],
@@ -995,7 +1182,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       </p>
                       <button
                         type="button"
-                        data-hs-lens=""
                         style={{
                           display: 'inline-block',
                           borderRadius: 999,
@@ -1414,11 +1600,32 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             {/* One café screen travels between the sections; the text around it stays real. */}
             <div data-hs="surface" style={{ position: 'absolute', zIndex: 5, background: color.white, borderRadius: S.card.radius, willChange: 'left,top,width,height' }}>
               <div data-hs="image" style={{ position: 'absolute', borderRadius: S.card.imageRadius, overflow: 'hidden', touchAction: 'pan-y' }}>
-                <Image
-                  source={CAFE[scene === 2 ? 1 : scene === 3 || scene <= 1 ? 2 : scene === 5 ? version : 3]}
-                  accessibilityLabel="Café project screen"
-                  style={{ width: '100%', height: '100%' }}
-                  contentFit="cover"
+                <div data-hs="base" style={{ position: 'absolute', inset: 0, transition: `opacity ${play.settle}ms ease-out` }}>
+                  <Image
+                    source={CAFE[scene === 2 ? 1 : scene === 3 || scene <= 1 ? 2 : scene === 5 ? version : 3]}
+                    accessibilityLabel="Café project screen"
+                    style={{ width: '100%', height: '100%' }}
+                    contentFit="cover"
+                  />
+                </div>
+                {/* "Order pickup" keeps its full strength while the rest dims, and the blue ring draws round it. */}
+                <div data-hs="keep" style={{ position: 'absolute', overflow: 'hidden', borderRadius: 999, display: scene === 3 ? 'block' : 'none' }}>
+                  <div data-hs="keep-image" style={{ position: 'absolute' }}>
+                    <Image source={asset.cafe2} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  </div>
+                </div>
+                <div
+                  data-hs="ring"
+                  style={{
+                    position: 'absolute',
+                    display: scene === 3 ? 'block' : 'none',
+                    boxSizing: 'border-box',
+                    border: `${border.focus}px solid ${color.artiBlue}`,
+                    borderRadius: 999,
+                    clipPath: 'inset(0 100% 0 0 round 999px)',
+                    transition: 'clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1)',
+                    pointerEvents: 'none',
+                  }}
                 />
                 {scene === 4 && (
                   <div data-hs="compare" data-w={compareBox[0]} style={{ position: 'absolute', left: 0, top: 0, transformOrigin: 'top left' }}>
@@ -1450,7 +1657,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               <button
                 type="button"
                 data-hs="pin"
-                data-hs-lens=""
                 aria-label="Show what this feedback refers to"
                 style={{
                   position: 'absolute',
@@ -1465,31 +1671,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   boxSizing: 'border-box',
                   zIndex: 8,
                   fontFamily: fontFamily.bold,
+                  transition: `transform ${play.settle}ms ease-out`,
                 }}
               >
                 1
               </button>
-              <div data-hs="lens" aria-hidden style={{ position: 'absolute', left: 0, top: 0, width: S.lens.size, height: S.lens.size, display: 'none', pointerEvents: 'none', zIndex: 9 }}>
-                <Image source={asset.lens.back} style={{ position: 'absolute', inset: 0, width: S.lens.size, height: S.lens.size } as object} contentFit="contain" />
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: S.lens.inset,
-                    top: S.lens.inset,
-                    width: S.lens.window,
-                    height: S.lens.window,
-                    borderRadius: '50%',
-                    overflow: 'hidden',
-                    background: color.white,
-                    zIndex: 1,
-                  }}
-                >
-                  <div data-hs="lens-image" style={{ position: 'absolute', width: S.lens.image[0], height: S.lens.image[1] }}>
-                    <Image source={asset.cafe2} style={{ width: S.lens.image[0], height: S.lens.image[1] }} contentFit="cover" />
-                  </div>
-                </div>
-                <Image source={asset.lens.ring} style={{ position: 'absolute', inset: 0, width: S.lens.size, height: S.lens.size, zIndex: 2 } as object} contentFit="contain" />
-              </div>
             </div>
 
             <div style={{ position: 'absolute', inset: 0, zIndex: 8, pointerEvents: 'none' }}>
@@ -1506,6 +1692,31 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   }}
                 />
               ))}
+            </div>
+
+            <div
+              data-hs="glass"
+              aria-hidden
+              style={{ position: 'absolute', left: 0, top: 0, zIndex: 9, visibility: 'hidden', pointerEvents: 'none', transformOrigin: 'center', ...stickerShadow }}
+            >
+              <div data-hs-glass-art="" style={{ position: 'absolute' }}>
+                <Image source={asset.lens.back} style={{ width: '100%', height: '100%' }} contentFit="fill" />
+              </div>
+              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden', background: color.white }}>
+                <div data-hs="glass-copy" style={{ position: 'absolute', left: 0, top: 0, transformOrigin: '0 0' }}>
+                  <Image source={asset.cafe2} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  <div
+                    data-hs="glass-ring"
+                    style={{ position: 'absolute', boxSizing: 'border-box', border: `${border.focus}px solid ${color.artiBlue}`, borderRadius: 999, opacity: 0 }}
+                  />
+                </div>
+              </div>
+              <div data-hs-glass-art="" style={{ position: 'absolute' }}>
+                <Image source={asset.lens.ring} style={{ width: '100%', height: '100%' }} contentFit="fill" />
+              </div>
+              <div data-hs-glass-art="" data-hs="glass-marks" style={{ position: 'absolute' }}>
+                <Image source={asset.lens.marks} style={{ width: '100%', height: '100%' }} contentFit="fill" />
+              </div>
             </div>
 
             <div
@@ -1527,12 +1738,18 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 whiteSpace: 'nowrap',
                 pointerEvents: 'none',
                 cursor: 'default',
+                transition: reduced ? 'none' : `opacity ${S.cue.fade}ms ease`,
               }}
             >
-              <div data-hs="cue-icon" className="hs-cue-icon" style={{ width: S.cue.icon, height: S.cue.icon, transform: 'rotate(90deg)' }}>
-                <Image source={asset.iconArrowRight} style={{ width: S.cue.icon, height: S.cue.icon }} contentFit="contain" />
+              <div
+                data-hs="cue-body"
+                style={{ display: 'flex', alignItems: 'center', gap: S.cue.gap, transition: reduced ? 'none' : `opacity ${S.cue.fade}ms ease` }}
+              >
+                <div data-hs="cue-icon" className="hs-cue-icon" style={{ width: S.cue.icon, height: S.cue.icon, transform: 'rotate(90deg)' }}>
+                  <Image source={asset.iconArrowRight} style={{ width: S.cue.icon, height: S.cue.icon }} contentFit="contain" />
+                </div>
+                <span data-hs="cue-text" />
               </div>
-              <span data-hs="cue-text" />
             </div>
           </div>
         </div>
