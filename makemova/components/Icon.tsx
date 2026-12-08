@@ -50,5 +50,5 @@ const map = {
 export function Icon({ name, size }: { name: IconName; size?: number }) {
   const [source, base] = map[name];
   const d = size ?? base;
-  return <Image source={source} style={{ width: d, height: d }} contentFit="contain" />;
+  return <Image accessibilityLabel="" source={source} style={{ width: d, height: d }} contentFit="contain" />;
 }

@@ -73,7 +73,7 @@ export function Motion({ name, width, style, onCard }: Props) {
           opacity: still ? 1 : mix.interpolate({ inputRange: [0, motionBlend.hold, 1], outputRange: [1, 1, 0] }),
         }}
       >
-        <Image source={asset.motion[name]} style={strip(still ? 0 : frame)} contentFit="fill" />
+        <Image accessibilityLabel="" source={asset.motion[name]} style={strip(still ? 0 : frame)} contentFit="fill" />
       </Animated.View>
       {!still && (
         <Animated.View
@@ -83,7 +83,7 @@ export function Motion({ name, width, style, onCard }: Props) {
             opacity: mix.interpolate({ inputRange: [0, motionBlend.in, 1], outputRange: [0, 1, 1] }),
           }}
         >
-          <Image source={asset.motion[name]} style={strip(next)} contentFit="fill" />
+          <Image accessibilityLabel="" source={asset.motion[name]} style={strip(next)} contentFit="fill" />
         </Animated.View>
       )}
     </View>

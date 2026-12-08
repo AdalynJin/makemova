@@ -2,7 +2,7 @@
 
 A guided design-learning app. A learner brings one screen, asks about one design decision, compares two directions, revises, and saves the reasoning. Four stages: Brief, Make, Revise, Reflect.
 
-Live: https://makemova.expo.app (desktop website)
+Live: https://makemova.design (desktop website)
 
 Code: [`makemova/`](makemova)
 

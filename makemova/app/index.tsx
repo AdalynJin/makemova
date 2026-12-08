@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useRef, type ReactNode } from 'react';
-import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { AskVisual } from '@/components/AskVisual';
 import { BringVisual } from '@/components/BringVisual';
@@ -12,6 +12,7 @@ import { CrewHelpers } from '@/components/CrewHelpers';
 import { CrewLineUp } from '@/components/CrewLineUp';
 import { CrewMosaic } from '@/components/CrewMosaic';
 import { Fit } from '@/components/Fit';
+import { Footer } from '@/components/Footer';
 import { PublicNav } from '@/components/PublicNav';
 import { Reveal } from '@/components/Reveal';
 import { HeroMate } from '@/components/HeroMate';
@@ -20,18 +21,19 @@ import { HomeStory, type HomeStoryHandle } from '@/components/HomeStory';
 import { MovaPuzzle } from '@/components/MovaPuzzle';
 import { VersionsCard } from '@/components/VersionsCard';
 import { useAuth } from '@/lib/auth';
+import { FAQS } from '@/lib/faqs';
 import { useLayout } from '@/lib/layout';
 import { useReducedMotion } from '@/lib/motion';
 import { asset } from '@/lib/ui';
 import { opacity, radius, size, space, story } from '@/tokens';
 
-type Section = 'how' | 'example' | 'plans';
+type Section = 'how' | 'example' | 'plans' | 'faq';
 
 /** Figma: CH00 · Welcome · Homepage v3 (Refined 11125:38701) */
 export default function Home() {
   const { session } = useAuth();
   const scroll = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null);
-  const offsets = useRef<Record<Section, number>>({ how: 0, example: 0, plans: 0 });
+  const offsets = useRef<Record<Section, number>>({ how: 0, example: 0, plans: 0, faq: 0 });
   const mark = (id: Section, e: { nativeEvent: { layout: { y: number } } }) => {
     offsets.current[id] = e.nativeEvent.layout.y;
   };
@@ -47,7 +49,7 @@ export default function Home() {
   const storyScale = Math.min(room.width / story.stage.width, (room.height - size.homeNavHeight) / story.stage.height);
   const storyFits = Platform.OS === 'web' && !reduced && room.width >= story.fits.minWidth && storyScale >= story.fits.minScale;
   const storyRef = useRef<HomeStoryHandle>(null);
-  const chapters: Record<Section, number> = { how: 2, example: 5, plans: 9 };
+  const chapters: Record<Section, number> = { how: 2, example: 5, plans: 9, faq: 10 };
   if (storyFits) {
     return (
       <View className="flex-1 bg-paper">
@@ -84,13 +86,15 @@ export default function Home() {
             <Plans onPlan={plan} />
           </Reveal>
         </View>
-        <Reveal>
-          <Faq />
-        </Reveal>
+        <View onLayout={(event) => mark('faq', event)}>
+          <Reveal>
+            <Faq />
+          </Reveal>
+        </View>
         <Reveal>
           <Cta onStart={start} onExample={example} />
         </Reveal>
-        <Footer onSection={jump} />
+        <Footer onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
       </ScrollView>
     </View>
   );
@@ -103,9 +107,6 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
   const left = large ? space[64] : space[32];
   const copy = (
     <>
-      <View style={{ position: 'absolute', left, top: size.heroEyebrowTop }}>
-        <Text className="font-bold text-eyebrow text-ink">GUIDED DESIGN PRACTICE</Text>
-      </View>
       <View className="w-heroText" style={{ position: 'absolute', left, top: size.heroTitleTop }}>
         <HeroTitle />
       </View>
@@ -120,7 +121,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
         <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
       </View>
       <View className="flex-row items-center gap-8" style={{ position: 'absolute', left, top: size.heroNoteTop }}>
-        <Image source={asset.checkInk} style={{ width: size.check, height: size.checkHeight }} />
+        <Image accessibilityLabel="" source={asset.checkInk} style={{ width: size.check, height: size.checkHeight }} />
         <Text className="font-medium text-labelUi text-secondaryText">One free critique. No card needed.</Text>
       </View>
     </>
@@ -142,6 +143,9 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
       <Image
         source={asset.heroPreview}
         accessibilityLabel="Campus café ordering at Make, v2, with feedback on your screen"
+        // The largest thing in the first view: load it right away instead of lazily.
+        priority="high"
+        loading="eager"
         style={{
           position: 'absolute',
           left: size.heroPreviewArtLeft,
@@ -202,16 +206,16 @@ function ValueStrip() {
   const { wide } = useLayout();
   return (
     <View
-      className="justify-center gap-36 bg-mateOrange px-32 py-80 lg:px-64 xl:py-0"
+      className="justify-center gap-36 bg-paper px-32 py-80 lg:px-64 xl:py-0"
       style={wide ? { height: size.valueStripHeight } : undefined}
     >
       <Text className="font-bold text-headline text-ink">Get help only{'\n'}where you need it</Text>
-      {/* Approved motion study: the value page is Mate orange with ink type (7.63:1). One column on phones. */}
+      {/* Paper page, Mate orange only on the three rules (Motion lab v2 · Fix 1, 2026-12-08). One column on phones. */}
       <View className="gap-24 md:flex-row md:gap-32">
         {values.map((v) => (
-          <View key={v.title} className="gap-8 border-t pt-24 md:flex-1 md:pt-32" style={{ borderColor: story.ink.ruleSoft }}>
+          <View key={v.title} className="gap-8 border-t-chosen border-mateOrange pt-24 md:flex-1 md:pt-32">
             <Text className="font-bold text-h4 text-ink">{v.title}</Text>
-            <Text className="font-regular text-bodyLarge" style={{ color: story.ink.valueBody }}>{v.body}</Text>
+            <Text className="font-regular text-bodyLarge text-secondaryText">{v.body}</Text>
           </View>
         ))}
       </View>
@@ -258,7 +262,7 @@ function HowItWorks() {
             className={`items-start gap-96 xl:items-center xl:justify-between xl:gap-72 ${i % 2 ? 'xl:flex-row-reverse' : 'xl:flex-row'}`}
           >
             <Reveal className="w-stepText gap-20">
-              <Image source={s.badge} style={{ width: size.stepBadge, height: size.stepBadge }} />
+              <Image accessibilityLabel="" source={s.badge} style={{ width: size.stepBadge, height: size.stepBadge }} />
               <Text className="font-bold text-stepTitle text-ink">{s.title}</Text>
               <Text className="w-stepBody font-regular text-leadSmall text-secondaryText">{s.body}</Text>
               <View className="mt-48 w-stepBody gap-6 border-t border-border pt-24">
@@ -344,7 +348,7 @@ function Tools() {
       <View className="border-b border-border xl:w-preview">
         {toolRows.map((t) => (
           <View key={t.name} className="flex-row items-center gap-28 border-t border-border py-30">
-            <Image source={t.icon} style={{ width: size.toolIcon72, height: size.toolIcon72 }} />
+            <Image accessibilityLabel="" source={t.icon} style={{ width: size.toolIcon72, height: size.toolIcon72 }} />
             <View className="flex-1 gap-4">
               <Text className="font-bold text-heading text-ink">{t.name}</Text>
               <Text className="font-regular text-bodyLarge text-secondaryText">{t.body}</Text>
@@ -408,7 +412,7 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
             <View key={p.name} className={`w-full gap-12 md:w-planCard rounded-32 p-32 xl:w-auto xl:flex-1 ${yellow ? 'bg-opusYellow' : 'border border-inkDivider bg-inkRaised'}`}>
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-10">
-                  <Image source={p.icon} style={{ width: size.planDot, height: size.planDot }} contentFit="contain" />
+                  <Image accessibilityLabel="" source={p.icon} style={{ width: size.planDot, height: size.planDot }} contentFit="contain" />
                   <Text className={`font-bold text-cardTitle ${yellow ? 'text-ink' : 'text-white'}`}>{p.name}</Text>
                 </View>
                 {yellow && (
@@ -428,7 +432,7 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
               <View className={`mt-8 gap-20 border-t pt-24 ${yellow ? 'border-yellowDivider' : 'border-inkDivider'}`}>
                 {p.items.map((it) => (
                   <View key={it} className="flex-row items-center gap-12">
-                    <Image source={yellow ? asset.checkInk : asset.checkWhite} style={{ width: size.check, height: size.checkHeight }} />
+                    <Image accessibilityLabel="" source={yellow ? asset.checkInk : asset.checkWhite} style={{ width: size.check, height: size.checkHeight }} />
                     <Text className={`font-medium text-action ${yellow ? 'text-ink' : 'text-white'}`}>{it}</Text>
                   </View>
                 ))}
@@ -447,7 +451,7 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
         })}
       </View>
       <View className="flex-row items-start gap-12">
-        <Image source={asset.planNote} style={{ width: size.iconSmall, height: size.iconSmall }} contentFit="contain" />
+        <Image accessibilityLabel="" source={asset.planNote} style={{ width: size.iconSmall, height: size.iconSmall }} contentFit="contain" />
         <View className="gap-4">
           <Text className="font-bold text-action text-white">Some tools need Project Pass or Studio</Text>
           <Text className="font-regular text-labelUi text-onDarkMuted">Deeper AI tools use credits. Manual compare and notes stay free.</Text>
@@ -457,25 +461,36 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
   );
 }
 
-const faqs = [
-  ['Do I need my own project?', 'No. You can start with the café project and bring your own screen any time.'],
-  ['What uses credits?', 'Only new AI requests. You see the price first; manual work is free.'],
-  ['Will the AI redesign my work?', 'No. It gives feedback. You make the changes.'],
-  ['What do I keep at the end?', 'Every version you made, why you chose one, and a lesson for next time.'],
-];
 
-/** Figma: FAQ (11125:39526 – 39540) */
+/** Figma: FAQ · Accordion (12039:91725). One question open at a time; the first starts open. */
 function Faq() {
+  const [open, setOpen] = useState<number | null>(0);
   return (
     <View className="gap-40 bg-paper px-32 pt-100 lg:px-64 xl:flex-row xl:justify-between xl:gap-72">
       <Text className="font-bold text-headline text-ink xl:w-column">Common{'\n'}questions</Text>
       <View className="border-b border-border xl:max-w-visual xl:flex-1">
-        {faqs.map(([q, a]) => (
-          <View key={q} className="gap-8 border-t border-border pb-28 pt-26">
-            <Text className="font-bold text-h4 text-ink">{q}</Text>
-            <Text className="font-regular text-bodyLarge text-secondaryText">{a}</Text>
-          </View>
-        ))}
+        {FAQS.map(([q, a], i) => {
+          const shown = open === i;
+          return (
+            <View key={q} className="gap-8 border-t border-border pb-28 pt-26">
+              <Pressable
+                accessibilityRole="button"
+                aria-expanded={shown}
+                onPress={() => setOpen(shown ? null : i)}
+                className="flex-row items-center justify-between gap-16"
+              >
+                <Text className="flex-1 font-bold text-h4 text-ink">{q}</Text>
+                <Image
+                  accessibilityLabel=""
+                  source={asset.iconChevronDown}
+                  style={{ width: size.icon, height: size.icon, transform: [{ rotate: shown ? '180deg' : '0deg' }] }}
+                  contentFit="contain"
+                />
+              </Pressable>
+              {shown && <Text className="font-regular text-bodyLarge text-secondaryText">{a}</Text>}
+            </View>
+          );
+        })}
       </View>
     </View>
   );
@@ -493,32 +508,6 @@ function Cta({ onStart, onExample }: { onStart: () => void; onExample: () => voi
       <Fit width={size.page - 2 * space[64]} className="self-stretch">
         <CrewLineUp />
       </Fit>
-    </View>
-  );
-}
-
-function Footer({ onSection }: { onSection: (s: Section) => void }) {
-  // Figma: Footer (11125:39783). Privacy and Contact have no prototype link yet.
-  const links: [string, Section | null][] = [
-    ['How it works', 'how'],
-    ['Example project', 'example'],
-    ['Plans', 'plans'],
-    ['Privacy', null],
-    ['Contact', null],
-  ];
-  return (
-    <View className="gap-24 bg-ink px-32 py-48 lg:h-footerHeight lg:flex-row lg:items-center lg:justify-between lg:px-64 lg:py-0">
-      <View className="gap-6">
-        <Text className="font-bold text-footerBrand text-white">makemova</Text>
-        <Text className="font-regular text-labelUi text-onDarkMuted">Project-based design learning</Text>
-      </View>
-      <View className="flex-row flex-wrap gap-32">
-        {links.map(([l, s]) => (
-          <Text key={l} onPress={s ? () => onSection(s) : undefined} className="font-medium text-labelUi text-white">
-            {l}
-          </Text>
-        ))}
-      </View>
     </View>
   );
 }

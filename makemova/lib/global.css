@@ -160,4 +160,11 @@
 .hs .hs-letter[data-dragging] { transition: none; z-index: 5; cursor: grabbing; filter: var(--hs-lift); }
 .hs .hs-cue-icon { animation: hs-nudge 2.8s ease-in-out infinite; }
 @keyframes hs-nudge { 0%, 60%, 100% { translate: 0 0; } 72% { translate: 0 var(--hs-nudge); } 84% { translate: 0 0; } }
-@media (prefers-reduced-motion: reduce) { .hs .hs-cue-icon { animation: none; } }
+.hs .hs-dots { display: inline-flex; }
+.hs .hs-dots i { border-radius: 999px; background: var(--hs-signal); animation: hs-dot 1s ease-in-out infinite; }
+.hs .hs-dots i:nth-child(2) { animation-delay: 0.15s; }
+.hs .hs-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes hs-dot { 0%, 60%, 100% { opacity: 0.3; translate: 0 0; } 30% { opacity: 1; translate: 0 calc(var(--hs-nudge) / -2); } }
+.hs .hs-caret { animation: hs-caret 1s steps(1) infinite; }
+@keyframes hs-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hs .hs-cue-icon, .hs .hs-dots i, .hs .hs-caret { animation: none; } }

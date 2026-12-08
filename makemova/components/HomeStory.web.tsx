@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type CSSP
 import { Animated } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Footer } from '@/components/Footer';
 import { CrewLayers } from '@/components/CrewFigure';
 import { HeroTitle } from '@/components/HeroTitle';
 import { ImageCompare, type ImageCompareHandle } from '@/components/ImageCompare';
@@ -32,9 +33,10 @@ import {
   type Glyph,
   type Pose,
 } from '@/lib/homeStory';
+import { FAQS } from '@/lib/faqs';
 import { useEvery, useGlide, useReducedMotion } from '@/lib/motion';
 import { alpha, asset, stickerShadow } from '@/lib/ui';
-import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity, play, size, space, story as S } from '@/tokens';
+import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity, play, shadow, size, space, story as S } from '@/tokens';
 
 /**
  * Homepage scroll story (web, desktop). The approved motion study of 2026-12-07, ported 1:1 from its reference demo
@@ -51,6 +53,8 @@ import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity
 type Introduction = { name: ActorName; wash: string; board: string; actor: Pose; card: number[]; image: number[] };
 const INTRO = S.introduction as unknown as Record<number, Introduction>;
 const INTRO_KEYS = [2, 3, 4, 5];
+/** Footer section links jump to their chapter. */
+const FOOTER_TO = { how: 2, example: 5, plans: 9, faq: 10 } as const;
 const LAST = S.models.length - 1;
 const STAGE_W = S.stage.width;
 const STAGE_H = S.stage.height;
@@ -228,6 +232,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const jelly = useRef<ImageCompareHandle>(null);
   const [scene, setScene] = useState(0);
   const [version, setVersion] = useState(3);
+  const [faqOpen, setFaqOpen] = useState<number | null>(0);
   const [compareBox, setCompareBox] = useState<[number, number]>([616, 393]);
   const chosen = useRef(false);
 
@@ -267,7 +272,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       copies[i] = q(`copy-${i}`);
     });
     const toneBase = q('tone');
-    const toneRipple = q('ripple');
     const pattern = q('pattern');
     const arch = q('arch');
     const slab = q('slab');
@@ -501,30 +505,18 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         pin.style.top = px(im[1] + im[3] * S.pin.at[1] - S.pin.size / 2);
       }
 
-      const owner = INTRO[i + 1]?.name;
-      const center = owner ? (b[owner] as Pose) : [W * 0.66, 300, 200];
-      const ox = center[0] + center[2] * 0.52;
-      const oy = center[1] + center[2] * 0.4;
-      const cover = Math.hypot(W, STAGE_H + 100);
-      const spread = i === 0 ? smooth((travel - S.heroArch.spread[0]) / S.heroArch.spread[1]) : arrive.wash;
-      toneBase.style.background = S.tones[i];
-      toneRipple.style.background = S.tones[i + 1];
-      toneRipple.style.visibility = i === 0 ? 'hidden' : 'visible';
-      toneRipple.style.clipPath = `circle(${cover * spread}px at ${ox}px ${oy}px)`;
-
-      // The hero's orange arch IS the reveal: the same surface widens to the full stage.
-      const hero = heroExpansion(W, travel);
-      arch.style.visibility = i === 0 ? 'visible' : 'hidden';
+      // One paper page under every chapter (2026-12-08): colour lives on the boards, the crew pattern stays light and
+      // still. No full-screen colour wash, no per-frame blend or filter, so the scroll stays smooth.
+      toneBase.style.background = mixColor(S.tones[i], S.tones[i + 1], arrive.wash);
+      // The hero's orange arch stays its own shape and fades as the hero leaves, instead of filling the screen.
+      const hero = heroExpansion(W, 0);
+      arch.style.visibility = i === 0 && travel < S.heroArch.fade ? 'visible' : 'hidden';
+      arch.style.opacity = i === 0 ? String(1 - smooth(travel / S.heroArch.fade)) : '0';
       rect(arch, [hero.x, hero.y, hero.w, hero.h]);
       arch.style.borderRadius = `${hero.r}px ${hero.r}px 0 0`;
       arch.style.zIndex = travel > 0 ? '0' : '1';
-
-      const themed = (k: number) => k >= 1 && k <= 5;
-      const mono = mix(themed(i) ? 1 : 0, themed(i + 1) ? 1 : 0, spread);
-      const patternAlpha = (k: number) => (k === 1 ? S.pattern.value : k >= 2 && k <= 5 ? S.pattern.intro : k === 0 ? opacity.patternWelcome : S.pattern.light);
-      pattern.style.opacity = String(mix(patternAlpha(i), patternAlpha(i + 1), spread));
-      pattern.style.filter = `grayscale(${mono})`;
-      pattern.style.mixBlendMode = mono > 0.001 ? 'multiply' : 'normal';
+      const patternAlpha = (k: number) => (k === 9 ? 0 : S.pattern.page);
+      pattern.style.opacity = String(mix(patternAlpha(i), patternAlpha(i + 1), t));
 
       const sl = box(a.slab, b.slab, t);
       if (i >= 8) sl[2] += extra;
@@ -1037,7 +1029,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
           <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate', overflow: 'hidden' }}>
             <div data-hs="tone" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }} />
-            <div data-hs="ripple" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none', willChange: 'clip-path' }} />
             <div data-hs="pattern" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', overflow: 'hidden' }}>
               <Mosaic />
             </div>
@@ -1047,9 +1038,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             {chapter(
               0,
               <>
-                <div style={abs(space[64], size.heroEyebrowTop)}>
-                  <b style={{ fontSize: S.type.eyebrow.fontSize, letterSpacing: S.type.eyebrow.letterSpacing }}>GUIDED DESIGN PRACTICE</b>
-                </div>
                 <div style={abs(space[64], size.heroTitleTop, { width: size.heroText })}>
                   <HeroTitle />
                 </div>
@@ -1094,9 +1082,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     ['Get feedback on your screen', 'Add a screenshot and choose one decision to work on.'],
                     ['Keep every version', 'Save each attempt and one useful takeaway.'],
                   ].map(([title, body]) => (
-                    <article key={title} style={{ borderTop: `1px solid ${S.ink.ruleSoft}`, paddingTop: S.value.pad }}>
+                    <article key={title} style={{ borderTop: `${border.chosen}px solid ${color.mateOrange}`, paddingTop: S.value.pad }}>
                       <h3 style={{ fontSize: S.value.h3[0], lineHeight: px(S.value.h3[1]), marginBottom: S.value.h3Gap, color: color.ink }}>{title}</h3>
-                      <p style={{ fontSize: S.value.p[0], lineHeight: px(S.value.p[1]), color: S.ink.valueBody }}>{body}</p>
+                      <p style={{ fontSize: S.value.p[0], lineHeight: px(S.value.p[1]), color: color.secondaryText }}>{body}</p>
                     </article>
                   ))}
                 </div>
@@ -1147,52 +1135,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 {board(
                   3,
                   <>
-                    <div
-                      data-hs-lens=""
-                      style={white(
-                        abs(S.critique.box[0], S.critique.box[1], {
-                          width: S.critique.box[2],
-                          height: S.critique.box[3],
-                          padding: S.critique.pad,
-                          boxSizing: 'border-box',
-                          fontSize: S.critique.size,
-                        }),
-                      )}
-                    >
-                      <b>Does pickup stand out?</b>
-                      <h5 style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: S.critique.h5[0], lineHeight: px(S.critique.h5[1]), marginTop: S.critique.h5Gap }}>
-                        <span
-                          style={{
-                            display: 'grid',
-                            placeItems: 'center',
-                            width: space[20],
-                            height: space[20],
-                            borderRadius: 999,
-                            background: color.ink,
-                            color: color.white,
-                            fontSize: S.misc.pinNumber,
-                          }}
-                        >
-                          1
-                        </span>
-                        Pickup reads first.
-                      </h5>
-                      <p style={{ fontSize: S.critique.p[0], lineHeight: px(S.critique.p[1]), margin: `${S.critique.pGap[0]}px 0 ${S.critique.pGap[1]}px` }}>
-                        “Order pickup” is the only filled button, so it reads first. Is “View menu” still easy to find?
-                      </p>
-                      <button
-                        type="button"
-                        style={{
-                          display: 'inline-block',
-                          borderRadius: 999,
-                          background: color.opusYellow,
-                          padding: `${S.critique.tagPad[0]}px ${S.critique.tagPad[1]}px`,
-                          fontSize: S.critique.tag,
-                          fontFamily: fontFamily.bold,
-                        }}
-                      >
-                        You decide what to change
-                      </button>
+                    <div data-hs-lens="" style={abs(S.askChat.box[0], S.askChat.box[1], { width: S.askChat.box[2] })}>
+                      <AskChat on={scene === 3} reduced={reduced} />
                     </div>
                     <b style={abs(S.brief.caption[0], S.brief.caption[1], { fontSize: S.brief.caption[2] })}>Feedback is pinned to what is visible</b>
                   </>,
@@ -1537,17 +1481,28 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   questions
                 </h2>
                 <div style={{ position: 'absolute', left: `calc(${S.faq.left}px + var(--hs-extra))`, top: S.faq.top, width: S.faq.width }}>
-                  {[
-                    ['Do I need my own project?', 'No. You can start with the café project and bring your own screen any time.'],
-                    ['What uses credits?', 'Only new AI requests. You see the price first; manual work is free.'],
-                    ['Will the AI redesign my work?', 'No. It gives feedback. You make the changes.'],
-                    ['What do I keep at the end?', 'Every version you made, why you chose one, and a lesson for next time.'],
-                  ].map(([qn, an]) => (
-                    <article key={qn} style={{ padding: `${S.faq.pad[0]}px 0 ${S.faq.pad[1]}px`, borderTop: `1px solid ${S.ink.rule}` }}>
-                      <h3 style={{ fontSize: S.faq.h3, marginBottom: S.faq.h3Gap }}>{qn}</h3>
-                      <p style={{ fontSize: S.faq.p }}>{an}</p>
-                    </article>
-                  ))}
+                  {FAQS.map(([qn, an], i) => {
+                    const shown = faqOpen === i;
+                    return (
+                      <article key={qn} style={{ padding: `${S.faq.pad[0]}px 0 ${S.faq.pad[1]}px`, borderTop: `1px solid ${S.ink.rule}` }}>
+                        <button
+                          type="button"
+                          aria-expanded={shown}
+                          onClick={() => setFaqOpen(shown ? null : i)}
+                          style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: space[16], textAlign: 'left', cursor: 'pointer' }}
+                        >
+                          <h3 style={{ fontSize: S.faq.h3, fontFamily: fontFamily.bold }}>{qn}</h3>
+                          <Image
+                            accessibilityLabel=""
+                            source={asset.iconChevronDown}
+                            style={{ width: size.icon, height: size.icon, transform: [{ rotate: shown ? '180deg' : '0deg' }] }}
+                            contentFit="contain"
+                          />
+                        </button>
+                        {shown && <p style={{ fontSize: S.faq.p, marginTop: S.faq.h3Gap }}>{an}</p>}
+                      </article>
+                    );
+                  })}
                 </div>
               </>,
             )}
@@ -1563,37 +1518,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   <Button label="Create free account" size="hero" arrow onPress={onStart} />
                   <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
                 </div>
-                <footer
-                  style={{
-                    position: 'absolute',
-                    top: S.cta.footerTop,
-                    left: 0,
-                    width: `calc(${STAGE_W}px + var(--hs-extra))`,
-                    height: S.cta.footerHeight,
-                    boxSizing: 'border-box',
-                    padding: `${S.cta.footerPad[0]}px ${S.cta.footerPad[1]}px`,
-                    background: color.ink,
-                    color: color.white,
-                  }}
-                >
-                  <strong style={{ fontSize: S.cta.brand }}>makemova</strong>
-                  <p style={{ fontSize: S.cta.sub, color: S.ink.note }}>Project-based design learning</p>
-                  <div style={{ position: 'absolute', right: S.cta.links[0], top: S.cta.links[1], display: 'flex', gap: S.cta.links[2], fontSize: S.cta.links[3] }}>
-                    {(
-                      [
-                        ['How it works', 2],
-                        ['Example project', 5],
-                        ['Plans', 9],
-                        ['Privacy', -1],
-                        ['Contact', -1],
-                      ] as const
-                    ).map(([label, to]) => (
-                      <button key={label} type="button" onClick={to >= 0 ? () => goRef.current(to) : undefined} style={{ fontFamily: fontFamily.medium }}>
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </footer>
+                <div style={{ position: 'absolute', left: 0, top: S.footer.top, bottom: 0, display: 'flex', width: `calc(${STAGE_W}px + var(--hs-extra))` }}>
+                  <Footer compact onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
+                </div>
               </>,
             )}
 
@@ -1757,6 +1684,137 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     </div>
   );
 });
+
+const NOTE = '“Order pickup” is the only filled button, so it reads first. Is “View menu” still easy to find?';
+
+function Dots() {
+  return (
+    <span className="hs-dots" aria-hidden style={{ gap: space[4] }}>
+      {[0, 1, 2].map((d) => (
+        <i key={d} style={{ width: space[6], height: space[6] }} />
+      ))}
+    </span>
+  );
+}
+
+const ANSWER_WORDS = NOTE.split(' ');
+const CHAT_SUMMARY =
+  'Example: you ask Arti "Does pickup stand out?" about cafe-home-v2.png. Arti answers: ' +
+  NOTE +
+  ' The answer is saved to v2 notes, and you decide: keep pickup filled, make "View menu" a text link with an arrow.';
+
+/**
+ * Ask about one decision · AI answers live (after whyspace.app, 2026-12-08). The hero stays still; this chapter is
+ * where the AI shows itself. A short thread plays on a loop while the chapter is on screen: you ask, Arti looks, the answer writes itself, "saved", your decision.
+ * Steps: 0 empty, 1 question, 2 Arti looking, 3 answer writing, 4 (pause), 5 saved, 6 decided.
+ */
+function AskChat({ on, reduced }: { on: boolean; reduced: boolean }) {
+  const C = S.askChat;
+  const [step, setStep] = useState(reduced ? 6 : 0);
+  const [words, setWords] = useState(reduced ? ANSWER_WORDS.length : 0);
+  useEffect(() => {
+    if (reduced) {
+      setStep(6);
+      setWords(ANSWER_WORDS.length);
+      return undefined;
+    }
+    setStep(0);
+    setWords(0);
+    if (!on) return undefined;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    let tick: ReturnType<typeof setInterval> | undefined;
+    const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
+    const run = () => {
+      setStep(0);
+      setWords(0);
+      at(play.aiStep, () => setStep(1));
+      at(play.aiStep * 2, () => setStep(2));
+      at(play.aiStep * 2 + play.aiThink, () => {
+        setStep(3);
+        let n = 0;
+        tick = setInterval(() => {
+          n += 1;
+          setWords(n);
+          if (n < ANSWER_WORDS.length) return;
+          if (tick) clearInterval(tick);
+          at(play.aiStep, () => setStep(4));
+          at(play.aiStep * 2, () => setStep(5));
+          at(play.aiStep * 3, () => setStep(6));
+          at(play.aiStep * 3 + play.aiLoop, run);
+        }, play.aiWord);
+      });
+    };
+    run();
+    return () => {
+      timers.forEach(clearTimeout);
+      if (tick) clearInterval(tick);
+    };
+  }, [on, reduced]);
+  const show = (from: number): CSSProperties => ({
+    opacity: step >= from ? 1 : 0,
+    transform: step >= from ? 'none' : `translateY(${C.rise}px)`,
+    transition: reduced ? 'none' : `opacity ${play.settle}ms ease-out, transform ${play.settle}ms ease-out`,
+  });
+  const pill = (bg: string, pad: readonly number[], radius: number): CSSProperties => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: space[8],
+    background: bg,
+    padding: `${pad[0]}px ${pad[1]}px`,
+    borderRadius: radius,
+  });
+  const dot = (c: string) => <span aria-hidden style={{ width: C.dot, height: C.dot, borderRadius: 999, background: c, flex: 'none' }} />;
+  const writing = step === 3 && words < ANSWER_WORDS.length;
+  return (
+    <div
+      role="group"
+      aria-label={CHAT_SUMMARY}
+      style={{
+        boxSizing: 'border-box',
+        width: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: C.gap,
+        padding: `${C.pad[0]}px ${C.pad[1]}px`,
+        borderRadius: C.radius,
+        background: color.white,
+        boxShadow: `0 ${shadow.preview.offsetY}px ${shadow.preview.blur}px ${alpha(color.previewShadow, shadow.preview.opacity)}`,
+        color: color.ink,
+      }}
+    >
+      <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: C.gap }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], ...show(1) }}>
+          <span style={{ ...pill(color.chip, C.chipPad, C.attachRadius), fontSize: C.small, fontFamily: fontFamily.medium }}>cafe-home-v2.png</span>
+          <span style={{ ...pill(color.ink, C.bubblePad, C.bubbleRadius), color: color.white, fontSize: C.question, fontFamily: fontFamily.medium }}>Does pickup stand out?</span>
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: space[8], minHeight: C.answerHeight, ...show(2) }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.small, fontFamily: fontFamily.bold }}>
+            <span style={{ width: 0, height: 0, borderLeft: `${C.mark[0] / 2}px solid transparent`, borderRight: `${C.mark[0] / 2}px solid transparent`, borderBottom: `${C.mark[1]}px solid ${color.artiBlue}` }} />
+            {step === 2 ? 'Arti is looking at your screen' : 'Arti · looked at your screen'}
+            {step === 2 && <Dots />}
+          </div>
+          {step >= 3 && (
+            <p style={{ fontSize: C.body[0], lineHeight: px(C.body[1]) }}>
+              {ANSWER_WORDS.slice(0, words).join(' ')}
+              {writing && <span className="hs-caret" style={{ display: 'inline-block', width: C.caret[0], height: C.caret[1], marginLeft: space[2], verticalAlign: 'middle', background: color.artiBlue }} />}
+            </p>
+          )}
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.small, fontFamily: fontFamily.medium, color: color.secondaryText, ...show(5) }}>
+          {dot(color.artiBlue)}
+          Saved to v2 notes
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: space[6], padding: `${C.decidedPad[0]}px ${C.decidedPad[1]}px`, borderRadius: C.decidedRadius, background: color.guidance, ...show(6) }}>
+          <b style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.small }}>
+            {dot(color.ink)}
+            You decided · v3
+          </b>
+          <span style={{ fontSize: C.question }}>Keep pickup filled. Make “View menu” a text link with an arrow.</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 const INDEXES = Array.from({ length: S.models.length }, (_, i) => i);
 

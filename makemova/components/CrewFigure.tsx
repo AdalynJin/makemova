@@ -135,7 +135,7 @@ export function CrewLayers({ crew, width, height, look, aim, lean, turn = 0, act
   return (
     <Animated.View pointerEvents="none" style={[{ width, height }, stickerShadow, style, body]}>
       {Object.entries(asset.crewLayers[crew]).map(([layer, source]) => {
-        const art = <Image source={source as number} style={{ width, height }} contentFit="fill" />;
+        const art = <Image accessibilityLabel="" source={source as number} style={{ width, height }} contentFit="fill" />;
         const move =
           ARM.has(layer) && rotate
             ? {

@@ -112,6 +112,7 @@ export const textStyle = {
   cta: { size: 80, lineHeight: 80, letterSpacing: -3.2 },
   section: { size: 64, lineHeight: 64, letterSpacing: -2.56 },
   headline: { size: 56, lineHeight: 58, letterSpacing: -2.24 },
+  legalTitle: { size: 72, lineHeight: 80, letterSpacing: -2 }, // CH00e/f · Privacy, Terms v2 title
   stepTitle: { size: 44, lineHeight: 48, letterSpacing: -1.76 },
   price: { size: 44, lineHeight: 48, letterSpacing: -1.32 },
   footerBrand: { size: 40, lineHeight: 44, letterSpacing: -1.2 },
@@ -128,6 +129,8 @@ export const textStyle = {
   leadSmall: { size: 18, lineHeight: 27, letterSpacing: 0 },
   cardTitle: { size: 18, lineHeight: 24, letterSpacing: 0 },
   bodyLarge: { size: 17, lineHeight: 25, letterSpacing: 0 },
+  legalBody: { size: 17, lineHeight: 28, letterSpacing: 0 }, // Privacy, Terms v2 section paragraphs
+  legalHeading: { size: 24, lineHeight: 32, letterSpacing: 0 }, // Privacy, Terms v2 section titles
   toolTitle: { size: 17, lineHeight: 22, letterSpacing: -0.17 },
   nav: { size: 16, lineHeight: 24, letterSpacing: 0 },
   bodyUi: { size: 15, lineHeight: 22, letterSpacing: 0 },
@@ -198,6 +201,7 @@ export const space = {
   60: 60, // homepage CTA top
   100: 100, // homepage section top
   110: 110, // homepage example section
+  38: 38, // Privacy, Terms v2 · In short card below the hero top
 } as const;
 
 export const radius = {
@@ -230,6 +234,21 @@ export const size = {
   connectorThickness: 2,
   sticker: 56, // crew sticker in upload (width)
   stickerHeight: 46,
+  // CH00e/f · Privacy, Terms v2 (12000:80358, 12002:81860)
+  legalHero: 560,
+  legalHeroField: 900, // the decorative background runs from under the nav (82) to 900
+  legalLead: 500,
+  legalToc: 552, // On this page column: the sections start at 616
+  legalCard: 520,
+  legalCopy: 410,
+  legalSections: 680,
+  legalMark: 28,
+  legalTriangle: [-2, -1, 32, 30], // Versa's triangle, pointing down, overhangs its 28 box
+  legalMate: [370, -100, 102, 110], // Mate · Orient stands on the In short card: left, top from the card, frame size
+  legalMateRender: [-18.4, -17, 133.2, 138.3], // art inside that frame, die-cut edge and shadow included
+  legalHighlight: [-12, 14, 64], // yellow mark behind the title's second line: side bleed, top, height
+  legalMarker: [2, 22], // On this page · active bar
+  stickerRender: [-1.3, -7.2, 57.3, 58.2], // Mate · Orient art in the 56 × 46 frame, rising above it (Screenshot upload 11125:32629)
 
   // Week 8 hi-fi layout (added)
   page: 1440, // desktop frame
@@ -266,6 +285,7 @@ export const size = {
   iconLg: 22,
   logo: 36, // the orange m, in the app and account navs
   logoHome: 44, // in the homepage nav
+  footerWordmark: [199, 30], // Footer · Logo: Makemova geometric / Wordmark / Reverse (11997:80405)
   peekClip: 124,
   // Homepage (10551:4788)
   halfCircleHeight: 12, // half-circle shape (24 × 12)
@@ -305,7 +325,6 @@ export const size = {
   shape: 24,
   crewShape: 240,
   lineUp: 200,
-  footerHeight: 170,
   planCard: 416,
   planButton: 54,
   pinDot: 32,
@@ -536,7 +555,6 @@ export const size = {
   setupMateMake: 136, // Flow B · CH01: Character peek · Mate · Make
   setupMateMakeLeft: 544,
   // Homepage v3 hero copy column, Figma y minus the 81 nav (11125:38739–38769)
-  heroEyebrowTop: 95,
   heroTitleTop: 129,
   heroLead: 520,
   heroLeadTop: 445,
@@ -729,6 +747,11 @@ export const puzzleLetters = {
 
 /** Homepage motion: durations in ms, distances in px or SVG units, curves as cubic-bezier. */
 export const play = {
+  aiThink: 1200, // Ask chapter: Arti looks before the answer writes itself
+  aiWord: 45, // per word while the note writes itself
+  aiLoop: 3600, // Ask chapter: the finished thread stays this long, then it plays again
+  aiStep: 700, // Ask chapter: between beats of the thread
+  motionFade: 160, // Vector motions: each new frame fades in over the last for up to this long
   easeOut: [0.16, 1, 0.3, 1],
   overshoot: [0.34, 1.56, 0.64, 1], // characters and letters only
   hover: 180,
@@ -833,7 +856,6 @@ export const border = {
   dash: 1.5, // drop zones, drafts, locked steps (dashed)
   chosen: 3, // chosen version
   radio: 5, // chosen answer
-  stickerEdge: 2, // white die-cut edge drawn around every crew character, on top of any edge in the art
   motionEdge: 4, // motions have no die-cut of their own, so they get the full sticker edge here
 } as const;
 
@@ -842,12 +864,14 @@ export const shadow = {
   card: { offsetY: 8, blur: 24, opacity: 0.14 },
   preview: { offsetY: 24, blur: 48, opacity: 0.14 }, // Refined homepage workspace preview
   soft: { offsetY: 4, blur: 12, opacity: 0.08 },
+  legalCard: { offsetY: 8, blur: 24, opacity: 0.08 }, // Privacy, Terms v2 · In short card
   // R4 dialogs: 0 16 48 −8 at 12% and 0 2 6 at 6%, black
   dialog: { offsetY: 16, blur: 48, spread: -8, opacity: 0.12, nearOffsetY: 2, nearBlur: 6, nearOpacity: 0.06 },
   tools: { offsetY: 10, blur: 28, opacity: 0.14 }, // R7 · Tools panel
   hover: { offsetY: 8, blur: 24, opacity: 0.16 }, // MOVA · Hover preview
-  sticker: { offsetY: 2, blur: 2, opacity: 0.24 }, // crew sticker on the page, under the white edge: short and crisp
-  stickerOnCard: { offsetY: 2, blur: 3, opacity: 0.34 }, // crew sticker over a white card or dialog: deeper, so the white edge still reads
+  // Sticker / Lift effect style: a soft contact shadow plus a gentle lift, ink. The art carries its own white die-cut edge.
+  sticker: { contactY: 1, contactBlur: 1, contactOpacity: 0.1, offsetY: 6, blur: 12, opacity: 0.12 },
+  stickerOnCard: { contactY: 1, contactBlur: 1, contactOpacity: 0.1, offsetY: 6, blur: 12, opacity: 0.12 }, // same as on the page, so every sticker reads alike
 } as const;
 
 export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };
@@ -1111,8 +1135,10 @@ export const story = {
   /** Inside a chapter's travel (0–1): outgoing board clears by .24, the next board .28–.48, role .30–.54, wash .56–.82, copy .84–1. */
   arrival: { board: [0.28, 0.2], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.84, 0.16], out: 0.24, copyOut: 0.22 },
   /** Hero arch grows into the orange value page: left w−740 → 0, top → 0, 676 → full width, 1000 → 900, corners → 0. */
-  heroArch: { right: 740, top: 39, width: 676, height: 1000, radius: radius.arch, spread: [0.08, 0.74] },
+  heroArch: { right: 740, top: 39, width: 676, height: 1000, radius: radius.arch, fade: 0.4 }, // fade: share of the hero's travel
   heroPreview: { fade: 0.15 },
+  /** Ask about one decision · AI answers live: the thread card where the critique card was. box: left, top, width in the board. */
+  askChat: { box: [606, 200, 336], pad: [16, 20], radius: 20, gap: 8, question: 14, small: 12, body: [15, 22], answerHeight: 114, stagePad: [4, 10], chipPad: [5, 10], bubblePad: [9, 14], bubbleRadius: 16, attachRadius: 8, decidedPad: [10, 14], decidedRadius: 14, dot: 8, mark: [14, 12], caret: [2, 16], rise: 8 },
   /** Shared café surface travel: starts at .06, lands by .54, and pushes 8% closer mid-way between the boards. */
   surface: { start: 0.06, span: 0.48, zoom: 0.08, live: [0.035, 0.98], hero: 0.4 },
   /** The four introductions: same board geometry, alternating right / left, 73% visual and 27% copy. */
@@ -1120,13 +1146,14 @@ export const story = {
   board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 20, copyLeave: 16, sceneEnter: 24, sceneLeave: 18 },
   /** Per introduction (by chapter): owner, wash and board colour, the owner's pose and the café screen inside the 960 × 600 board. */
   introduction: {
-    2: { name: 'mate', wash: '#FFAD5F', board: '#FFF0DF', actor: [388, -56, 230], card: [540, 175, 370, 236], image: [0, 0, 370, 236] },
-    3: { name: 'arti', wash: '#B5C7FF', board: '#EDF1FF', actor: [686, -26, 220], card: [24, 166, 570, 364], image: [12, 12, 546, 348] },
-    4: { name: 'versa', wash: '#FFB8DA', board: '#FFF0F7', actor: [716, -25, 220], card: [24, 70, 640, 408], image: [12, 12, 616, 393] },
-    5: { name: 'opus', wash: '#FFE57B', board: '#FFF9DA', actor: [730, -132, 240], card: [280, 135, 590, 376], image: [0, 0, 590, 376] },
+    2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [388, -56, 230], card: [540, 175, 370, 236], image: [0, 0, 370, 236] },
+    3: { name: 'arti', wash: '#B5C7FF', board: color.softBlue, actor: [686, -26, 220], card: [24, 166, 570, 364], image: [12, 12, 546, 348] },
+    4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [716, -25, 220], card: [24, 70, 640, 408], image: [12, 12, 616, 393] },
+    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [730, -132, 240], card: [280, 135, 590, 376], image: [0, 0, 590, 376] },
   },
   /** Chapter background, then which roles each chapter owns. */
-  tones: [color.paper, color.mateOrange, '#FFAD5F', '#B5C7FF', '#FFB8DA', '#FFE57B', color.paper, color.paper, color.white, color.ink, color.paper, color.paper],
+  /** Page under each chapter: paper, so boards carry the colour (2026-12-08). Plans stays ink, tools white. */
+  tones: [color.paper, color.paper, color.paper, color.paper, color.paper, color.paper, color.paper, color.paper, color.white, color.ink, color.paper, color.paper],
   owners: [['mate'], [], ['mate'], ['arti'], ['versa'], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
   /**
    * Resting pose of every chapter: café surface card and its image box, the slab (pricing plane), and each role as
@@ -1166,7 +1193,7 @@ export const story = {
   },
   /** MOVA: every glyph and slot share one box; 156 tall, M keeps its wider ratio. */
   word: { height: 156, gap: 18, top: 124, ratios: [34.89 / 22.51, 22.52 / 22.51, 1, 22.52 / 22.51], homeX: [36, 0.28, 390, 210], homeXMin: 300, homeY: [24, 244, 20, 242], snap: 115, dragStart: 4 },
-  pattern: { tile: 288, value: 0.038, intro: 0.065, light: 0.055 },
+  pattern: { tile: 288, page: opacity.patternWelcome }, // one light, still crew pattern on every paper chapter
   pin: { at: [0.18, 0.58], size: 30, border: 2 },
   glass: { magnet: 0.55 }, // near "Order pickup" the magnifier is pulled this far from the pointer onto the button
   lens: { size: 210, window: 108, inset: 23, half: 82, image: [1000, 638], centre: 50, clampX: [0.05, 0.95], clampY: [0.08, 0.92] },
@@ -1192,7 +1219,7 @@ export const story = {
   tools: { titleTop: 230, leadTop: 385, left: 700, top: 230, width: 676, rowGap: 24, rowPad: 30, icon: 72, h3: 26, p: 17, pGap: 6, tag: 12, tagPad: 12 },
   plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
   faq: { titleTop: 200, left: 640, top: 200, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
-  cta: { titleTop: 230, leadTop: 330, actionsLeft: 460, actionsTop: 420, actionsGap: 14, footerTop: 750, footerHeight: 150, footerPad: [32, 64], brand: 26, sub: 13, links: [64, 56, 24, 13] },
+  cta: { titleTop: 230, leadTop: 330, actionsLeft: 460, actionsTop: 420, actionsGap: 14 },
   card: { radius: 24, imageRadius: 12 },
   /** Stacked page (phones, tablets, short windows): each section rises in as it scrolls into view, visuals slide from their side. */
   reveal: { rise: 32, side: 48, ms: 700, threshold: 0.12, ease: 'cubic-bezier(0.16, 1, 0.3, 1)' },

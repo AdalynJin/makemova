@@ -47,7 +47,7 @@ export function MovaToolCard({ tool, onPress, onHover }: Props) {
       className={`h-toolCardHeight w-toolMovaCard flex-row items-center overflow-hidden rounded-toolMova ${t.bg}`}
       style={{ paddingLeft: size.toolCardLeft }}
     >
-      <Image
+      <Image accessibilityLabel=""
         source={t.wash}
         style={{ position: 'absolute', left: size.toolWashLeft, top: 0, width: size.toolWash, height: size.toolCardHeight }}
         contentFit="fill"
@@ -57,7 +57,7 @@ export function MovaToolCard({ tool, onPress, onHover }: Props) {
         <Text className="font-regular text-toolIntro text-ink">{t.intro}</Text>
         <Text className="font-bold text-toolMeta text-ink">{t.meta}</Text>
       </View>
-      <Image source={t.edge} style={{ width: size.toolEdgeWidth, height: size.toolCardHeight }} contentFit="fill" />
+      <Image accessibilityLabel="" source={t.edge} style={{ width: size.toolEdgeWidth, height: size.toolCardHeight }} contentFit="fill" />
     </Pressable>
   );
 }

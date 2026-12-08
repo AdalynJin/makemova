@@ -62,7 +62,7 @@ function Scene({ name, tag, body, light, shape, crew, width, left, top, progress
           transform: [{ rotate: tip }],
         }}
       >
-        <Image
+        <Image accessibilityLabel=""
           source={shape}
           style={{ position: 'absolute', left: size.crewShapeLeft, top: size.crewShapeTop, width: size.crewShape, height: size.crewShape }}
           contentFit="contain"

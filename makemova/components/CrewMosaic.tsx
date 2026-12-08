@@ -31,7 +31,7 @@ export function CrewMosaic({ opacity, originY = 0 }: Props) {
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
       tiles.push(
-        <Image
+        <Image accessibilityLabel=""
           key={`${r}-${c}`}
           source={asset.crewMosaicTile}
           style={{ position: 'absolute', left: c * tile, top: (firstRow + r) * tile - originY, width: tile, height: tile }}

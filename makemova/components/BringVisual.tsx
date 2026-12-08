@@ -118,13 +118,13 @@ export function BringVisual() {
         </Text>
         <View className="flex-row gap-8 pt-18">
           <Tag label="Students" width={size.bringTagStudents}>
-            <Image source={asset.tagArch} style={{ width: space[14], height: size.bringArch }} contentFit="fill" />
+            <Image accessibilityLabel="" source={asset.tagArch} style={{ width: space[14], height: size.bringArch }} contentFit="fill" />
           </Tag>
           <Tag label="Pickup first" width={size.bringTagPickup}>
             <View className="h-14 w-14 rounded-pill bg-opusYellow" />
           </Tag>
           <Tag label="8am rush" width={size.bringTagRush}>
-            <Image source={asset.tagTriangle} style={{ width: space[14], height: size.bringTriangle }} contentFit="fill" />
+            <Image accessibilityLabel="" source={asset.tagTriangle} style={{ width: space[14], height: size.bringTriangle }} contentFit="fill" />
           </Tag>
         </View>
       </View>
@@ -145,7 +145,7 @@ export function BringVisual() {
         className="flex-row items-center gap-6 rounded-pill bg-ink px-12"
         style={{ position: 'absolute', left: size.bringShotLeft, top: size.bringGoalTop, width: size.bringGoal, height: size.compareChip }}
       >
-        <Image source={asset.tagArch} style={{ width: space[14], height: size.bringArch }} contentFit="fill" />
+        <Image accessibilityLabel="" source={asset.tagArch} style={{ width: space[14], height: size.bringArch }} contentFit="fill" />
         <Text className="font-bold text-bodySmall text-white">Goal · pickup easy to find</Text>
       </View>
       <Text className="font-bold text-step text-ink" style={{ position: 'absolute', left: space[40], top: size.bringCaptionTop }}>

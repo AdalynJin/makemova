@@ -157,7 +157,7 @@ export function FeedbackPin({ number, title, body, side = 'right', state, left, 
         style={box(art.sticker)}
       >
         <Animated.View style={{ flex: 1, transform: [{ translateY: rise }, { rotate: tip }] }}>
-          <Image source={asset.crewV3.versa} style={box(art.art)} contentFit="fill" />
+          <Image accessibilityLabel="" source={asset.crewV3.versa} style={box(art.art)} contentFit="fill" />
           <View
             style={[box(art.badge), { borderRadius: art.badgeRadius }]}
             className="items-center justify-center border border-versaPink bg-white"

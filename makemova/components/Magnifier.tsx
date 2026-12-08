@@ -133,7 +133,7 @@ export function Magnifier({ over, home, radius, width, height, bg, target, onMov
         stickerShadow,
       ]}
     >
-      <Image source={asset.lens.back} style={art} contentFit="fill" />
+      <Image accessibilityLabel="" source={asset.lens.back} style={art} contentFit="fill" />
       <View className={`overflow-hidden rounded-pill ${bg}`} style={{ width: radius * 2, height: radius * 2 }}>
         <Animated.View
           style={{
@@ -146,9 +146,9 @@ export function Magnifier({ over, home, radius, width, height, bg, target, onMov
           {children}
         </Animated.View>
       </View>
-      <Image source={asset.lens.ring} style={art} contentFit="fill" />
+      <Image accessibilityLabel="" source={asset.lens.ring} style={art} contentFit="fill" />
       <Animated.View style={[art, { opacity: t.interpolate({ inputRange: [0, 1], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
-        <Image source={asset.lens.marks} style={{ width: art.width, height: art.height }} contentFit="fill" />
+        <Image accessibilityLabel="" source={asset.lens.marks} style={{ width: art.width, height: art.height }} contentFit="fill" />
       </Animated.View>
     </Animated.View>
   );

@@ -14,6 +14,9 @@ export const cardShadow = {
 export const previewShadow = {
   boxShadow: `0px ${shadow.preview.offsetY}px ${shadow.preview.blur}px ${alpha(color.previewShadow, shadow.preview.opacity)}`,
 };
+export const legalCardShadow = {
+  boxShadow: `0px ${shadow.legalCard.offsetY}px ${shadow.legalCard.blur}px ${alpha(color.shadow, shadow.legalCard.opacity)}`,
+};
 export const softShadow = {
   boxShadow: `0px ${shadow.soft.offsetY}px ${shadow.soft.blur}px ${alpha(color.shadow, shadow.soft.opacity)}`,
 };
@@ -35,28 +38,30 @@ export const hoverShadow = {
 };
 
 /**
- * Crew sticker effect, drawn around the art itself (web): a white die-cut edge, then a soft drop shadow.
- * The edge is four hard white copies nudged left, right, up and down, so every character, sprite and peek
- * gets the same edge width whatever its own export carries.
+ * Crew sticker effect, drawn around the art itself (web). Two layers only, so animated characters stay light to repaint.
  */
-const sticker = (s: { offsetY: number; blur: number; opacity: number }, edge: number = border.stickerEdge) =>
-  ({
-    filter: [
-      ...[[edge, 0], [-edge, 0], [0, edge], [0, -edge]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color.white})`),
-      `drop-shadow(0px ${s.offsetY}px ${s.blur}px ${alpha(color.ink, s.opacity)})`,
-    ].join(' '),
-  }) as object;
-/** On the page background: a normal sticker. */
-export const stickerShadow = sticker(shadow.sticker);
-/** Over a white card or dialog: the same edge with a deeper shadow, so the edge still reads on white. */
-export const stickerShadowOnCard = sticker(shadow.stickerOnCard);
-/** Motions carry no die-cut edge in their art, so theirs is drawn wider to match the stickers. */
-export const motionShadow = sticker(shadow.sticker, border.motionEdge);
-export const motionShadowOnCard = sticker(shadow.stickerOnCard, border.motionEdge);
+type Lift = { contactY: number; contactBlur: number; contactOpacity: number; offsetY: number; blur: number; opacity: number };
+/** Figma: Sticker / Lift. A soft contact shadow, then a gentle lift. */
+const lift = (s: Lift) => [
+  `drop-shadow(0px ${s.contactY}px ${s.contactBlur}px ${alpha(color.ink, s.contactOpacity)})`,
+  `drop-shadow(0px ${s.offsetY}px ${s.blur}px ${alpha(color.ink, s.opacity)})`,
+];
+/** CSS drop-shadows chain, so four nudges (right, left, down, up) already cover the corners: an even edge w wide. */
+const edge = (w: number) => [[w, 0], [-w, 0], [0, w], [0, -w]].map(([x, y]) => `drop-shadow(${x}px ${y}px 0px ${color.white})`);
+const filter = (parts: string[]) => ({ filter: parts.join(' ') }) as object;
+/** Crew art already carries its white die-cut edge, so a sticker only gets the lift. */
+export const stickerShadow = filter(lift(shadow.sticker));
+export const stickerShadowOnCard = filter(lift(shadow.stickerOnCard));
+/** Motions carry no die-cut edge in their art, so theirs is drawn here, even all the way round. */
+export const motionShadow = filter([...edge(border.motionEdge), ...lift(shadow.sticker)]);
+export const motionShadowOnCard = filter([...edge(border.motionEdge), ...lift(shadow.stickerOnCard)]);
 
 /** Every static Figma export the screens use. */
 export const asset = {
   logoMark: require('@/assets/figma/logo-mark.svg'),
+  wordmarkReverse: require('@/assets/figma/wordmark-reverse.svg'),
+  mateOrientLegal: require('@/assets/figma/crew-v3/mate-orient-legal.png'), // Figma: Privacy, Terms v2 · Mate · Orient (stands on the card)
+  mateUploadGuide: require('@/assets/figma/crew-v3/mate-upload-guide.png'), // Figma: Screenshot upload · Mate · Orient (v3)
   heroPreview: require('@/assets/figma/home/workspace-preview.png'),
   tagArch: require('@/assets/figma/home/tag-arch.svg'),
   tagTriangle: require('@/assets/figma/home/tag-triangle.svg'),

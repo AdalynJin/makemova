@@ -29,7 +29,7 @@ function Under({ found }: { found: boolean }) {
         style={{ position: 'absolute', left: size.askCardLeft, top: size.askCardTop, width: size.askCard, height: size.askCardHeight }}
       >
         <View style={shot}>
-          <Image source={asset.cafe2} style={shot} contentFit="cover" />
+          <Image accessibilityLabel="" source={asset.cafe2} style={shot} contentFit="cover" />
           {found && (
             <View style={{ position: 'absolute', left: size.askRingLeft - space[4], top: size.askRingTop - space[4] }}>
               <Ring />
@@ -172,7 +172,7 @@ export function AskVisual() {
               overflow: 'hidden',
             }}
           >
-            <Image source={asset.cafe2} style={{ ...shot, position: 'absolute', left: -size.askRingLeft, top: -size.askRingTop }} contentFit="cover" />
+            <Image accessibilityLabel="" source={asset.cafe2} style={{ ...shot, position: 'absolute', left: -size.askRingLeft, top: -size.askRingTop }} contentFit="cover" />
           </View>
           <Animated.View
             style={{

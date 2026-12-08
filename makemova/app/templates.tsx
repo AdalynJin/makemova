@@ -21,14 +21,14 @@ type Template = {
 
 const templates: Template[] = [
   {
-    kind: 'WEB PAGE / GUIDED PROJECT',
+    kind: 'Web page · guided project',
     name: 'Campus café',
     lead: 'Practise hierarchy, compare directions and explain a design choice.',
     art: 'cafe',
     to: '/projects/example',
   },
   {
-    kind: 'APP ICON / FOCUSED PRACTICE',
+    kind: 'App icon · focused practice',
     name: 'Tandem',
     lead: 'Practise small-size clarity using two app-icon versions.',
     art: 'tandem',
@@ -49,7 +49,7 @@ export default function Templates() {
         <CrewMosaic opacity={opacity.patternProjects} />
         <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-64 pb-96 lg:px-64">
           <View className="w-full max-w-pageContent gap-28">
-            <Text className="font-semibold text-templateEyebrow text-ink">PRACTICE TEMPLATES</Text>
+            <Text className="font-semibold text-templateEyebrow text-ink">Practice templates</Text>
             <View>
               <Text className="font-bold text-pageTitle text-ink">A starting point.</Text>
               <View className="self-start">

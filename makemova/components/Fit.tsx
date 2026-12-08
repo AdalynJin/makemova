@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 
 type Props = {
   /** The block's design width from Figma. */
@@ -15,7 +15,10 @@ type Props = {
  * Wider rooms change nothing: the block lays out exactly as on the 1440 frame.
  */
 export function Fit({ width, className = '', children }: Props) {
-  const [room, setRoom] = useState(width);
+  // Start from the window width, the most room the block can have, so the first paint is already close to its
+  // final scale and the page does not jump once onLayout reports the real room.
+  const { width: windowWidth } = useWindowDimensions();
+  const [room, setRoom] = useState(() => Math.min(width, windowWidth));
   const k = Math.min(1, room / width);
   // zoom scales layout as well as paint, so the block also takes up less height.
   const scale = Platform.OS === 'web' ? ({ zoom: k } as object) : { transform: [{ scale: k }] };

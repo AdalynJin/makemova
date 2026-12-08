@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { Text, View } from 'react-native';
 
+import { asset } from '@/lib/ui';
 import { size } from '@/tokens';
 
 import { PillAction } from './PillAction';
@@ -19,7 +20,6 @@ type Props = {
   onRemove?: () => void;
 };
 
-const mate = require('@/assets/images/crew/mate-upload-guide.png');
 
 const frame: Record<ScreenshotUploadState, string> = {
   empty: 'border-dash border-dashed border-secondaryText bg-white',
@@ -47,7 +47,20 @@ export function ScreenshotUpload({
             <Text className="font-bold text-label text-ink">
               {state === 'empty' ? 'Bring your work.' : 'Ready when you are.'}
             </Text>
-            <Image source={mate} style={{ width: size.sticker, height: size.stickerHeight }} contentFit="contain" />
+            <View style={{ width: size.sticker, height: size.stickerHeight }}>
+              <Image
+                accessibilityLabel=""
+                source={asset.mateUploadGuide}
+                style={{
+                  position: 'absolute',
+                  left: size.stickerRender[0],
+                  top: size.stickerRender[1],
+                  width: size.stickerRender[2],
+                  height: size.stickerRender[3],
+                }}
+                contentFit="fill"
+              />
+            </View>
           </View>
           <Text className="font-regular text-caption text-secondaryText">PNG or JPG · Up to 5 MB per file</Text>
           <View className="flex-row">

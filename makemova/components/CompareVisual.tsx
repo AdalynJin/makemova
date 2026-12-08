@@ -144,8 +144,8 @@ export function CompareVisual() {
             h={shot.height}
             corner={0}
             labels={false}
-            before={<Image source={asset.cafe2} style={shot} contentFit="cover" />}
-            after={<Image source={asset.cafe3} style={shot} contentFit="cover" />}
+            before={<Image accessibilityLabel="" source={asset.cafe2} style={shot} contentFit="cover" />}
+            after={<Image accessibilityLabel="" source={asset.cafe3} style={shot} contentFit="cover" />}
             knob={knob}
             look={compareJelly}
             label="Compare v2 and v3"
@@ -169,9 +169,9 @@ export function CompareVisual() {
             style={[shot, { cursor: 'ew-resize', touchAction: 'pan-y', userSelect: 'none', outlineColor: color.ink, ...(ring ? {} : { outlineStyle: 'none' }) } as object]}
           >
             <View pointerEvents="none" style={shot}>
-              <Image source={asset.cafe3} style={shot} contentFit="cover" />
+              <Image accessibilityLabel="" source={asset.cafe3} style={shot} contentFit="cover" />
               <Animated.View style={{ position: 'absolute', left: 0, top: 0, height: shot.height, width: x, overflow: 'hidden' }}>
-                <Image source={asset.cafe2} style={shot} contentFit="cover" />
+                <Image accessibilityLabel="" source={asset.cafe2} style={shot} contentFit="cover" />
               </Animated.View>
               <Animated.View
                 style={{
@@ -223,7 +223,7 @@ export function CompareVisual() {
           className="flex-row items-center gap-6 rounded-pill bg-ink px-12"
           style={{ height: size.compareChip }}
         >
-          <Image source={asset.chosenMark} style={{ width: size.compareMarkWidth, height: size.compareMarkHeight }} contentFit="contain" />
+          <Image accessibilityLabel="" source={asset.chosenMark} style={{ width: size.compareMarkWidth, height: size.compareMarkHeight }} contentFit="contain" />
           <Text className="font-bold text-bodySmall text-white">✓ v3 · chosen</Text>
         </Pressable>
       </View>

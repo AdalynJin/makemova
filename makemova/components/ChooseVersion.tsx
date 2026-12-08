@@ -31,7 +31,7 @@ export function ChooseVersion({ title, options, onChoose, onClose }: Props) {
           <View key={o.number} className="flex-row items-center gap-12">
             <View className="h-versionThumbHeight w-versionThumb items-center justify-center overflow-hidden rounded-6 bg-paper">
               {o.source ? (
-                <Image source={o.source} style={{ width: size.versionThumb, height: size.versionThumbHeight }} contentFit="contain" />
+                <Image accessibilityLabel="" source={o.source} style={{ width: size.versionThumb, height: size.versionThumbHeight }} contentFit="contain" />
               ) : (
                 <Icon name="image" size={size.versionIcon} />
               )}

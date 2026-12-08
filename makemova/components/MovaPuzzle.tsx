@@ -36,7 +36,7 @@ export function MovaPuzzle() {
         {NAMES.map((n) => {
           const l = puzzleLetters[n];
           return (
-            <Image
+            <Image accessibilityLabel=""
               key={n}
               source={asset.letterSlot[n]}
               style={{ position: 'absolute', left: l.left * k, top: size.puzzleTop, width: l.width * k, height: H * k }}
@@ -181,7 +181,7 @@ function Letter({ name, index, k, placed, hop, reduced, onPlace }: LetterProps) 
       >
         {/* pointerEvents none: the browser must not start its own image drag. */}
         <View pointerEvents="none">
-          <Image source={asset.letter[name]} style={{ width: l.width * k, height: H * k }} contentFit="fill" />
+          <Image accessibilityLabel="" source={asset.letter[name]} style={{ width: l.width * k, height: H * k }} contentFit="fill" />
         </View>
       </Pressable>
     </Animated.View>

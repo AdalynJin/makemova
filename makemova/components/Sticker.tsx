@@ -35,7 +35,7 @@ export function Sticker({ crew, width, size, style, onCard }: Props) {
   const outerH = width ? frameH : (size ?? frameH);
   return (
     <View pointerEvents="none" style={[{ width: outerW, height: outerH }, onCard ? stickerShadowOnCard : stickerShadow, style]}>
-      <Image
+      <Image accessibilityLabel=""
         source={asset.crewV3[crew]}
         style={{
           position: 'absolute',

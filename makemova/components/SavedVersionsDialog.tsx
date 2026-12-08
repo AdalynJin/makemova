@@ -41,7 +41,7 @@ export function SavedVersionsDialog({ visible, options, onChoose, onAddScreensho
             >
               <View className="h-versionThumbHeight w-versionThumb items-center justify-center overflow-hidden rounded-6 bg-white">
                 {o.source ? (
-                  <Image source={o.source} style={{ width: size.versionThumb, height: size.versionThumbHeight }} contentFit="contain" />
+                  <Image accessibilityLabel="" source={o.source} style={{ width: size.versionThumb, height: size.versionThumbHeight }} contentFit="contain" />
                 ) : (
                   <Icon name="image" />
                 )}

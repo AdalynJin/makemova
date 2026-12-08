@@ -26,7 +26,7 @@ export function Logo({ home, onHome }: Props) {
       }}
     >
       <Pressable accessibilityRole="link" accessibilityLabel="Makemova home">
-        <Image source={asset.logoMark} style={{ width: side, height: side }} contentFit="contain" />
+        <Image accessibilityLabel="" source={asset.logoMark} style={{ width: side, height: side }} contentFit="contain" />
       </Pressable>
     </Link>
   );
