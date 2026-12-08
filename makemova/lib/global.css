@@ -169,13 +169,21 @@
 .hs .hs-tool { --hs-at: calc(var(--hs-tool-delay) + var(--hs-row) * var(--hs-tool-step)); }
 .hs .hs-tool-ring { opacity: 0; pointer-events: none; }
 .hs .hs-tool-cost { opacity: 0; }
-.hs .hs-scene.hs-on .hs-tool-icon { animation: hs-tap 0.5s ease-out var(--hs-at) both; }
-.hs .hs-scene.hs-on .hs-tool-ring { animation: hs-ring 0.7s ease-out var(--hs-at) both; }
-.hs .hs-scene.hs-on .hs-tool-cost { animation: hs-pop 0.45s cubic-bezier(.2,.9,.3,1.4) calc(var(--hs-at) + 0.15s) both; }
+.hs .hs-on .hs-tool-icon { animation: hs-tap 0.5s ease-out var(--hs-at) both; }
+.hs .hs-on .hs-tool-ring { animation: hs-ring 0.7s ease-out var(--hs-at) both; }
+.hs .hs-on .hs-tool-cost { animation: hs-pop 0.45s cubic-bezier(.2,.9,.3,1.4) calc(var(--hs-at) + 0.15s) both; }
 @keyframes hs-tap { 0%, 100% { scale: 1; } 35% { scale: 0.86; } 70% { scale: 1.05; } }
 @keyframes hs-ring { 0% { opacity: 0.35; scale: 1; } 100% { opacity: 0; scale: 1.6; } }
 @keyframes hs-pop { 0% { opacity: 0; scale: 0.6; translate: calc(var(--hs-nudge) * -3) 0; } 100% { opacity: 1; scale: 1; translate: 0 0; } }
+/* Decided cards are dealt in like whyspace's: they rise, sharpen and settle when the chapter shows. */
+.hs .hs-decided { opacity: 0; }
+.hs .hs-on .hs-decided { animation: hs-deal var(--hs-deal-ms) cubic-bezier(.2,.8,.2,1) var(--hs-deal) both; }
+@keyframes hs-deal { 0% { opacity: 0; translate: 0 calc(var(--hs-nudge) * 6); scale: 0.92; filter: blur(6px); } 100% { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+/* The puzzle: the coloured letters pop in one by one when it shows. */
+.hs .hs-on .hs-letter { animation: hs-pop 0.5s cubic-bezier(.2,.9,.3,1.4) var(--hs-pop) both; }
 @media (prefers-reduced-motion: reduce) {
-  .hs .hs-dots i, .hs .hs-caret, .hs .hs-scene.hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
+  .hs .hs-on :is(.hs-decided, .hs-letter) { animation: none; }
+  .hs .hs-decided { opacity: 1; }
+  .hs .hs-dots i, .hs .hs-caret, .hs .hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
   .hs .hs-tool-cost { opacity: 1; }
 }

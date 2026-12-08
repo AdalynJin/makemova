@@ -74,18 +74,6 @@ export function footerLayout(width: number): Record<ActorName, Pose> {
   ) as Record<ActorName, Pose>;
 }
 
-export function helperExits(width: number): Record<ActorName, { x: number; y: number }> {
-  const e = S.helpers.exits;
-  return {
-    mate: { x: e.mate[0], y: e.mate[1] },
-    versa: { x: e.versa[0], y: e.versa[1] },
-    opus: { x: width + e.opus[0], y: e.opus[1] },
-    arti: { x: width + e.arti[0], y: e.arti[1] },
-  };
-}
-
-export const exitZoom = (t: number) => 1 + S.helpers.grow * Math.sin(Math.PI * clamp(t));
-
 /** A role enters from and leaves toward the nearest screen edge of its settled box, on a straight line. */
 export function nearestEdgePose(p: Pose, width: number, height: number = S.stage.height) {
   const [x, y, w] = p;

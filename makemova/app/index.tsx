@@ -54,18 +54,7 @@ export default function Home() {
     return (
       <View className="flex-1 bg-paper">
         <PublicNav variant="home" onSection={(id) => storyRef.current?.go(chapters[id])} onHome={() => storyRef.current?.go(0)} />
-        <HomeStory
-          ref={storyRef}
-          onStart={start}
-          onExample={example}
-          onPlan={plan}
-          lead={
-            <>
-              <Hero onStart={start} onExample={example} />
-              <ValueStrip />
-            </>
-          }
-        />
+        <HomeStory ref={storyRef} onStart={start} onExample={example} onPlan={plan} />
       </View>
     );
   }
@@ -253,14 +242,14 @@ function ValueStrip() {
   const { wide } = useLayout();
   return (
     <View
-      className="justify-center gap-36 bg-white px-32 py-80 lg:px-64 xl:py-0"
+      className="justify-center gap-36 bg-paper px-32 py-80 lg:px-64 xl:py-0"
       style={wide ? { height: size.valueStripHeight } : undefined}
     >
       <Text className="font-bold text-headline text-ink">Get help only{'\n'}where you need it</Text>
-      {/* As in Figma: white page, a quiet rule above each point. Right under the hero on every layout. One column on phones. */}
+      {/* Paper page, Mate orange only on the three rules (Motion lab v2 · Fix 1, 2026-12-08). One column on phones. */}
       <View className="gap-24 md:flex-row md:gap-32">
         {values.map((v) => (
-          <View key={v.title} className="gap-8 border-t border-border pt-24 md:flex-1 md:pt-32">
+          <View key={v.title} className="gap-8 border-t-chosen border-mateOrange pt-24 md:flex-1 md:pt-32">
             <Text className="font-bold text-h4 text-ink">{v.title}</Text>
             <Text className="font-regular text-bodyLarge text-secondaryText">{v.body}</Text>
           </View>

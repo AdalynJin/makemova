@@ -16,10 +16,8 @@ import {
   chapterPhase,
   clamp,
   ease,
-  exitZoom,
   footerLayout,
   glyphPosition,
-  helperExits,
   heroExpansion,
   introLayout,
   mix,
@@ -53,11 +51,13 @@ import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity
 type Introduction = { name: ActorName; wash: string; board: string; actor: Pose; card: number[]; image: number[] };
 const INTRO = S.introduction as unknown as Record<number, Introduction>;
 const INTRO_KEYS = [2, 3, 4, 5];
-type BoardShape = readonly ['arch' | 'circle' | 'ring', number, number, number, number, string, number, number];
+type BoardShape = readonly ['arch' | 'circle' | 'ring' | 'up' | 'down', number, number, number, number, string, number, number];
 const SHAPES = S.boardShapes as unknown as Record<number, readonly BoardShape[] | undefined>;
 /** Footer section links jump to their chapter. */
 const FOOTER_TO = { how: 2, example: 5, plans: 9, faq: 10 } as const;
-const LAST = S.models.length - 1;
+/** The pinned story ends at the puzzle. Tools, plans, questions and the last call scroll as a plain page after it (2026-12-08). */
+const LAST = 7;
+const PAGES = [8, 9, 10, 11];
 const STAGE_W = S.stage.width;
 const STAGE_H = S.stage.height;
 const [FRAME_W, FRAME_H] = S.actor.frame;
@@ -212,11 +212,10 @@ const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; 
 
 /* ── The story ───────────────────────────────────────────── */
 
-export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function HomeStory({ onStart, onExample, onPlan, lead: leadContent }, ref) {
+export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function HomeStory({ onStart, onExample, onPlan }, ref) {
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const goRef = useRef<(i: number) => void>(() => {});
-  const hasLead = Boolean(leadContent);
   const actorFrames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
   const actors = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
   const jelly = useRef<ImageCompareHandle>(null);
@@ -250,15 +249,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const qa = <T extends HTMLElement = HTMLElement>(sel: string) => Array.from(el.querySelectorAll<T>(sel));
     const scroller = el;
     const story = q('story');
-    const leadBox = q('lead');
-    // With a lead (hero and value strip, 2026-12-08), those scroll by as a normal page and the pinned story starts at
-    // How a project works, like whyspace: a still first screen, then the motion.
-    const first = hasLead ? 2 : 0;
-    let leadTop = 0;
-    // Mate on How a project works hides behind the board's top edge and peeks over it once the story comes into view.
-    let peekStart = 0;
-    const peekRise = () => (reduced ? 1 : peekStart ? smooth((performance.now() - peekStart - S.peek.delay) / S.peek.ms) : 0);
-    const peeking = () => !reduced && peekStart > 0 && performance.now() - peekStart < S.peek.delay + S.peek.ms;
     const sticky = q('sticky');
     const stage = q('stage');
     const scenes = INDEXES.map((i) => q(`scene-${i}`));
@@ -286,9 +276,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const keep = q('keep');
     const keepImage = q('keep-image');
     const ring = q('ring');
-    const crewTitle = q('crew-title');
-    const crewGrid = q('crew-grid');
-    const crewCards = qa('[data-hs-card]');
     const game = q('game');
     const slots = qa('[data-hs-slot]');
     const letters = qa<HTMLButtonElement>('[data-hs-letter]');
@@ -297,8 +284,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let scale = 1;
     let extra = 0;
     let unit = 1;
-    let progress = first;
-    let desired = first;
+    let progress = 0;
+    let desired = 0;
     let raf = 0;
     let active = -1;
     let holdInput = false;
@@ -307,6 +294,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const introLayouts: Record<number, ReturnType<typeof introLayout>> = {};
     let wordSlots: Glyph[] = [];
     const idle: Partial<Record<ActorName, boolean>> = {};
+    let pointed = false;
 
     const rect = (node: HTMLElement, v: number[]) => {
       node.style.left = px(v[0]);
@@ -315,8 +303,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       node.style.height = px(v[3]);
     };
     const box = (a: number[], b: number[], t: number) => a.map((v, i) => mix(v, b[i], t));
-    const toChapter = (top: number) => clamp(first + (top - leadTop) / unit, first, LAST);
-    const topOf = (i: number) => (i < first ? 0 : leadTop + (i - first) * unit);
+    const toChapter = (top: number) => clamp(top / unit, 0, LAST);
+    const topOf = (i: number) => (i <= LAST ? i * unit : (el.querySelector<HTMLElement>(`[data-hs-page="${i}"]`)?.offsetTop ?? 0));
     const width = () => STAGE_W + extra;
 
     const layoutWord = () => {
@@ -341,6 +329,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       stage.style.transform = `translate(0px,${(h - STAGE_H * scale) / 2}px) scale(${scale})`;
       el.style.setProperty('--hs-extra', px(extra));
       el.style.setProperty('--hs-half', px(extra / 2));
+      el.style.setProperty('--hs-scale', String(scale));
+      el.style.setProperty('--hs-page', px(STAGE_H * scale));
       INTRO_KEYS.forEach((i) => {
         const l = introLayout(width(), i);
         introLayouts[i] = l;
@@ -352,8 +342,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       setCompareBox((c) => (Math.abs(c[0] - compare[2]) < 0.5 && Math.abs(c[1] - compare[3]) < 0.5 ? c : [compare[2], compare[3]]));
       layoutWord();
       unit = scrollUnit(window.innerHeight, h, LAST);
-      leadTop = leadBox.offsetHeight;
-      story.style.height = px(unit * (LAST - first) + h);
+      story.style.height = px(unit * LAST + h);
       desired = toChapter(scroller.scrollTop);
       requestRender();
     };
@@ -419,27 +408,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           boards[j].style.transform = `translateY(${source ? -S.board.leave * (1 - amount) : S.board.enter * (1 - amount)}px) scale(${S.board.scaleFrom + (1 - S.board.scaleFrom) * amount})`;
           copies[j].style.opacity = String(readable);
           copies[j].style.transform = `translateY(${source ? -S.board.copyLeave * (1 - readable) : S.board.copyEnter * (1 - readable)}px)`;
-        } else if (j === 6 && i === 6) {
-          const H = S.helpers;
-          crewTitle.style.opacity = String(outgoing);
-          const gone = smooth((travel - H.cards[0]) / H.cards[1]);
-          crewGrid.style.opacity = String(1 - gone);
-          crewGrid.style.filter = `blur(${gone * H.blur}px)`;
-          crewCards.forEach((card, n) => {
-            card.style.transform = `translate(${(n < 2 ? -1 : 1) * gone * H.spreadX}px,${(n % 2 ? -1 : 1) * gone * H.spreadY}px) scale(${1 - H.shrink * gone})`;
-            card.querySelectorAll<HTMLElement>('[data-hs-text]').forEach((e) => (e.style.opacity = String(outgoing)));
-          });
         } else {
-          if (j === 6) {
-            crewTitle.style.opacity = '1';
-            crewGrid.style.opacity = '1';
-            crewGrid.style.filter = 'none';
-            crewCards.forEach((card) => {
-              card.style.transform = 'none';
-              card.querySelectorAll<HTMLElement>('[data-hs-text]').forEach((e) => (e.style.opacity = '1'));
-            });
-          }
-          if (j === 7 && i === 6) readable = smooth((travel - S.helpers.letters[0]) / S.helpers.letters[1]);
           s.style.opacity = String(readable);
           s.style.transform = `translateY(${source ? -S.board.sceneLeave * (1 - readable) : S.board.sceneEnter * (1 - readable)}px)`;
         }
@@ -471,13 +440,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       if (cw) cw.style.transform = `scale(${im[2] / Math.max(1, Number(cw.dataset.w))})`;
       if (state === 3) {
         const [rl, rt, rw, rh] = [im[2] * RING.x, im[3] * RING.y, im[2] * RING.w, im[3] * RING.h];
+        const corner = (size.askRingRadius * im[2]) / size.askShot;
         rect(keep, [rl, rt, rw, rh]);
+        keep.style.borderRadius = px(corner);
         keepImage.style.width = px(im[2]);
         keepImage.style.height = px(im[3]);
         keepImage.style.left = px(-rl);
         keepImage.style.top = px(-rt);
         const pad = (space[4] * im[2]) / size.askShot;
         rect(ring, [rl - pad, rt - pad, rw + pad * 2, rh + pad * 2]);
+        ring.style.borderRadius = px(corner + pad);
         pin.style.left = px(im[0] + im[2] * S.pin.at[0] - S.pin.size / 2);
         pin.style.top = px(im[1] + im[3] * S.pin.at[1] - S.pin.size / 2);
       }
@@ -502,11 +474,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       slab.style.background = mixColor(slabColor(i), slabColor(i + 1), t);
       slab.style.visibility = i >= 8 && i <= 9 ? 'visible' : 'hidden';
 
-      const exits = helperExits(W);
       const H = S.helpers;
-      const seen = scroller.scrollTop > leadTop - scroller.clientHeight * S.peek.start;
-      if (seen && !peekStart) peekStart = performance.now();
-      if (!seen) peekStart = 0;
       ACTORS.forEach((name) => {
         const frame = actorFrames.current[name];
         if (!frame) return;
@@ -530,27 +498,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         let amount = from && to ? 1 : from ? 1 - smooth(travel / S.arrival.out) : arrive.actor;
         let v = box(start, end, from && to ? smooth((travel - H.leave[0]) / H.leave[1]) : from ? smooth(travel / S.arrival.out) : arrive.actor);
         let angle = 0;
-        if (i === 6) {
-          const run = smooth((travel - H.run[0]) / H.run[1]);
-          const e = exits[name];
-          const base = a[name] as Pose;
-          v = box(base, [e.x, e.y, base[2]], run);
-          v[2] *= exitZoom(travel);
-          v[1] += Math.sin(travel * Math.PI * H.bobs) * H.bob * Math.sin(travel * Math.PI);
-          angle = (name === 'mate' || name === 'opus' ? -1 : 1) * run * H.tilt;
-          amount = 1 - smooth((travel - H.fade[0]) / H.fade[1]);
-        }
-        let wall = -1;
-        if (name === 'mate' && i === 2) {
-          // Rises from behind the board as the story shows, and sinks back down as the chapter leaves.
-          const rise = Math.min(peekRise(), 1 - smooth(travel / S.arrival.out));
-          const base = a.mate as Pose;
-          v = [base[0], base[1] + (1 - rise) * base[2] * S.peek.depth, base[2]];
-          angle = S.peek.lean * (1 - rise);
-          amount = rise > 0.001 ? 1 : 0;
-          wall = (introLayouts[2] ?? introLayout(W, 2)).board.y;
-        }
-        frame.style.clipPath = wall < 0 ? '' : `polygon(-100% -100%, 200% -100%, 200% ${(wall - v[1]) / (v[2] / FRAME_W)}px, -100% ${(wall - v[1]) / (v[2] / FRAME_W)}px)`;
         const still = (travel === 0 || travel === 1) && amount > 0.98;
         frame.style.visibility = amount > 0.001 ? 'visible' : 'hidden';
         frame.style.opacity = String(amount);
@@ -564,13 +511,20 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           button.style.pointerEvents = still ? 'auto' : 'none';
         }
         frame.dataset.entryEdge = near.edge;
-        // No hello waves while Mate peeks: it just watches.
-        setIdle(still && wall < 0);
+        // On the brief Mate doesn't keep waving: it points at your screen once (below), then follows the cursor.
+        setIdle(still && !(name === 'mate' && state === 2));
       });
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
       surface.style.pointerEvents = canUse ? 'auto' : 'none';
       pin.tabIndex = state === 3 && canUse ? 0 : -1;
+
+      if (state === 2 && travel === 0 && !pointed) {
+        pointed = true;
+        const r = imageBox.getBoundingClientRect();
+        actors.current.mate?.look(r.left + r.width / 2, r.top + r.height / 2);
+      }
+      if (state !== 2) pointed = false;
 
       el.dataset.scene = String(state);
       el.dataset.progress = progress.toFixed(4);
@@ -585,7 +539,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         if (Math.abs(progress - desired) < S.settle) progress = desired;
       }
       draw();
-      if ((Math.abs(progress - desired) > S.settle && !holdInput) || peeking()) raf = requestAnimationFrame(tick);
+      if (Math.abs(progress - desired) > S.settle && !holdInput) raf = requestAnimationFrame(tick);
     };
     const requestRender = () => {
       if (!raf) raf = requestAnimationFrame(tick);
@@ -683,7 +637,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const setOn = () => {
       const on = G.found || G.pinned;
       base.style.opacity = on ? String(play.dim) : '1';
-      ring.style.clipPath = on ? 'inset(0 0 0 0 round 999px)' : 'inset(0 100% 0 0 round 999px)';
+      ring.style.clipPath = on ? 'inset(0 0 0 0)' : 'inset(0 100% 0 0)';
       ring.style.transitionDuration = `${on ? play.ring : play.hover}ms`;
       pin.style.transform = on ? `scale(${play.pinScale})` : 'none';
       pin.setAttribute('aria-expanded', String(on));
@@ -773,17 +727,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest?.('input,button,a,[role="slider"],[role="dialog"],textarea') || document.querySelector('[role="dialog"]')) return;
-      // Over the lead the page scrolls as usual.
-      if (scroller.scrollTop < leadTop - 1 && e.key !== 'End') return;
+      // Past the story the page scrolls as usual.
+      if (scroller.scrollTop > topOf(LAST) + 1 && e.key !== 'Home') return;
+      if (e.key === 'End' || (desired >= LAST - 0.001 && (e.key === 'ArrowDown' || e.key === 'PageDown'))) return;
       if (e.key === 'ArrowDown' || e.key === 'PageDown') {
         e.preventDefault();
         go(Math.min(LAST, Math.floor(desired + 0.001) + 1));
       } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
         e.preventDefault();
-        // From the first story chapter, one step up returns to the top of the lead.
         go(Math.max(0, Math.ceil(desired - 0.001) - 1));
       } else if (e.key === 'Home') go(0);
-      else if (e.key === 'End') go(LAST);
     };
 
     // The mova letters: drag with pointer capture, or click / Enter to place and again to reset.
@@ -877,10 +830,17 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const resizeObserver = new ResizeObserver(layout);
     resizeObserver.observe(scroller);
 
+    // Page sections after the story play their small entrance (the tool taps) once they are mostly on screen.
+    const pageSeen = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.target.classList.toggle('hs-on', e.isIntersecting)),
+      { root: scroller, threshold: 0.5 },
+    );
+    el.querySelectorAll('[data-hs-page]').forEach((p) => pageSeen.observe(p));
+
     layout();
     draw();
     const asked = Number(new URLSearchParams(window.location.search).get('scene'));
-    if (Number.isFinite(asked) && asked >= first && asked > 0 && asked <= LAST) {
+    if (Number.isFinite(asked) && asked > 0 && asked <= LAST) {
       scroller.scrollTo({ top: topOf(asked), behavior: 'instant' });
       desired = progress = asked;
       draw();
@@ -911,8 +871,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       });
       letterOff.forEach((off) => off());
       goRef.current = () => {};
+      pageSeen.disconnect();
     };
-  }, [reduced, hasLead]);
+  }, [reduced]);
 
   const vars = {
     '--hs-regular': fontFamily.regular,
@@ -1002,7 +963,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 width: w,
                 height: h,
                 opacity: amount,
-                borderRadius: shape === 'arch' ? `${w / 2}px ${w / 2}px 0 0` : 999,
+                borderRadius: shape === 'arch' ? `${w / 2}px ${w / 2}px 0 0` : shape === 'up' || shape === 'down' ? 0 : 999,
+                clipPath: shape === 'up' ? 'polygon(50% 0, 100% 100%, 0 100%)' : shape === 'down' ? 'polygon(0 0, 100% 0, 50% 100%)' : undefined,
                 background: shape === 'ring' ? 'none' : tone,
                 border: shape === 'ring' ? `${stroke}px solid ${tone}` : 'none',
                 boxSizing: 'border-box',
@@ -1025,16 +987,45 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {children}
     </div>
   );
+  /** A plain section after the story: the stage's 1440 × 900 frame at the story's scale, scrolling like a normal page. */
+  const page = (i: number, children: ReactNode) => (
+    <section
+      key={i}
+      data-hs-page={i}
+      aria-label={LABELS[i]}
+      style={{ position: 'relative', height: 'var(--hs-page)', overflow: 'hidden', background: i === 9 ? color.ink : color.paper }}
+    >
+      <div style={{ position: 'absolute', left: 0, top: 0, width: `calc(${STAGE_W}px + var(--hs-extra))`, height: STAGE_H, transform: 'scale(var(--hs-scale))', transformOrigin: 'top left' }}>
+        {i !== 9 && (
+          <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
+            <Mosaic />
+          </div>
+        )}
+        {children}
+        {i === 11 &&
+          ACTORS.map((name) => {
+            const [x, y, w] = S.models[11][name];
+            const [vw, vh] = crewLayers[name].view;
+            const k = Math.min(FRAME_W / vw, FRAME_H / vh);
+            return (
+              <div key={name} aria-hidden style={{ position: 'absolute', left: `calc(${x}px + var(--hs-half))`, top: y, width: FRAME_W, height: FRAME_H, transform: `scale(${w / FRAME_W})`, transformOrigin: 'top left', pointerEvents: 'none' }}>
+                <div style={abs((FRAME_W - vw * k) / 2, (FRAME_H - vh * k) / 2)}>
+                  <CrewLayers crew={name} width={vw * k} height={vh * k} />
+                </div>
+              </div>
+            );
+          })}
+      </div>
+    </section>
+  );
   const chapter = (i: number, children: ReactNode) => (
     <section key={i} data-hs={`scene-${i}`} className="hs-scene" aria-label={LABELS[i]} style={{ zIndex: 3 }}>
       {children}
     </section>
   );
-  // Fix 9: the file and goal chips float over the board, turned a little.
   const chip = (dark: boolean, top: number, children: ReactNode) => (
     <div
-      style={abs(S.brief.chip[0] + S.brief.chipShift[dark ? 1 : 0], top, {
-        transform: `rotate(${S.brief.chipTilt[dark ? 1 : 0]}deg)`,
+      style={abs(S.brief.chip[0], top, {
         display: 'flex',
         alignItems: 'center',
         gap: space[8],
@@ -1062,7 +1053,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
   return (
     <div ref={root} className="hs" aria-label="Homepage. Scroll to move through the sections." style={{ ...vars, flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', fontSize: S.type.body }}>
-      <div data-hs="lead">{leadContent}</div>
       <div data-hs="story" style={{ position: 'relative', height: '4300vh' }}>
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
           <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate', overflow: 'hidden' }}>
@@ -1273,13 +1263,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       <p style={{ fontSize: S.versions.savedP[0], lineHeight: px(S.versions.savedP[1]), marginTop: S.versions.savedGap }}>{VERSION_NOTES[version][1]}</p>
                     </div>
                   </div>
-                  {/* Fix 11: what was decided, which version, who helped. */}
+                  {/* What was decided, which version, who helped: dealt in like whyspace's decided cards, washed in the helper's colour. */}
                   {DECIDED.map(([tag, tone, title, who], n) => {
                     const [x, y, tilt] = S.decided.cards[n];
                     const D = S.decided;
                     return (
                       <div
                         key={tag}
+                        className="hs-decided"
                         style={white(
                           abs(x, y, {
                             width: D.width,
@@ -1287,7 +1278,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                             boxSizing: 'border-box',
                             borderRadius: D.radius,
                             boxShadow: D.shadow,
-                            transform: `rotate(${tilt}deg)`,
+                            background: `linear-gradient(150deg, ${alpha(tone, D.tint)}, ${color.white} 70%)`,
+                            rotate: `${tilt}deg`,
+                            ...({ '--hs-deal': `${D.deal[0] + n * D.deal[2]}ms`, '--hs-deal-ms': `${D.deal[1]}ms` } as CSSProperties),
                             display: 'flex',
                             flexDirection: 'column',
                             gap: D.gap,
@@ -1329,8 +1322,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             {chapter(
               6,
               <>
-                <h2 data-hs="crew-title" style={h2(S.crew.left, S.crew.titleTop, { whiteSpace: 'nowrap' })}>Meet your four helpers</h2>
-                <div data-hs="crew-grid" style={{ position: 'absolute', left: `calc(${S.crew.left}px + var(--hs-half))`, top: S.crew.top, display: 'flex', gap: S.crew.gap, willChange: 'transform,opacity,filter' }}>
+                <h2 style={h2(S.crew.left, S.crew.titleTop, { whiteSpace: 'nowrap' })}>Meet your four helpers</h2>
+                <div style={{ position: 'absolute', left: `calc(${S.crew.left}px + var(--hs-half))`, top: S.crew.top, display: 'flex', gap: S.crew.gap }}>
                   {CREW_CARDS.map(([name, title, job, body]) => {
                     const C = S.crew;
                     const onBlue = name === 'arti';
@@ -1338,7 +1331,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       <button
                         key={name}
                         type="button"
-                        data-hs-card=""
                         aria-label={`${title}, ${job}. ${body} Say hi.`}
                         onClick={() => actors.current[name]?.greet()}
                         style={{
@@ -1358,13 +1350,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                           willChange: 'transform',
                         }}
                       >
-                        <h3 data-hs-text="" style={{ fontSize: C.h3[0], lineHeight: px(C.h3[1]) }}>
+                        <h3 style={{ fontSize: C.h3[0], lineHeight: px(C.h3[1]) }}>
                           {title}
                         </h3>
-                        <b data-hs-text="" style={{ display: 'block', fontSize: C.b, marginTop: C.bGap }}>
+                        <b style={{ display: 'block', fontSize: C.b, marginTop: C.bGap }}>
                           {job}
                         </b>
-                        <p data-hs-text="" style={{ color: 'inherit', fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap }}>
+                        <p style={{ color: 'inherit', fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap }}>
                           {body}
                         </p>
                         {name === 'opus' ? (
@@ -1401,189 +1393,21 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       <Image source={asset.letterSlot[l]} accessibilityLabel={`${l} slot`} style={{ width: '100%', height: '100%' }} contentFit="fill" />
                     </div>
                   ))}
-                  {(['m', 'o', 'v', 'a'] as const).map((l) => (
-                    <button key={l} type="button" className="hs-letter" data-hs-letter={l} aria-pressed="false" aria-label={`Place letter ${l}`} style={{ position: 'absolute' }}>
+                  {(['m', 'o', 'v', 'a'] as const).map((l, n) => (
+                    <button
+                      key={l}
+                      type="button"
+                      className="hs-letter"
+                      data-hs-letter={l}
+                      aria-pressed="false"
+                      aria-label={`Place letter ${l}`}
+                      style={{ position: 'absolute', '--hs-pop': `${S.game.pop[0] + n * S.game.pop[1]}ms` } as CSSProperties}
+                    >
                       <Image source={asset.letter[l]} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' } as object} contentFit="fill" />
                     </button>
                   ))}
                 </div>
                 <b style={abs(S.game.caption[0], S.game.caption[1], { fontSize: S.game.caption[2] })}>m + o + v + a = mova. You bring the make.</b>
-              </>,
-            )}
-
-            {chapter(
-              8,
-              <>
-                <h2 style={h2(space[64], S.tools.titleTop)}>
-                  What each
-                  <br />
-                  tool costs
-                </h2>
-                <p style={lead(space[64], S.tools.leadTop)}>
-                  You always see the cost before you run something
-                  <br />
-                  new.
-                </p>
-                <div style={{ position: 'absolute', left: `calc(${S.tools.left}px + var(--hs-extra))`, top: S.tools.top, width: S.tools.width }}>
-                  {[
-                    [asset.toolIconCritique, 'Critique', 'Find what to improve.', '5 credits / new run'],
-                    [asset.toolIconCompare, 'Compare', 'View versions side by side.', 'Manual comparison · Free'],
-                    [asset.toolIconTutorials, 'Tutorials', 'Learn a tool or principle.', 'Short guides · Free'],
-                  ].map(([icon, title, body, cost], n) => (
-                    <article
-                      key={title as string}
-                      className="hs-tool"
-                      style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0`, '--hs-row': n } as CSSProperties}
-                    >
-                      {/* Each row is tapped in turn as the chapter shows: the icon presses, a ring spreads, the cost pops in. */}
-                      <span className="hs-tool-icon" style={{ position: 'relative', display: 'block', width: S.tools.icon, height: S.tools.icon, flexShrink: 0 }}>
-                        <span className="hs-tool-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }} />
-                        <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
-                      </span>
-                      <div>
-                        <h3 style={{ fontSize: S.tools.h3 }}>{title as string}</h3>
-                        <p style={{ fontSize: S.tools.p, marginTop: S.tools.pGap }}>{body as string}</p>
-                      </div>
-                      <b className="hs-tool-cost" style={{ fontSize: S.tools.tag, background: color.paper, borderRadius: 999, padding: S.tools.tagPad, marginLeft: 'auto' }}>{cost as string}</b>
-                    </article>
-                  ))}
-                </div>
-              </>,
-            )}
-
-            {chapter(
-              9,
-              <>
-                <h2 style={h2(space[64], S.plans.titleTop, { color: color.white })}>
-                  Start free,
-                  <br />
-                  add AI help when you need it
-                </h2>
-                <p style={lead(space[64], S.plans.leadTop, { color: S.ink.muted })}>Credits are only used for new AI requests. You see the price first.</p>
-                <div style={{ position: 'absolute', left: `calc(${S.plans.left}px + var(--hs-half))`, top: S.plans.top, display: 'flex', gap: S.plans.gap }}>
-                  {(
-                    [
-                      ['Free Preview', asset.planFree, '$0', '', 'Try the first stages', ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'], 'Create free account'],
-                      ['Project Pass', asset.planPass, '$19', 'one-time', 'One guided project', ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'], 'Get Project Pass'],
-                      ['Studio', asset.planStudio, '$12', '/ month', 'Ongoing practice', ['400 credits each month', '2 active projects', 'History and decisions across projects'], 'Choose Studio'],
-                    ] as const
-                  ).map(([name, icon, price, per, blurb, items, action]) => {
-                    const P = S.plans;
-                    const featured = name === 'Project Pass';
-                    return (
-                      <article
-                        key={name}
-                        style={{
-                          width: P.card,
-                          minHeight: P.cardMin,
-                          boxSizing: 'border-box',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          border: `1px solid ${featured ? color.opusYellow : S.ink.planBorder}`,
-                          background: featured ? color.opusYellow : S.ink.planCard,
-                          color: featured ? color.ink : color.white,
-                          borderRadius: P.radius,
-                          padding: P.pad,
-                        }}
-                      >
-                        <b style={{ display: 'flex', alignItems: 'center', gap: P.iconGap, minHeight: P.heading[2], lineHeight: px(P.heading[1]), fontSize: P.heading[0], whiteSpace: 'nowrap' }}>
-                          <Image source={icon} style={{ width: P.icon[0], height: P.icon[1] }} contentFit="contain" />
-                          {name}
-                          {featured && (
-                            <span
-                              style={{
-                                marginLeft: 'auto',
-                                fontSize: P.badge[0],
-                                lineHeight: px(P.badge[1]),
-                                padding: `${P.badgePad[0]}px ${P.badgePad[1]}px`,
-                                background: color.ink,
-                                color: color.white,
-                                borderRadius: S.misc.badgeRadius,
-                              }}
-                            >
-                              Full project
-                            </span>
-                          )}
-                        </b>
-                        <h3 style={{ fontSize: P.price, marginTop: P.priceGap }}>
-                          {price} {per && <small style={{ fontSize: P.unit }}>{per}</small>}
-                        </h3>
-                        <p style={{ color: 'inherit' }}>{blurb}</p>
-                        <ul style={{ fontSize: P.list[0], lineHeight: px(P.list[1]), paddingLeft: P.listPad, margin: `${P.listGap}px 0` }}>
-                          {items.map((it) => (
-                            <li key={it}>{it}</li>
-                          ))}
-                        </ul>
-                        <button
-                          type="button"
-                          className="hs-plan"
-                          onClick={() => onPlan(name)}
-                          style={pill(featured, {
-                            display: 'flex',
-                            fontSize: P.button[0],
-                            padding: P.button[1],
-                            minHeight: P.button[2],
-                            marginTop: 'auto',
-                            borderColor: featured ? color.ink : color.white,
-                          })}
-                        >
-                          {action}
-                        </button>
-                      </article>
-                    );
-                  })}
-                </div>
-                <small style={abs(space[64], S.plans.noteTop, { color: S.ink.note })}>
-                  Some tools need Project Pass or Studio. Deeper AI tools use credits. Manual compare and notes stay free.
-                </small>
-              </>,
-            )}
-
-            {chapter(
-              10,
-              <>
-                <h2 style={h2(space[64], S.faq.titleTop, { whiteSpace: 'nowrap' })}>Common questions</h2>
-                <div style={{ position: 'absolute', left: `calc(${S.faq.left}px + var(--hs-extra))`, top: S.faq.top, width: S.faq.width }}>
-                  {FAQS.map(([qn, an], i) => {
-                    const shown = faqOpen === i;
-                    return (
-                      <article key={qn} style={{ padding: `${S.faq.pad[0]}px 0 ${S.faq.pad[1]}px`, borderTop: `1px solid ${S.ink.rule}` }}>
-                        <button
-                          type="button"
-                          aria-expanded={shown}
-                          onClick={() => setFaqOpen(shown ? null : i)}
-                          style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: space[16], textAlign: 'left', cursor: 'pointer' }}
-                        >
-                          <h3 style={{ fontSize: S.faq.h3, fontFamily: fontFamily.bold }}>{qn}</h3>
-                          <Image
-                            accessibilityLabel=""
-                            source={asset.iconChevronDown}
-                            style={{ width: size.icon, height: size.icon, transform: [{ rotate: shown ? '180deg' : '0deg' }] }}
-                            contentFit="contain"
-                          />
-                        </button>
-                        {shown && <p style={{ fontSize: S.faq.p, marginTop: S.faq.h3Gap }}>{an}</p>}
-                      </article>
-                    );
-                  })}
-                </div>
-              </>,
-            )}
-
-            {chapter(
-              11,
-              <>
-                <h2 style={h2(0, S.cta.titleTop, { width: `calc(${STAGE_W}px + var(--hs-extra))`, textAlign: 'center' })}>Try the café project first</h2>
-                <p style={lead(0, S.cta.leadTop, { width: `calc(${STAGE_W}px + var(--hs-extra))`, textAlign: 'center', color: S.ink.text })}>
-                  Keep your projects and versions in one place.
-                </p>
-                <div style={{ position: 'absolute', left: 0, width: `calc(${STAGE_W}px + var(--hs-extra))`, top: S.cta.actionsTop, display: 'flex', justifyContent: 'center', gap: S.cta.actionsGap }}>
-                  <Button label="Create free account" size="hero" arrow onPress={onStart} />
-                  <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
-                </div>
-                <div style={{ position: 'absolute', left: 0, top: S.footer.top, bottom: 0, display: 'flex', width: `calc(${STAGE_W}px + var(--hs-extra))` }}>
-                  <Footer compact onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
-                </div>
               </>,
             )}
 
@@ -1599,7 +1423,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   />
                 </div>
                 {/* "Order pickup" keeps its full strength while the rest dims, and the blue ring draws round it. */}
-                <div data-hs="keep" style={{ position: 'absolute', overflow: 'hidden', borderRadius: 999, display: scene === 3 ? 'block' : 'none' }}>
+                <div data-hs="keep" style={{ position: 'absolute', overflow: 'hidden', display: scene === 3 ? 'block' : 'none' }}>
                   <div data-hs="keep-image" style={{ position: 'absolute' }}>
                     <Image source={asset.cafe2} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                   </div>
@@ -1611,8 +1435,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     display: scene === 3 ? 'block' : 'none',
                     boxSizing: 'border-box',
                     border: `${border.focus}px solid ${color.artiBlue}`,
-                    borderRadius: 999,
-                    clipPath: 'inset(0 100% 0 0 round 999px)',
+                    clipPath: 'inset(0 100% 0 0)',
                     transition: 'clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1)',
                     pointerEvents: 'none',
                   }}
@@ -1712,6 +1535,175 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           </div>
         </div>
       </div>
+      {/* After the puzzle: a plain page, no pinned scroll motion. */}
+            {page(
+              8,
+              <>
+                <h2 style={h2(space[64], S.tools.titleTop, { whiteSpace: 'nowrap' })}>What each tool costs</h2>
+                <p style={lead(space[64], S.tools.leadTop, { whiteSpace: 'nowrap' })}>You always see the cost before you run something new.</p>
+                <div style={{ position: 'absolute', left: `calc(${S.tools.left}px + var(--hs-extra))`, top: S.tools.top, width: S.tools.width }}>
+                  {[
+                    [asset.toolIconCritique, 'Critique', 'Find what to improve.', '5 credits / new run'],
+                    [asset.toolIconCompare, 'Compare', 'View versions side by side.', 'Manual comparison · Free'],
+                    [asset.toolIconTutorials, 'Tutorials', 'Learn a tool or principle.', 'Short guides · Free'],
+                  ].map(([icon, title, body, cost], n) => (
+                    <article
+                      key={title as string}
+                      className="hs-tool"
+                      style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0`, '--hs-row': n } as CSSProperties}
+                    >
+                      {/* Each row is tapped in turn as the chapter shows: the icon presses, a ring spreads, the cost pops in on a white pill so it reads over the pattern. */}
+                      <span className="hs-tool-icon" style={{ position: 'relative', display: 'block', width: S.tools.icon, height: S.tools.icon, flexShrink: 0 }}>
+                        <span className="hs-tool-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }} />
+                        <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
+                      </span>
+                      <div>
+                        <h3 style={{ fontSize: S.tools.h3 }}>{title as string}</h3>
+                        <p style={{ fontSize: S.tools.p, marginTop: S.tools.pGap }}>{body as string}</p>
+                      </div>
+                      <b className="hs-tool-cost" style={{ fontSize: S.tools.tag, color: color.ink, background: color.white, border: `1px solid ${S.ink.rule}`, borderRadius: 999, padding: `${S.tools.tagPad[0]}px ${S.tools.tagPad[1]}px`, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{cost as string}</b>
+                    </article>
+                  ))}
+                </div>
+              </>,
+            )}
+
+            {page(
+              9,
+              <>
+                <h2 style={h2(space[64], S.plans.titleTop, { color: color.white })}>
+                  Start free,
+                  <br />
+                  add AI help when you need it
+                </h2>
+                <p style={lead(space[64], S.plans.leadTop, { color: S.ink.muted })}>Credits are only used for new AI requests. You see the price first.</p>
+                <div style={{ position: 'absolute', left: `calc(${S.plans.left}px + var(--hs-half))`, top: S.plans.top, display: 'flex', gap: S.plans.gap }}>
+                  {(
+                    [
+                      ['Free Preview', asset.planFree, '$0', '', 'Try the first stages', ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'], 'Create free account'],
+                      ['Project Pass', asset.planPass, '$19', 'one-time', 'One guided project', ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'], 'Get Project Pass'],
+                      ['Studio', asset.planStudio, '$12', '/ month', 'Ongoing practice', ['400 credits each month', '2 active projects', 'History and decisions across projects'], 'Choose Studio'],
+                    ] as const
+                  ).map(([name, icon, price, per, blurb, items, action]) => {
+                    const P = S.plans;
+                    const featured = name === 'Project Pass';
+                    return (
+                      <article
+                        key={name}
+                        style={{
+                          width: P.card,
+                          minHeight: P.cardMin,
+                          boxSizing: 'border-box',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          border: `1px solid ${featured ? color.opusYellow : S.ink.planBorder}`,
+                          background: featured ? color.opusYellow : S.ink.planCard,
+                          color: featured ? color.ink : color.white,
+                          borderRadius: P.radius,
+                          padding: P.pad,
+                        }}
+                      >
+                        <b style={{ display: 'flex', alignItems: 'center', gap: P.iconGap, minHeight: P.heading[2], lineHeight: px(P.heading[1]), fontSize: P.heading[0], whiteSpace: 'nowrap' }}>
+                          <Image source={icon} style={{ width: P.icon[0], height: P.icon[1] }} contentFit="contain" />
+                          {name}
+                          {featured && (
+                            <span
+                              style={{
+                                marginLeft: 'auto',
+                                fontSize: P.badge[0],
+                                lineHeight: px(P.badge[1]),
+                                padding: `${P.badgePad[0]}px ${P.badgePad[1]}px`,
+                                background: color.ink,
+                                color: color.white,
+                                borderRadius: S.misc.badgeRadius,
+                              }}
+                            >
+                              Full project
+                            </span>
+                          )}
+                        </b>
+                        <h3 style={{ fontSize: P.price, marginTop: P.priceGap }}>
+                          {price} {per && <small style={{ fontSize: P.unit }}>{per}</small>}
+                        </h3>
+                        <p style={{ color: 'inherit' }}>{blurb}</p>
+                        <ul style={{ fontSize: P.list[0], lineHeight: px(P.list[1]), paddingLeft: P.listPad, margin: `${P.listGap}px 0` }}>
+                          {items.map((it) => (
+                            <li key={it}>{it}</li>
+                          ))}
+                        </ul>
+                        <button
+                          type="button"
+                          className="hs-plan"
+                          onClick={() => onPlan(name)}
+                          style={pill(featured, {
+                            display: 'flex',
+                            fontSize: P.button[0],
+                            padding: P.button[1],
+                            minHeight: P.button[2],
+                            marginTop: 'auto',
+                            borderColor: featured ? color.ink : color.white,
+                          })}
+                        >
+                          {action}
+                        </button>
+                      </article>
+                    );
+                  })}
+                </div>
+                <small style={abs(space[64], S.plans.noteTop, { color: S.ink.note })}>
+                  Some tools need Project Pass or Studio. Deeper AI tools use credits. Manual compare and notes stay free.
+                </small>
+              </>,
+            )}
+
+            {page(
+              10,
+              <>
+                <h2 style={h2(space[64], S.faq.titleTop, { whiteSpace: 'nowrap' })}>Common questions</h2>
+                <div style={{ position: 'absolute', left: `calc(${S.faq.left}px + var(--hs-extra))`, top: S.faq.top, width: S.faq.width }}>
+                  {FAQS.map(([qn, an], i) => {
+                    const shown = faqOpen === i;
+                    return (
+                      <article key={qn} style={{ padding: `${S.faq.pad[0]}px 0 ${S.faq.pad[1]}px`, borderTop: `1px solid ${S.ink.rule}` }}>
+                        <button
+                          type="button"
+                          aria-expanded={shown}
+                          onClick={() => setFaqOpen(shown ? null : i)}
+                          style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: space[16], textAlign: 'left', cursor: 'pointer' }}
+                        >
+                          <h3 style={{ fontSize: S.faq.h3, fontFamily: fontFamily.bold }}>{qn}</h3>
+                          <Image
+                            accessibilityLabel=""
+                            source={asset.iconChevronDown}
+                            style={{ width: size.icon, height: size.icon, transform: [{ rotate: shown ? '180deg' : '0deg' }] }}
+                            contentFit="contain"
+                          />
+                        </button>
+                        {shown && <p style={{ fontSize: S.faq.p, marginTop: S.faq.h3Gap }}>{an}</p>}
+                      </article>
+                    );
+                  })}
+                </div>
+              </>,
+            )}
+
+            {page(
+              11,
+              <>
+                <h2 style={h2(0, S.cta.titleTop, { width: `calc(${STAGE_W}px + var(--hs-extra))`, textAlign: 'center' })}>Try the café project first</h2>
+                <p style={lead(0, S.cta.leadTop, { width: `calc(${STAGE_W}px + var(--hs-extra))`, textAlign: 'center', color: S.ink.text })}>
+                  Keep your projects and versions in one place.
+                </p>
+                <div style={{ position: 'absolute', left: 0, width: `calc(${STAGE_W}px + var(--hs-extra))`, top: S.cta.actionsTop, display: 'flex', justifyContent: 'center', gap: S.cta.actionsGap }}>
+                  <Button label="Create free account" size="hero" arrow onPress={onStart} />
+                  <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+                </div>
+                <div style={{ position: 'absolute', left: 0, top: S.footer.top, bottom: 0, display: 'flex', width: `calc(${STAGE_W}px + var(--hs-extra))` }}>
+                  <Footer compact onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
+                </div>
+              </>,
+            )}
+
     </div>
   );
 });
@@ -1740,7 +1732,7 @@ const CHAT_SUMMARY =
  * Steps: 0 empty, 1 question, 2 Arti looking, 3 answer writing, 4 (pause), 5 saved, 6 decided.
  */
 const DECIDED = [
-  ['Decided · v2', color.mateOrange, 'Pickup is the only filled button', 'Arti · critique'],
+  ['Decided · v2', color.artiBlue, 'Pickup is the only filled button', 'Arti · critique'],
   ['Decided · v3', color.versaPink, 'The menu keeps an outline', 'Versa · compare'],
 ] as const;
 
@@ -1913,7 +1905,7 @@ function AskChat({ on, reduced }: { on: boolean; reduced: boolean }) {
   );
 }
 
-const INDEXES = Array.from({ length: S.models.length }, (_, i) => i);
+const INDEXES = Array.from({ length: LAST + 1 }, (_, i) => i);
 
 /** Pattern 05 · Crew mosaic, the existing 288 tile, edge to edge from a stable origin (as CrewMosaic). */
 function Mosaic() {
