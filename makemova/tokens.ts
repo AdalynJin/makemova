@@ -1072,3 +1072,126 @@ export const liquidFold = {
   rowStep: 22, // ms between rows
   reducedFade: 160, // ms: reduce motion fades the panel in place
 } as const;
+
+/**
+ * Homepage scroll story (web, desktop): the approved motion study of 2026-12-07, ported from its reference demo.
+ * One pinned 1440 × 900 stage (wider rooms add `extra` width, like the sections below), twelve chapters, scroll
+ * scrubs between them. Layout numbers are in stage units; colours come from `color` where the page already has them.
+ */
+const storyInk = {
+  text: '#34393D', // introduction copy on the tinted boards
+  lead: '#303438', // café project lead
+  valueBody: '#242627', // value strip body on bright orange (6.45:1)
+  rule: '#DFDDD7', // dividers between rows
+  ruleSoft: '#15171833', // divider inside the introduction copy
+  planCard: '#25282A', // Free Preview / Studio cards on the dark plans page
+  planBorder: '#434648',
+  muted: '#C4C4C4', // plans lead
+  note: '#CCCCCC', // plans note and footer subline
+  thumbText: '#666666',
+} as const;
+
+export const story = {
+  stage: { width: 1440, height: 900, sideMargin: 96 },
+  /** Desktop only: the story needs this much room, else the stacked page shows (phones, tablets, short windows). */
+  fits: { minWidth: breakpoint.lg, minScale: 0.6 },
+  /**
+   * Per chapter: hold the finished page, travel, hold the next. Was 0.34 / 0.82 in the study; the user asked for
+   * slightly shorter holds (2026-12-08), so the reading plateau is about 1.35 screens instead of 1.95.
+   * Travel keeps the study's exact scroll distance (legacy): (vh × 24 − stage) / 11 × 0.86, stretched by 1 / active.
+   */
+  holds: { start: 0.28, end: 0.85 },
+  legacy: { screens: 24, active: 0.86 },
+  chapters: 11,
+  follow: 0.12, // scrub smoothing per frame
+  settle: 0.00025,
+  /** Inside a chapter's travel (0–1): outgoing board clears by .24, the next board .28–.48, role .30–.54, wash .56–.82, copy .84–1. */
+  arrival: { board: [0.28, 0.2], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.84, 0.16], out: 0.24, copyOut: 0.22 },
+  /** Hero arch grows into the orange value page: left w−740 → 0, top → 0, 676 → full width, 1000 → 900, corners → 0. */
+  heroArch: { right: 740, top: 39, width: 676, height: 1000, radius: radius.arch, spread: [0.08, 0.74] },
+  heroPreview: { fade: 0.15 },
+  /** Shared café surface travel: starts at .06, lands by .54, and pushes 8% closer mid-way between the boards. */
+  surface: { start: 0.06, span: 0.48, zoom: 0.08, live: [0.035, 0.98], hero: 0.4 },
+  /** The four introductions: same board geometry, alternating right / left, 73% visual and 27% copy. */
+  intro: { maxContent: 1800, gap: 40, visual: 0.73, boardTop: 130, boardHeight: 640, copyTop: 200, copyHeight: 500, inner: [960, 600], innerFit: 600, scaleMost: 1.04 },
+  board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 20, copyLeave: 16, sceneEnter: 24, sceneLeave: 18 },
+  /** Per introduction (by chapter): owner, wash and board colour, the owner's pose and the café screen inside the 960 × 600 board. */
+  introduction: {
+    2: { name: 'mate', wash: '#FFAD5F', board: '#FFF0DF', actor: [388, -56, 230], card: [540, 175, 370, 236], image: [0, 0, 370, 236] },
+    3: { name: 'arti', wash: '#B5C7FF', board: '#EDF1FF', actor: [686, -26, 220], card: [24, 166, 570, 364], image: [12, 12, 546, 348] },
+    4: { name: 'versa', wash: '#FFB8DA', board: '#FFF0F7', actor: [716, -25, 220], card: [24, 70, 640, 408], image: [12, 12, 616, 393] },
+    5: { name: 'opus', wash: '#FFE57B', board: '#FFF9DA', actor: [730, -132, 240], card: [280, 135, 590, 376], image: [0, 0, 590, 376] },
+  },
+  /** Chapter background, then which roles each chapter owns. */
+  tones: [color.paper, color.mateOrange, '#FFAD5F', '#B5C7FF', '#FFB8DA', '#FFE57B', color.paper, color.paper, color.white, color.ink, color.paper, color.paper],
+  owners: [['mate'], [], ['mate'], ['arti'], ['versa'], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
+  /**
+   * Resting pose of every chapter: café surface card and its image box, the slab (pricing plane), and each role as
+   * [x, y, width] of its 233 × 245 frame. `off` parks a role out of sight.
+   */
+  off: [1550, 420, 110],
+  models: [
+    { card: [740, 370, 596, 346], image: [24, 82, 384, 244], slab: [700, 40, 676, 1000], mate: [719, 72, 303.5] },
+    { card: [1510, 310, 470, 300], image: [12, 12, 446, 276], slab: [1500, 300, 600, 400], mate: [1590, 100, 210] },
+    { card: [1068, 372, 268, 171], image: [0, 0, 268, 171], slab: [616, 300, 760, 460], mate: [872, 200, 164] },
+    { card: [104, 372, 448, 296], image: [14, 14, 420, 267], slab: [64, 300, 760, 462], mate: [1520, 200, 164], arti: [663, 236, 150] },
+    { card: [656, 260, 544, 346], image: [12, 12, 520, 331.5], slab: [616, 220, 760, 660], versa: [1234, 555, 112], arti: [-300, 236, 150] },
+    { card: [898, 318, 454, 289], image: [0, 0, 454, 289], slab: [700, 260, 676, 500], versa: [1540, 550, 112], opus: [1210, 105, 140] },
+    { card: [1010, 580, 1, 1], image: [0, 0, 1, 1], slab: [700, 260, 676, 500], mate: [123, 520, 180], versa: [469, 548, 160], opus: [798, 532, 170], arti: [1125, 520, 180] },
+    { card: [1500, 580, 1, 1], image: [0, 0, 1, 1], slab: [700, 260, 676, 500], mate: [-260, 520, 140], versa: [1540, 548, 160], opus: [1500, 532, 170], arti: [1540, 520, 180] },
+    { card: [1500, 580, 1, 1], image: [0, 0, 1, 1], slab: [700, 260, 676, 500] },
+    { card: [1500, 580, 1, 1], image: [0, 0, 1, 1], slab: [-100, -100, 1640, 1100] },
+    { card: [1500, 580, 1, 1], image: [0, 0, 1, 1], slab: [-100, -1200, 1640, 1100] },
+    { card: [1500, 580, 1, 1], image: [0, 0, 1, 1], slab: [-100, -1200, 1640, 1100], mate: [340, 570, 150], versa: [620, 585, 132], opus: [850, 580, 138], arti: [1100, 570, 150] },
+  ],
+  actor: { frame: [233, 245], edgeGap: 28 },
+  /** Helpers outro: cards soften while the roles run to four corners, up to 1.6× and bobbing. */
+  helpers: {
+    exits: { mate: [-460, -440], versa: [-430, 1100], opus: [440, -420], arti: [480, 1120] }, // opus / arti x from the right edge
+    run: [0.1, 0.8], grow: 0.6, bob: 12, bobs: 20, tilt: 16, fade: [0.83, 0.17],
+    cards: [0.28, 0.62], blur: 7, spreadX: 52, spreadY: 28, shrink: 0.08, letters: [0.6, 0.4],
+    leave: [0.1, 0.44],
+  },
+  /** Final crew: 240 wide, equal spacing, visible shoe outlines on the footer top (y 750). */
+  footer: { span: 1520, margin: 128, width: 240, top: 750 },
+  /** Where each role's visible shoe outline sits in its 233 × 245 frame (artwork-aware, SVG meet mapping). */
+  footBaselines: {
+    mate: 225.29 + 18.37 / 2,
+    versa: ((181.44 + 14.5 / 2) * 245) / 197,
+    opus: (245 - (230 * 233) / 219) / 2 + ((211.7 + 17.26 / 2) * 233) / 219,
+    arti: (245 - (246 * 233) / 234) / 2 + ((226.27 + 18.45 / 2) * 233) / 234,
+  },
+  /** MOVA: every glyph and slot share one box; 156 tall, M keeps its wider ratio. */
+  word: { height: 156, gap: 18, top: 124, ratios: [34.89 / 22.51, 22.52 / 22.51, 1, 22.52 / 22.51], homeX: [36, 0.28, 390, 210], homeXMin: 300, homeY: [24, 244, 20, 242], snap: 115, dragStart: 4 },
+  pattern: { tile: 288, value: 0.038, intro: 0.065, light: 0.055 },
+  pin: { at: [0.18, 0.58], size: 30, border: 2 },
+  lens: { size: 210, window: 108, inset: 23, half: 82, image: [1000, 638], centre: 50, clampX: [0.05, 0.95], clampY: [0.08, 0.92] },
+  eyes: { reach: 300, x: 2.5, y: 2, face: [0.52, 0.4] },
+  cue: { bottom: 8, size: 18, line: 26, icon: 21, gap: 11, minHeight: 40, pad: 8, transit: 0.75, nudge: 3 },
+  ink: storyInk,
+  /** Element styles, in stage units, resolved from the study's style.css + refinement.css. */
+  type: {
+    h2: { fontSize: 60, lineHeight: 64, letterSpacing: -2 },
+    lead: { fontSize: 20, lineHeight: 30 },
+    eyebrow: { fontSize: 13, letterSpacing: 1.04, marginBottom: 24 },
+    body: 16,
+  },
+  pill: { gap: 16, padY: 16, padX: 27, size: 16, arrow: 22, arrowLine: 20, border: 1 },
+  value: { titleLeft: 64, titleTop: 180, top: 430, left: 64, width: 1312, gap: 32, pad: 32, h3: [23, 30], h3Gap: 12, p: [18, 27] },
+  introCopy: { howSize: [16, 24], howGap: 24, icon: 56, iconGap: 24, h3: [40, 44, -1.3], p: [18, 27], pGap: 20, asideGap: 36, asidePad: 22, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
+  brief: { box: [24, 175, 450, 270], pad: 28, eyebrow: 11, eyebrowGap: 12, h4: [26, 32], p: [16, 24], pGap: 14, tags: 12, tagGap: 8, tagsGap: 20, tagPad: 6, tagRadius: 30, chip: [540, 435, 482], chipPad: [10, 16], chipSize: 13, caption: [24, 555, 15] },
+  critique: { box: [620, 205, 310, 300], pad: 24, size: 18, h5: [16, 24], h5Gap: 18, p: [16, 24], pGap: [16, 20], tag: 13, tagPad: [12, 16] },
+  compare: { buttons: [24, 496, 640], buttonSize: 13, buttonPad: [10, 16], lesson: [690, 205, 246, 320], lessonPad: 24, lessonSize: 15, lessonP: [20, 29], lessonGap: 20 },
+  versions: { box: [24, 100, 912, 488], pad: 24, thumbs: [24, 58, 170], thumbGap: 10, thumb: { height: 130, pad: [6, 10], radius: 14, border: 2, size: 12, tag: 11, img: [146, 90], imgGap: 5 }, saved: [256, 417, 610], savedSize: 14, savedP: [13, 19], savedGap: 7 },
+  crew: { titleTop: 144, left: 64, top: 330, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], ring: 72 },
+  game: { left: 64, top: 245, width: 1312, height: 425, caption: [64, 715, 20], lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 },
+  tools: { titleTop: 230, leadTop: 385, left: 700, top: 230, width: 676, rowGap: 24, rowPad: 30, icon: 72, h3: 26, p: 17, pGap: 6, tag: 12, tagPad: 12 },
+  plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
+  faq: { titleTop: 200, left: 640, top: 200, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
+  cta: { titleTop: 230, leadTop: 330, actionsLeft: 460, actionsTop: 420, actionsGap: 14, footerTop: 750, footerHeight: 150, footerPad: [32, 64], brand: 26, sub: 13, links: [64, 56, 24, 13] },
+  card: { radius: 24, imageRadius: 12 },
+  /** Stacked page (phones, tablets, short windows): each section rises in as it scrolls into view, visuals slide from their side. */
+  reveal: { rise: 32, side: 48, ms: 700, threshold: 0.12, ease: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+  misc: { slabRadius: 32, badgeRadius: 20, noteSize: 14, focus: 3, focusGap: 5, snapMs: 300, pinNumber: 12 },
+  shadow: { board: '0px 24px 60px #1517180A', boardEdge: '#FFFFFF80' },
+} as const;

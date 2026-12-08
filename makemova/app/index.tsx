@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { AskVisual } from '@/components/AskVisual';
 import { BringVisual } from '@/components/BringVisual';
@@ -13,14 +13,17 @@ import { CrewLineUp } from '@/components/CrewLineUp';
 import { CrewMosaic } from '@/components/CrewMosaic';
 import { Fit } from '@/components/Fit';
 import { PublicNav } from '@/components/PublicNav';
+import { Reveal } from '@/components/Reveal';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
+import { HomeStory, type HomeStoryHandle } from '@/components/HomeStory';
 import { MovaPuzzle } from '@/components/MovaPuzzle';
 import { VersionsCard } from '@/components/VersionsCard';
 import { useAuth } from '@/lib/auth';
 import { useLayout } from '@/lib/layout';
+import { useReducedMotion } from '@/lib/motion';
 import { asset } from '@/lib/ui';
-import { opacity, radius, size, space } from '@/tokens';
+import { opacity, radius, size, space, story } from '@/tokens';
 
 type Section = 'how' | 'example' | 'plans';
 
@@ -35,26 +38,58 @@ export default function Home() {
   const jump = (id: Section) => scroll.current?.scrollTo({ y: offsets.current[id], animated: true });
   const start = () => router.push(session ? '/projects' : '/create-account');
   const example = () => router.push(session ? '/projects/example' : { pathname: '/sign-in', params: { project: 'example' } });
+  const plan = (name: string) => (name === 'Free Preview' ? start() : router.push(session ? '/account/plans' : '/create-account'));
+
+  // Web desktop: the scroll story (approved motion study, 2026-12-07). Phones, tablets, short windows and
+  // "reduce motion" keep the stacked page below.
+  const room = useWindowDimensions();
+  const reduced = useReducedMotion();
+  const storyScale = Math.min(room.width / story.stage.width, (room.height - size.homeNavHeight) / story.stage.height);
+  const storyFits = Platform.OS === 'web' && !reduced && room.width >= story.fits.minWidth && storyScale >= story.fits.minScale;
+  const storyRef = useRef<HomeStoryHandle>(null);
+  const chapters: Record<Section, number> = { how: 2, example: 5, plans: 9 };
+  if (storyFits) {
+    return (
+      <View className="flex-1 bg-paper">
+        <PublicNav variant="home" onSection={(id) => storyRef.current?.go(chapters[id])} onHome={() => storyRef.current?.go(0)} />
+        <HomeStory ref={storyRef} onStart={start} onExample={example} onPlan={plan} />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 bg-paper">
       <PublicNav variant="home" onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
       <ScrollView ref={scroll as never} className="flex-1">
         <Hero onStart={start} onExample={example} />
-        <ValueStrip />
+        <Reveal>
+          <ValueStrip />
+        </Reveal>
         <View onLayout={(event) => mark('how', event)}>
           <HowItWorks />
         </View>
         <View onLayout={(event) => mark('example', event)}>
-          <ExampleProject onExample={example} />
+          <Reveal>
+            <ExampleProject onExample={example} />
+          </Reveal>
         </View>
-        <CrewSection />
-        <Tools />
+        <Reveal>
+          <CrewSection />
+        </Reveal>
+        <Reveal>
+          <Tools />
+        </Reveal>
         <View onLayout={(event) => mark('plans', event)}>
-          <Plans onPlan={(name) => (name === 'Free Preview' ? start() : router.push(session ? '/account/plans' : '/create-account'))} />
+          <Reveal>
+            <Plans onPlan={plan} />
+          </Reveal>
         </View>
-        <Faq />
-        <Cta onStart={start} onExample={example} />
+        <Reveal>
+          <Faq />
+        </Reveal>
+        <Reveal>
+          <Cta onStart={start} onExample={example} />
+        </Reveal>
         <Footer onSection={jump} />
       </ScrollView>
     </View>
@@ -167,15 +202,16 @@ function ValueStrip() {
   const { wide } = useLayout();
   return (
     <View
-      className="justify-center gap-36 bg-white px-32 py-80 lg:px-64 xl:py-0"
+      className="justify-center gap-36 bg-mateOrange px-32 py-80 lg:px-64 xl:py-0"
       style={wide ? { height: size.valueStripHeight } : undefined}
     >
       <Text className="font-bold text-headline text-ink">Get help only{'\n'}where you need it</Text>
-      <View className="flex-row gap-32">
+      {/* Approved motion study: the value page is Mate orange with ink type (7.63:1). One column on phones. */}
+      <View className="gap-24 md:flex-row md:gap-32">
         {values.map((v) => (
-          <View key={v.title} className="flex-1 gap-8 border-t border-border pt-32">
+          <View key={v.title} className="gap-8 border-t pt-24 md:flex-1 md:pt-32" style={{ borderColor: story.ink.ruleSoft }}>
             <Text className="font-bold text-h4 text-ink">{v.title}</Text>
-            <Text className="font-regular text-bodyLarge text-secondaryText">{v.body}</Text>
+            <Text className="font-regular text-bodyLarge" style={{ color: story.ink.valueBody }}>{v.body}</Text>
           </View>
         ))}
       </View>
@@ -221,7 +257,7 @@ function HowItWorks() {
             key={s.title}
             className={`items-start gap-96 xl:items-center xl:justify-between xl:gap-72 ${i % 2 ? 'xl:flex-row-reverse' : 'xl:flex-row'}`}
           >
-            <View className="w-stepText gap-20">
+            <Reveal className="w-stepText gap-20">
               <Image source={s.badge} style={{ width: size.stepBadge, height: size.stepBadge }} />
               <Text className="font-bold text-stepTitle text-ink">{s.title}</Text>
               <Text className="w-stepBody font-regular text-leadSmall text-secondaryText">{s.body}</Text>
@@ -229,11 +265,13 @@ function HowItWorks() {
                 <Text className="font-bold text-nav text-ink">{s.sub}</Text>
                 <Text className="font-regular text-nav text-secondaryText">{s.subBody}</Text>
               </View>
-            </View>
+            </Reveal>
             {/* The visual hugs the page edge it sits on (Figma: left 64 or right 64), the room left over is the gap. */}
-            <Fit width={size.visualWidth} className={`self-stretch xl:flex-1 xl:self-auto ${i % 2 ? 'xl:items-start' : 'xl:items-end'}`}>
-              {s.visual}
-            </Fit>
+            <Reveal from={i % 2 ? 'left' : 'right'} className={`self-stretch xl:flex-1 xl:self-auto ${i % 2 ? 'xl:items-start' : 'xl:items-end'}`}>
+              <Fit width={size.visualWidth} className="self-stretch">
+                {s.visual}
+              </Fit>
+            </Reveal>
           </View>
         ))}
       </View>
@@ -367,7 +405,7 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
         {plans.map((p) => {
           const yellow = p.tone === 'yellow';
           return (
-            <View key={p.name} className={`w-planCard gap-12 rounded-32 p-32 xl:w-auto xl:flex-1 ${yellow ? 'bg-opusYellow' : 'border border-inkDivider bg-inkRaised'}`}>
+            <View key={p.name} className={`w-full gap-12 md:w-planCard rounded-32 p-32 xl:w-auto xl:flex-1 ${yellow ? 'bg-opusYellow' : 'border border-inkDivider bg-inkRaised'}`}>
               <View className="flex-row items-center justify-between">
                 <View className="flex-row items-center gap-10">
                   <Image source={p.icon} style={{ width: size.planDot, height: size.planDot }} contentFit="contain" />

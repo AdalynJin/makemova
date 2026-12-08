@@ -112,6 +112,10 @@ export function useTechText(
     if (!container || !canvas || !ctx) return undefined;
 
     let dpr = 1;
+    // A title inside a CSS-scaled stage (the homepage story) reads smaller on screen than its layout size.
+    // Everything is measured in layout pixels (screen ÷ zoom) and drawn at dpr × zoom, so the canvas and the
+    // page still agree letter for letter.
+    let zoom = 1;
     let raf = 0;
     let last = performance.now();
     let alive = true;
@@ -197,10 +201,11 @@ export function useTechText(
     /** Reads every letter's place from the DOM, so the canvas lines up with the real text at any size. */
     const measure = () => {
       dirty = false;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
       const rect = canvas.getBoundingClientRect();
-      const w = Math.round(rect.width * dpr);
-      const h = Math.round(rect.height * dpr);
+      zoom = canvas.offsetWidth > 0 && rect.width > 0 ? rect.width / canvas.offsetWidth : 1;
+      dpr = Math.min(window.devicePixelRatio || 1, 2) * zoom;
+      const w = Math.round((rect.width / zoom) * dpr);
+      const h = Math.round((rect.height / zoom) * dpr);
       if (canvas.width !== w) canvas.width = w;
       if (canvas.height !== h) canvas.height = h;
       const spans = Array.from(container.querySelectorAll<HTMLElement>('[data-glyph]'));
@@ -215,7 +220,7 @@ export function useTechText(
         const mark = document.createElement('span');
         mark.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
         line.appendChild(mark);
-        baselines.set(line, mark.getBoundingClientRect().top - rect.top);
+        baselines.set(line, (mark.getBoundingClientRect().top - rect.top) / zoom);
         line.removeChild(mark);
       }
       let off = 0;
@@ -237,10 +242,10 @@ export function useTechText(
         // The page kerns a letter against the next one in its word, so compare the pair, not the letter alone
         const next = span.nextElementSibling?.matches('[data-glyph]') ? (span.nextElementSibling.textContent ?? '') : '';
         const advance = next ? ctx.measureText(char + next).width - ctx.measureText(next).width : m.width;
-        if (Math.abs(r.width - advance - (parseFloat(style.letterSpacing) || 0)) > t.fontCheckSlack) off += 1;
-        const x = r.left - rect.left;
+        if (Math.abs(r.width / zoom - advance - (parseFloat(style.letterSpacing) || 0)) > t.fontCheckSlack) off += 1;
+        const x = (r.left - rect.left) / zoom;
         // Fallback only: the span's box is the font's content area, the descent above its bottom
-        const baseline = baselines.get(span.parentElement as Element) ?? r.bottom - rect.top - m.fontBoundingBoxDescent;
+        const baseline = baselines.get(span.parentElement as Element) ?? (r.bottom - rect.top) / zoom - m.fontBoundingBoxDescent;
         const kept = previous[i];
         const g: Glyph = {
           span,
@@ -550,8 +555,8 @@ export function useTechText(
 
     const locate = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      pointer.x = e.clientX - rect.left;
-      pointer.y = e.clientY - rect.top;
+      pointer.x = (e.clientX - rect.left) / zoom;
+      pointer.y = (e.clientY - rect.top) / zoom;
     };
     const onMove = (e: PointerEvent) => {
       locate(e);
