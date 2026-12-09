@@ -294,6 +294,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       copies[i] = q(`copy-${i}`);
       inners[i] = q(`inner-${i}`);
     });
+    const floatIn = `opacity ${S.copyEase.ms}ms ${S.copyEase.ease}, transform ${S.copyEase.ms}ms ${S.copyEase.ease}`;
+    // Only arriving copy trails the scroll; leaving copy follows it at once, so two chapters' text never overlap.
+    // A scene that just became visible starts from its own resting values, not from a stale fade.
+    const shown = new Set<number>();
+    const trail = (el: HTMLElement | undefined, arriving: boolean) => {
+      if (el) el.style.transition = arriving && !reduced ? floatIn : 'none';
+    };
     const edges = qa('[data-hs-edge]');
     const surface = q('surface');
     const imageBox = q('image');
@@ -439,6 +446,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         s.style.opacity = '1';
         s.style.transform = 'none';
         let readable = source ? outgoing : arrive.copy;
+        trail(INTRO[j] ? copies[j] : s, present && !source && shown.has(j));
+        if (present) shown.add(j);
+        else shown.delete(j);
         if (INTRO[j]) {
           const amount = boardOpacity(travel, source);
           boards[j].style.opacity = String(amount);

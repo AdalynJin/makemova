@@ -1152,7 +1152,9 @@ export const story = {
   snapSlack: 0.02, // closer than this to a whole step counts as on it
   settle: 0.00025,
   /** Inside a chapter's travel (0–1): outgoing board clears by .24, the next board .28–.48, role .30–.54, wash .56–.82, copy .84–1. */
-  arrival: { board: [0.28, 0.2], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.84, 0.16], out: 0.24, copyOut: 0.22 },
+  /** Copy floats in: opacity and rise trail the scroll by a short ease, so a quick snap still reads as text drifting up. */
+  copyEase: { ms: 750, ease: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  arrival: { board: [0.28, 0.2], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.7, 0.3], out: 0.24, copyOut: 0.22 },
   /** Shared café surface travel: starts at .06, lands by .54, and pushes 8% closer mid-way between the boards. */
   surface: { start: 0.06, span: 0.48, zoom: 0.08, live: [0.035, 0.98], hero: 0.4, handoff: [0.72, 0.22] }, // handoff: in the café project the travelling screen fades into the board's own versions preview
   /**
@@ -1160,7 +1162,7 @@ export const story = {
    * them. boards: [left, top, width, height] on the stage, below the nav. Only these three steps are pinned.
    */
   intro: { design: 760, designs: { 5: 680 }, copyWidth: 440, boards: { 2: [576, 200, 800, 454], 3: [64, 150, 800, 486], 4: [576, 212, 800, 452], 5: [64, 110, 680, 602] }, copyX: { 2: 64, 3: 912, 4: 64, 5: 816 } }, // boards drawn at 760, shown at 800 (2026-12-09); the café project (step 4) keeps its 680 board
-  board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 20, copyLeave: 16, sceneEnter: 24, sceneLeave: 18 },
+  board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 32, copyLeave: 16, sceneEnter: 32, sceneLeave: 18 },
   /** Per introduction (by chapter): owner, wash and board colour, the owner's pose and the café screen inside the 960 × 600 board. */
   introduction: {
     2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [0, 0, 0], card: [452, 92, 268, 171], image: [0, 0, 268, 171] }, // Mate is the Lead the way sticker on the board (mateLead)
