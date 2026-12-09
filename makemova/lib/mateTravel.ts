@@ -1,0 +1,37 @@
+import { clamp, mix } from '@/lib/homeStory';
+import { story as S } from '@/tokens';
+
+/** Fired on MateLanding when Mate arrives on the stacked page, so it says hi. */
+export const MATE_LANDED = 'mate-landed';
+
+/** A box on screen: left, top, width (Mate's art keeps its own height to width). */
+export type Spot = { x: number; y: number; w: number };
+
+/**
+ * Hero → Get help handoff: where Mate is drawn at travel t (0 in the hero arch, 1 landed in Get help).
+ * Both ends are live boxes on screen that scroll with their sections; mixing them linearly keeps Mate moving at an
+ * even pace on screen while the page slides under it, so on the page it reads as Mate sliding down to the next section.
+ * Mid-way it sinks a little, leans into the move and looks down where it is going.
+ */
+export function travelPose(from: Spot, to: Spot, t: number) {
+  const k = clamp(t);
+  const arc = Math.sin(Math.PI * k);
+  return {
+    x: mix(from.x, to.x, k),
+    y: mix(from.y, to.y, k) + S.handoff.dip * arc,
+    w: mix(from.w, to.w, k * k * (3 - 2 * k)),
+    tilt: S.handoff.tilt * arc,
+    look: arc,
+  };
+}
+
+/**
+ * Stacked page: travel by scroll. It starts when the hero's Mate is `start` down the window and ends when the
+ * landing spot is `end` down it. `source` and `target` are their page tops (scroll-independent), `view` the window height.
+ */
+export function stackedTravel(scroll: number, source: number, target: number, view: number) {
+  const { start, end } = S.handoff.stacked;
+  const s0 = Math.max(0, source - start * view);
+  const s1 = Math.max(s0 + 1, target - end * view);
+  return clamp((scroll - s0) / (s1 - s0));
+}

@@ -77,6 +77,8 @@ export function HeroMate() {
   return (
     <Pressable
       ref={box as never}
+      // The hero → Get help handoff (MateTravel) finds this Mate by its id on web.
+      nativeID="hero-mate"
       accessibilityRole="button"
       accessibilityLabel="Say hi to Mate"
       onHoverIn={wave}

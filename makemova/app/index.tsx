@@ -19,6 +19,8 @@ import { HeroArch } from '@/components/HeroArch';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
 import { HomeStory, type HomeStoryHandle } from '@/components/HomeStory';
+import { MateLanding } from '@/components/MateLanding';
+import { MateTravel, type MateTravelHandle } from '@/components/MateTravel';
 import { MovaPuzzle } from '@/components/MovaPuzzle';
 import { VersionsCard } from '@/components/VersionsCard';
 import { useAuth } from '@/lib/auth';
@@ -50,6 +52,7 @@ export default function Home() {
   const storyScale = Math.min(room.width / story.stage.width, (room.height - size.homeNavHeight) / story.stage.height);
   const storyFits = Platform.OS === 'web' && !reduced && room.width >= story.fits.minWidth && storyScale >= story.fits.minScale;
   const storyRef = useRef<HomeStoryHandle>(null);
+  const travel = useRef<MateTravelHandle>(null);
   const chapters: Record<Section, number> = { how: 2, example: 5, plans: 9, faq: 10 };
   if (storyFits) {
     return (
@@ -63,7 +66,12 @@ export default function Home() {
   return (
     <View className="flex-1 bg-paper">
       <PublicNav variant="home" onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
-      <ScrollView ref={scroll as never} className="flex-1">
+      <ScrollView
+        ref={scroll as never}
+        className="flex-1"
+        scrollEventThrottle={16}
+        onScroll={(e) => travel.current?.follow(e.nativeEvent.contentOffset.y)}
+      >
         <Hero onStart={start} onExample={example} />
         <Reveal>
           <ValueStrip />
@@ -97,6 +105,8 @@ export default function Home() {
         </Reveal>
         <Footer onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
       </ScrollView>
+      {/* Hero → Get help: Mate slides down with the scroll and lands in Get help's top right (web). */}
+      <MateTravel ref={travel} stacked />
     </View>
   );
 }
@@ -180,6 +190,7 @@ function ValueStrip() {
       className="justify-center gap-36 bg-paper px-32 py-80 lg:px-64 xl:py-0"
       style={wide ? { height: size.valueStripHeight } : undefined}
     >
+      <MateLanding />
       <Text className="font-bold text-headline text-ink">Get help only{'\n'}where you need it</Text>
       {/* Paper page, Mate orange only on the three rules (Motion lab v2 · Fix 1, 2026-12-08). One column on phones. */}
       <View className="gap-24 md:flex-row md:gap-32">

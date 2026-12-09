@@ -9,6 +9,7 @@ import { HeroArch } from '@/components/HeroArch';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
 import { ImageCompare, type ImageCompareHandle } from '@/components/ImageCompare';
+import { MateTravel, type MateTravelHandle } from '@/components/MateTravel';
 import type { HomeStoryHandle, HomeStoryProps } from '@/components/HomeStory';
 import {
   ACTORS,
@@ -237,6 +238,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const actors = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
   const jelly = useRef<ImageCompareHandle>(null);
   const helpers = useRef<CrewHandle>(null);
+  const travelMate = useRef<MateTravelHandle>(null);
   const [scene, setScene] = useState(FIRST);
   const [version, setVersion] = useState(3);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
@@ -311,6 +313,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let wordSlots: Glyph[] = [];
     const idle: Partial<Record<ActorName, boolean>> = {};
     let pointed = false;
+    // Hero → Get help handoff: 0 while the hero is at the top, 1 once Get help is pinned.
+    let handoff = 0;
+    const handoffOf = () => (reduced ? 1 : clamp(scroller.scrollTop / Math.max(1, story.offsetTop)));
 
     const rect = (node: HTMLElement, v: number[]) => {
       node.style.left = px(v[0]);
@@ -364,6 +369,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       unit = scrollUnit(window.innerHeight, h);
       story.style.height = px(unit * (LAST - FIRST) + h);
       desired = toChapter(scroller.scrollTop);
+      handoff = handoffOf();
       requestRender();
     };
 
@@ -372,7 +378,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const p: Model = { card: [...original.card], image: [...original.image], slab: [...original.slab] };
       const d = INTRO[k];
       if (!d) {
-        ACTORS.forEach((name) => (p[name] = [...(S.off as unknown as Pose)] as Pose));
+        // Get help (chapter 1) keeps its own Mate, landed there from the hero; everyone else is parked.
+        ACTORS.forEach((name) => (p[name] = [...((owners[k].includes(name) && original[name]) || (S.off as unknown as Pose))] as Pose));
         return p;
       }
       const l = introLayouts[k] ?? introLayout(k);
@@ -523,7 +530,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         frame.dataset.entryEdge = near.edge;
         // On the brief Mate doesn't keep waving: it points at your screen once (below), then follows the cursor.
         setIdle(still && !(name === 'mate' && state === 2));
+        // Until Get help is pinned, the hero's Mate is still on its way down (MateTravel draws it).
+        if (name === 'mate' && handoff < 1) {
+          frame.style.visibility = 'hidden';
+          frame.style.pointerEvents = 'none';
+          setIdle(false);
+        }
       });
+      paintHandoff();
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
       surface.style.pointerEvents = canUse && fade > 0.5 ? 'auto' : 'none';
@@ -547,6 +561,25 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       el.dataset.transition = travel.toFixed(4);
     };
 
+    // The hero's Mate slides down with the scroll and lands in Get help's empty top right, where the stage's Mate takes over.
+    function paintHandoff() {
+      const hero = scroller.querySelector<HTMLElement>('#hero-mate');
+      const art = actorFrames.current.mate?.firstElementChild as HTMLElement | null | undefined;
+      if (hero) hero.style.visibility = handoff > 0 ? 'hidden' : '';
+      if (!hero || !art || handoff <= 0 || handoff >= 1) {
+        travelMate.current?.hide();
+        return;
+      }
+      const a = hero.getBoundingClientRect();
+      const b = art.getBoundingClientRect();
+      travelMate.current?.paint({ x: a.left, y: a.top, w: a.width }, { x: b.left, y: b.top, w: b.width }, handoff);
+    }
+    const setHandoff = () => {
+      const was = handoff;
+      handoff = handoffOf();
+      if (was < 1 && handoff >= 1) actors.current.mate?.greet();
+    };
+
     const tick = () => {
       raf = 0;
       if (!holdInput) {
@@ -560,6 +593,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       if (!raf) raf = requestAnimationFrame(tick);
     };
     const onScroll = () => {
+      setHandoff();
       desired = toChapter(scroller.scrollTop);
       requestRender();
     };
@@ -2020,6 +2054,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <Footer onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
         </div>
       </div>
+      <MateTravel ref={travelMate} />
     </div>
   );
 });
