@@ -177,8 +177,9 @@
 @keyframes hs-pop { 0% { opacity: 0; scale: 0.6; translate: calc(var(--hs-nudge) * -3) 0; } 100% { opacity: 1; scale: 1; translate: 0 0; } }
 /* Decided cards are dealt in like whyspace's: they rise, sharpen and settle when the chapter shows. */
 .hs .hs-decided { opacity: 0; }
-.hs .hs-on .hs-decided { animation: hs-deal var(--hs-deal-ms) cubic-bezier(.2,.8,.2,1) var(--hs-deal) both; }
-@keyframes hs-deal { 0% { opacity: 0; translate: 0 calc(var(--hs-nudge) * 6); scale: 0.92; filter: blur(6px); } 100% { opacity: 1; translate: 0 0; scale: 1; filter: none; } }
+.hs .hs-on .hs-decided { animation: hs-bubble var(--hs-deal-ms) ease-out var(--hs-deal) both; }
+/* Decided cards pop out like bubbles, one after the other: 0 → 1.08 → 1. */
+@keyframes hs-bubble { 0% { opacity: 0; scale: 0; } 60% { opacity: 1; scale: 1.08; } 100% { opacity: 1; scale: 1; } }
 /* The puzzle: the coloured letters pop in one by one when it shows. */
 .hs .hs-on .hs-letter { animation: hs-pop 0.5s cubic-bezier(.2,.9,.3,1.4) var(--hs-pop) both; }
 @media (prefers-reduced-motion: reduce) {

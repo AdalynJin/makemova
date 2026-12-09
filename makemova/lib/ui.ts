@@ -64,6 +64,7 @@ export const asset = {
   mateUploadGuide: require('@/assets/figma/crew-v3/mate-upload-guide.png'), // Figma: Screenshot upload · Mate · Orient (v3)
   heroPreview: require('@/assets/figma/home/workspace-preview.png'),
   tagArch: require('@/assets/figma/home/tag-arch.svg'),
+  mateHooray: require('@/assets/figma/home/mate-hooray.svg'), // Mate · Hooray sticker, short legs (12086:89392)
   heroMarker: require('@/assets/figma/home/marker.svg'),
   tagTriangle: require('@/assets/figma/home/tag-triangle.svg'),
   versionsPreview: require('@/assets/figma/home/versions-preview.png'),

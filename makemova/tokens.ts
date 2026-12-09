@@ -1137,27 +1137,23 @@ export const story = {
   settle: 0.00025,
   /** Inside a chapter's travel (0–1): outgoing board clears by .24, the next board .28–.48, role .30–.54, wash .56–.82, copy .84–1. */
   arrival: { board: [0.28, 0.2], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.84, 0.16], out: 0.24, copyOut: 0.22 },
-  /** Hero arch grows into the orange value page: left w−740 → 0, top → 0, 676 → full width, 1000 → 900, corners → 0. */
-  heroArch: { right: 740, top: 39, width: 676, height: 1000, radius: radius.arch, fade: 0.4 }, // fade: share of the hero's travel
-  heroPreview: { fade: 0.15 },
-  /** Ask about one decision · AI answers live: the thread card where the critique card was. box: left, top, width in the board. */
-  askChat: { box: [606, 200, 336], pad: [16, 20], radius: 20, gap: 8, question: 14, small: 12, body: [15, 22], answerHeight: 114, stagePad: [4, 10], chipPad: [5, 10], bubblePad: [9, 14], bubbleRadius: 16, attachRadius: 8, decidedPad: [10, 14], decidedRadius: 14, dot: 8, mark: [14, 12], caret: [2, 16], rise: 8 },
   /** Shared café surface travel: starts at .06, lands by .54, and pushes 8% closer mid-way between the boards. */
   surface: { start: 0.06, span: 0.48, zoom: 0.08, live: [0.035, 0.98], hero: 0.4 },
-  /** The four introductions: same board geometry, alternating right / left, 73% visual and 27% copy. */
-  intro: { maxContent: 1800, gap: 40, visual: 0.73, boardTop: 130, boardHeight: 640, copyTop: 200, copyHeight: 500, inner: [960, 600], innerFit: 600, scaleMost: 1.04 },
+  /**
+   * How a project works (Figma 12079:89334 – 89537): three 760-wide boards at their Figma size, copy 440 wide beside
+   * them. boards: [left, top, width, height] on the stage, below the nav. Only these three steps are pinned.
+   */
+  intro: { copyWidth: 440, boards: { 2: [616, 200, 760, 431], 3: [64, 200, 760, 462], 4: [616, 182, 760, 496] }, copyX: { 2: 64, 3: 896, 4: 64 } },
   board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 20, copyLeave: 16, sceneEnter: 24, sceneLeave: 18 },
   /** Per introduction (by chapter): owner, wash and board colour, the owner's pose and the café screen inside the 960 × 600 board. */
   introduction: {
-    2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [318, -39, 150], card: [540, 112, 370, 236], image: [0, 0, 370, 236] }, // Mate stands small on the brief's corner
-    3: { name: 'arti', wash: '#B5C7FF', board: color.softBlue, actor: [686, -26, 220], card: [24, 166, 570, 364], image: [12, 12, 546, 348] },
-    4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [700, -25, 220], card: [24, 86, 584, 375], image: [12, 12, 560, 357.4] },
-    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [730, -132, 240], card: [280, 135, 590, 376], image: [0, 0, 590, 376] },
+    2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [0, 0, 0], card: [452, 92, 268, 171], image: [0, 0, 268, 171] }, // Mate is the Hooray sticker on the board (mateHooray)
+    3: { name: 'arti', wash: '#B5C7FF', board: color.softBlue, actor: [604, -47, 160], card: [40, 72, 448, 296], image: [14, 14, 420, 268] },
+    4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [595, -114, 142], card: [40, 40, 400, 262], image: [9, 9, 382, 244] },
+    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [517, -43, 160], card: [0, 0, 0, 0], image: [0, 0, 0, 0] },
   },
-  /** Chapter background, then which roles each chapter owns. */
-  /** Page under each chapter: paper, so boards carry the colour (2026-12-08). Plans stays ink, tools white. */
-  tones: [color.paper, color.paper, color.paper, color.paper, color.paper, color.paper, color.paper, color.paper, color.white, color.ink, color.paper, color.paper],
-  owners: [['mate'], [], ['mate'], ['arti'], ['versa'], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
+  /** Which roles each chapter owns (only steps 2–4 move). */
+  owners: [[], [], [], ['arti'], ['versa'], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
   /**
    * Resting pose of every chapter: café surface card and its image box, the slab (pricing plane), and each role as
    * [x, y, width] of its 233 × 245 frame. `off` parks a role out of sight.
@@ -1181,7 +1177,7 @@ export const story = {
   /** Roles that stay between two chapters. */
   helpers: { leave: [0.1, 0.44] }, // leave: a role that stays between chapters moves over this share of the travel
   /** Final crew: 240 wide, equal spacing, visible shoe outlines on the footer top (y 750). */
-  footer: { span: 1520, margin: 128, width: 240, top: 750 },
+  footer: { centres: { mate: 213, opus: 507, versa: 958, arti: 1263 }, width: 160, top: 1211 }, // Crew line-up 12079:90204: shoes on the footer's top edge
   /** Where each role's visible shoe outline sits in its 233 × 245 frame (artwork-aware, SVG meet mapping). */
   footBaselines: {
     mate: 225.29 + 18.37 / 2,
@@ -1189,8 +1185,8 @@ export const story = {
     opus: (245 - (230 * 233) / 219) / 2 + ((211.7 + 17.26 / 2) * 233) / 219,
     arti: (245 - (246 * 233) / 234) / 2 + ((226.27 + 18.45 / 2) * 233) / 234,
   },
-  /** MOVA: every glyph and slot share one box; 156 tall, M keeps its wider ratio. */
-  word: { height: 156, gap: 18, top: 124, ratios: [34.89 / 22.51, 22.52 / 22.51, 1, 22.52 / 22.51], homeX: [36, 0.28, 390, 210], homeXMin: 300, homeY: [24, 244, 20, 242], snap: 115, dragStart: 4 },
+  /** MOVA (12082:89774): grey slots 140 tall in the middle, the coloured letters 100 tall at the ends; M keeps its wider ratio. */
+  word: { height: 140, gap: 16, top: 70, ratios: [34.89 / 22.51, 22.52 / 22.51, 1, 22.52 / 22.51], home: [[40, 30], [200, 150], [1040, 30], [1170, 150]], homeHeight: 100, snap: 115, dragStart: 4 },
   pattern: { tile: 288, page: opacity.patternWelcome }, // one light, still crew pattern on every paper chapter
   pin: { at: [0.18, 0.58], size: 30, border: 2 },
   glass: { magnet: 0.55 }, // near "Order pickup" the magnifier is pulled this far from the pointer onto the button
@@ -1206,31 +1202,35 @@ export const story = {
     body: 16,
   },
   pill: { gap: 16, padY: 16, padX: 27, size: 16, arrow: 22, arrowLine: 20, border: 1 },
-  value: { titleLeft: 64, titleTop: 180, top: 430, left: 64, width: 1312, gap: 32, pad: 32, h3: [23, 30], h3Gap: 12, p: [18, 27] },
-  introCopy: { howTop: 44, icon: 56, badgeNumber: 22, iconGap: 24, h3: [40, 44, -1.3], p: [18, 27], pGap: 20, asideGap: 36, asidePad: 22, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
-  brief: { box: [24, 112, 450, 270], pad: 28, eyebrow: 11, eyebrowGap: 12, h4: [26, 32], p: [16, 24], pGap: 14, tags: 12, tagGap: 8, tagsGap: 20, tagPad: 6, tagRadius: 30, chip: [540, 372, 419], chipPad: [10, 16], chipSize: 13, caption: [24, 500, 15] },
-  critique: { box: [620, 205, 310, 300], pad: 24, size: 18, h5: [16, 24], h5Gap: 18, p: [16, 24], pGap: [16, 20], tag: 13, tagPad: [12, 16] },
-  compare: { buttons: [24, 486, 584], buttonSize: 13, buttonPad: [10, 16], lesson: [632, 190, 304, 330], lessonPad: 24, lessonSize: 15, lessonP: [20, 29], lessonGap: 20, answer: [16, 24], answerGap: 14, saved: 13, savedPad: [8, 12] },
+  value: { height: 580, title: 56, titleLeft: 64, titleTop: 168, top: 316, left: 64, width: 1312, gap: 32, pad: 33, h3: [20, 26], h3Gap: 8, p: [17, 25] },
+  hero: { height: 819 }, // 900 less the 81 nav
+  introCopy: { howTop: 60, how: 64, icon: 56, badgeNumber: 22, iconGap: 28, h3: [44, 44, -1.76], p: [18, 27], pGap: 20, asideGap: 72, asidePad: 24, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
+  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [555, -123, 182, 188] }, // mate: the Hooray sticker (12086:89392), feet on the board's top-right edge
+  critique: { box: [500, 96, 224, 232], pad: 18, radius: 20, title: 16, gap: 13, badge: 22, badgeNumber: 11, head: 14, p: [14, 20], pGap: 14, chip: 11, chipPad: [8, 12], chipGap: 14, caption: [40, 404, 14] },
+  compare: { chips: [464, 56, 102], buttonSize: 13, buttonPad: [9, 16], lesson: [464, 150, 256], lessonPad: [10, 14], lessonSize: 14, lessonDot: 12, box: [40, 318, 680, 138], boxPad: 24, boxRadius: 22, title: 15, dot: 16, answer: [18, 27], answerGap: 16 },
   /** Tonal shapes inside a board, each in its owner's own shape (m arch, a triangle up, v triangle down, o circle): [shape, left and top as a share of the board, width, height, colour, opacity, ring stroke]. */
   boardShapes: {
-    2: [['arch', 0.68, 0.58, 390, 440, color.mateOrange, 0.12, 0], ['arch', -0.07, 0.7, 220, 245, color.mateOrange, 0.16, 0], ['ring', 0.43, -0.14, 195, 195, color.mateOrange, 0.12, 34]],
-    3: [['up', -0.06, 0.6, 320, 280, color.artiBlue, 0.1, 0], ['up', 0.44, -0.12, 170, 150, color.artiBlue, 0.12, 0], ['up', 0.8, 0.78, 230, 200, color.artiBlue, 0.09, 0]],
-    4: [['down', -0.07, -0.12, 250, 220, color.versaPink, 0.16, 0], ['down', 0.72, 0.76, 330, 290, color.versaPink, 0.14, 0], ['down', 0.55, 0.9, 140, 120, color.versaPink, 0.18, 0]],
-    5: [['circle', -0.15, 0.53, 530, 530, color.opusYellow, 0.3, 0], ['circle', 0.77, -0.24, 380, 380, color.opusYellow, 0.45, 0], ['ring', 0.82, 0.81, 200, 200, color.opusYellow, 0.5, 35]],
+    2: [['arch', 0.684, 0.58, 300, 340, color.mateOrange, 0.12, 0], ['arch', -0.066, 0.696, 170, 190, color.mateOrange, 0.16, 0], ['ring', 0.434, -0.139, 150, 150, color.mateOrange, 0.12, 26]],
+    3: [['up', 0.618, 0.498, 340, 290, color.artiBlue, 0.18, 0], ['up', -0.079, 0.649, 200, 180, color.artiBlue, 0.18, 0], ['up', 0.395, -0.087, 150, 130, color.artiBlue, 0.18, 0]],
+    4: [['down', 0.632, 0.464, 340, 290, color.versaPink, 0.18, 0], ['down', -0.092, 0.302, 200, 180, color.versaPink, 0.18, 0], ['down', 0.395, -0.081, 150, 130, color.versaPink, 0.18, 0]],
+    5: [['circle', -0.176, 0.548, 420, 420, color.opusYellow, 0.2, 0], ['circle', 0.882, -0.249, 300, 300, color.opusYellow, 0.2, 0], ['circle', 0.941, 0.831, 160, 160, color.opusYellow, 0.2, 0]],
   },
   /**
-   * What was decided, like whyspace's decided cards: one over the board's top edge, one under its bottom edge, so neither
-   * covers the versions. Each has a soft wash of its helper's colour and is dealt in when the chapter shows.
-   * cards: [left, top, tilt] in the board's 960 × 600 frame. tint: the wash's strength. deal: first delay, duration, gap (ms).
+   * What was decided (Figma 12079:89723, 89729): solid white cards with a dot in the helper's colour. One pops out over
+   * the yellow board's top-left edge, one over its bottom-right edge, so neither covers the versions.
+   * cards: [left, top, tilt] in the board. pop: first delay, duration, gap (ms), a bubble pop 0 → 1.08 → 1.
    */
-  decided: { cards: [[40, -62, -2], [640, 580, 2]], width: 270, tint: 0.16, deal: [500, 650, 220], pad: [14, 18], radius: 16, dot: 8, tag: 12, h: [16, 22], who: 12, gap: 8, shadow: '0px 8px 24px #1112171A' },
-  versions: { box: [24, 100, 912, 488], pad: 24, thumbs: [24, 58, 170], thumbGap: 10, thumb: { height: 130, pad: [6, 10], radius: 14, border: 2, size: 12, tag: 11, img: [146, 90], imgGap: 5 }, saved: [256, 417, 610], savedSize: 14, savedP: [13, 19], savedGap: 7 },
-  crew: { titleTop: 144, left: 64, top: 330, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], ring: 72, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
-  game: { pop: [250, 140], left: 64, top: 245, width: 1312, height: 425, caption: [64, 715, 20], lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
-  tools: { titleTop: 230, leadTop: 318, left: 700, top: 230, width: 676, rowGap: 24, rowPad: 30, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
+  decided: { cards: [[16, -26, -4], [457, 542, 3.5]], width: 254, pop: [450, 520, 380], pad: [14, 16], radius: 16, dot: 8, tag: 12, h: [16, 22], who: 12, gap: 8, shadow: '0px 8px 24px #1112171A' },
+  versions: { box: [40, 100, 600, 444], pad: 21, radius: 25, title: 13, thumbs: [21, 53, 133], thumbGap: 11, thumb: { height: 114, pad: [7, 9], radius: 12, border: 2, size: 11, tag: 10, img: [115, 74], imgGap: 6 }, image: [176, 53, 403, 257], imageRadius: 12, saved: [176, 320, 391], savedSize: 12, savedP: [12, 18], savedGap: 7 },
+  /** Look inside the café project (12079:89639): a 932 page, Opus board on the left, copy on the right. */
+  cafe: { height: 932, board: [64, 164, 680, 602], copy: [816, 331, 560], title: [64, 64], lead: [18, 27], leadGap: 16, buttonGap: 40 },
+  crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], ring: 72, actors: { mate: [123, 389, 180], opus: [464, 401, 170], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
+  game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1035, 20], shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
+  tools: { height: 720, title: 56, titleTop: 180, leadTop: 260, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
   plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
-  faq: { titleTop: 200, left: 640, top: 200, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
-  cta: { titleTop: 230, leadTop: 330, actionsLeft: 460, actionsTop: 420, actionsGap: 14 },
+  faq: { title: 56, titleTop: 80, left: 640, top: 80, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
+  /** Common questions, the last call and the crew on the footer: one 1211 page (12079:90155), the full footer under it. */
+  cta: { height: 1211, title: 80, titleTop: 777, leadTop: 881, actionsTop: 941, actionsGap: 14 },
   card: { radius: 24, imageRadius: 12 },
   /** Stacked page (phones, tablets, short windows): each section rises in as it scrolls into view, visuals slide from their side. */
   reveal: { rise: 32, side: 48, ms: 700, threshold: 0.12, ease: 'cubic-bezier(0.16, 1, 0.3, 1)' },

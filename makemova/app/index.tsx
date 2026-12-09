@@ -15,6 +15,7 @@ import { Fit } from '@/components/Fit';
 import { Footer } from '@/components/Footer';
 import { PublicNav } from '@/components/PublicNav';
 import { Reveal } from '@/components/Reveal';
+import { HeroArch } from '@/components/HeroArch';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
 import { HomeStory, type HomeStoryHandle } from '@/components/HomeStory';
@@ -126,73 +127,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
       </View>
     </>
   );
-  const arch = (
-    <View
-      className="bg-mateOrange"
-      style={{
-        position: 'absolute',
-        left: size.heroArchLeft,
-        top: size.heroArchTop,
-        width: size.heroArch,
-        height: size.heroArchHeight,
-        borderTopLeftRadius: radius.arch,
-        borderTopRightRadius: radius.arch,
-      }}
-    >
-      {/* Fix 7: a faint light inside the arch, a glow and two soft inner arches, so it has gentle depth. */}
-      <View
-        pointerEvents="none"
-        style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'hidden', borderTopLeftRadius: radius.arch, borderTopRightRadius: radius.arch }}
-      >
-        <View
-          className="bg-white"
-          style={{
-            position: 'absolute',
-            left: (size.heroArch - size.heroGlow.size) / 2,
-            top: size.heroArchHeight * size.heroGlow.centre - size.heroGlow.size / 2,
-            width: size.heroGlow.size,
-            height: size.heroGlow.size,
-            borderRadius: size.heroGlow.size / 2,
-            opacity: size.heroGlow.opacity,
-            filter: `blur(${size.heroGlow.blur}px)`,
-          } as object}
-        />
-        {size.heroGlow.arches.map(([inset, soft, amount]) => (
-          <View
-            key={inset}
-            className="bg-white"
-            style={{
-              position: 'absolute',
-              left: inset,
-              top: inset,
-              width: size.heroArch - inset * 2,
-              height: size.heroArchHeight - inset,
-              borderTopLeftRadius: (size.heroArch - inset * 2) / 2,
-              borderTopRightRadius: (size.heroArch - inset * 2) / 2,
-              opacity: amount,
-              filter: `blur(${soft}px)`,
-            } as object}
-          />
-        ))}
-      </View>
-      {/* Figma: Workspace preview (11125:38771), exported with its 0 24 48 shadow. */}
-      <Image
-        source={asset.heroPreview}
-        accessibilityLabel="Campus café ordering at Make, v2, with feedback on your screen"
-        // The largest thing in the first view: load it right away instead of lazily.
-        priority="high"
-        loading="eager"
-        style={{
-          position: 'absolute',
-          left: size.heroPreviewArtLeft,
-          top: size.heroPreviewArtTop,
-          width: size.heroPreviewArt,
-          height: size.heroPreviewArtHeight,
-        }}
-        contentFit="fill"
-      />
-    </View>
-  );
+  const arch = <HeroArch />;
   if (!wide) {
     // Tablet: the copy column first, then the Mate arch below it, scaled to fit, still cut by the hero's bottom.
     return (
@@ -510,9 +445,9 @@ function Plans({ onPlan }: { onPlan: (name: string) => void }) {
 }
 
 
-/** Figma: FAQ · Accordion (12039:91725). One question open at a time; the first starts open. */
+/** Figma: FAQ · Accordion (12039:91725). One question open at a time; all start closed. */
 function Faq() {
-  const [open, setOpen] = useState<number | null>(0);
+  const [open, setOpen] = useState<number | null>(null);
   return (
     <View className="gap-40 bg-paper px-32 pt-100 lg:px-64 xl:flex-row xl:justify-between xl:gap-72">
       <Text className="font-bold text-headline text-ink xl:w-column">Common{'\n'}questions</Text>

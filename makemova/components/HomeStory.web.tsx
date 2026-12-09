@@ -5,6 +5,8 @@ import { Animated } from 'react-native';
 import { Button } from '@/components/Button';
 import { Footer } from '@/components/Footer';
 import { CrewLayers } from '@/components/CrewFigure';
+import { HeroArch } from '@/components/HeroArch';
+import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
 import { ImageCompare, type ImageCompareHandle } from '@/components/ImageCompare';
 import type { HomeStoryHandle, HomeStoryProps } from '@/components/HomeStory';
@@ -18,10 +20,8 @@ import {
   ease,
   footerLayout,
   glyphPosition,
-  heroExpansion,
   introLayout,
   mix,
-  mixColor,
   nearestEdgePose,
   owners,
   scrollUnit,
@@ -34,15 +34,13 @@ import {
 import { FAQS } from '@/lib/faqs';
 import { useEvery, useGlide, useReducedMotion } from '@/lib/motion';
 import { alpha, asset, stickerShadow } from '@/lib/ui';
-import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity, play, shadow, size, space, story as S } from '@/tokens';
+import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, play, size, space, story as S } from '@/tokens';
 
 /**
- * Homepage scroll story (web, desktop). The approved motion study of 2026-12-07, ported 1:1 from its reference demo
- * (index.html, app.js, style.css + refinement.css, motion-geometry.js) onto the real page:
- * - one pinned 1440 × 900 stage in the page's own scroll box (one scroll source), scrubbed by scroll, reversible;
- * - every finished chapter holds for a reading plateau, then travels at the study's original pace;
- * - the hero arch widens into the orange value page; four introduction boards alternate right / left with
- *   nearest-edge character paths; helpers scatter; the crew stands on the footer.
+ * Homepage (web, desktop), as the approved Figma strip Homepage v4 (12079:89218, 2026-12-08):
+ * - every section is its 1440 Figma frame, scaled down to fit a smaller window and centred on a wider one;
+ * - only How a project works is pinned: one 1440 × 900 stage scrubbed by scroll, where the café screen travels
+ *   between the three steps and Arti and Versa arrive from the nearest edge; everything else scrolls normally.
  * Kept from the existing homepage: the hero title's TechText hover and drag (HeroTitle), Mate's eyes, arm and
  * hellos (HeroMate's behaviour, here for every role), each role's own act (CrewLayers), the jelly compare line
  * (ImageCompare) with Versa following it, the Crew mosaic tile, the real Buttons and their routes.
@@ -50,14 +48,14 @@ import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, opacity
 
 type Introduction = { name: ActorName; wash: string; board: string; actor: Pose; card: number[]; image: number[] };
 const INTRO = S.introduction as unknown as Record<number, Introduction>;
-const INTRO_KEYS = [2, 3, 4, 5];
+const INTRO_KEYS = [2, 3, 4];
 type BoardShape = readonly ['arch' | 'circle' | 'ring' | 'up' | 'down', number, number, number, number, string, number, number];
 const SHAPES = S.boardShapes as unknown as Record<number, readonly BoardShape[] | undefined>;
 /** Footer section links jump to their chapter. */
 const FOOTER_TO = { how: 2, example: 5, plans: 9, faq: 10 } as const;
-/** The pinned story ends at the puzzle. Tools, plans, questions and the last call scroll as a plain page after it (2026-12-08). */
-const LAST = 7;
-const PAGES = [8, 9, 10, 11];
+/** Only How a project works is pinned (2026-12-08): steps 1–3 are chapters 2–4. Every other section scrolls as a plain page. */
+const FIRST = 2;
+const LAST = 4;
 const STAGE_W = S.stage.width;
 const STAGE_H = S.stage.height;
 const [FRAME_W, FRAME_H] = S.actor.frame;
@@ -219,9 +217,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const actorFrames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
   const actors = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
   const jelly = useRef<ImageCompareHandle>(null);
-  const [scene, setScene] = useState(0);
+  const [scene, setScene] = useState(FIRST);
   const [version, setVersion] = useState(3);
-  const [faqOpen, setFaqOpen] = useState<number | null>(0);
+  const [faqOpen, setFaqOpen] = useState<number | null>(null);
+  const [waves, setWaves] = useState<Partial<Record<ActorName, number>>>({});
   const [compareBox, setCompareBox] = useState<[number, number]>([616, 393]);
   const chosen = useRef(false);
 
@@ -253,17 +252,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const stage = q('stage');
     const scenes = INDEXES.map((i) => q(`scene-${i}`));
     const boards: Record<number, HTMLElement> = {};
-    const inners: Record<number, HTMLElement> = {};
     const copies: Record<number, HTMLElement> = {};
     INTRO_KEYS.forEach((i) => {
       boards[i] = q(`board-${i}`);
-      inners[i] = q(`inner-${i}`);
       copies[i] = q(`copy-${i}`);
     });
-    const toneBase = q('tone');
-    const pattern = q('pattern');
-    const arch = q('arch');
-    const slab = q('slab');
     const surface = q('surface');
     const imageBox = q('image');
     const pin = q('pin');
@@ -282,14 +275,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const compareWrap = () => el.querySelector<HTMLElement>('[data-hs="compare"]');
 
     let scale = 1;
-    let extra = 0;
     let unit = 1;
-    let progress = 0;
-    let desired = 0;
+    let progress = FIRST;
+    let desired = FIRST;
     let raf = 0;
     let active = -1;
     let holdInput = false;
-    let currentScene = 0;
+    let currentScene = FIRST;
     const lastPose: Partial<Record<ActorName, number[]>> = {};
     const introLayouts: Record<number, ReturnType<typeof introLayout>> = {};
     let wordSlots: Glyph[] = [];
@@ -303,12 +295,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       node.style.height = px(v[3]);
     };
     const box = (a: number[], b: number[], t: number) => a.map((v, i) => mix(v, b[i], t));
-    const toChapter = (top: number) => clamp(top / unit, 0, LAST);
-    const topOf = (i: number) => (i <= LAST ? i * unit : (el.querySelector<HTMLElement>(`[data-hs-page="${i}"]`)?.offsetTop ?? 0));
-    const width = () => STAGE_W + extra;
+    const toChapter = (top: number) => FIRST + clamp((top - story.offsetTop) / unit, 0, LAST - FIRST);
+    const topOf = (i: number) =>
+      i >= FIRST && i <= LAST ? story.offsetTop + (i - FIRST) * unit : (el.querySelector<HTMLElement>(`[data-hs-page="${i}"]`)?.offsetTop ?? 0);
+    const width = () => STAGE_W;
 
     const layoutWord = () => {
-      wordSlots = wordLayout(game.offsetWidth || S.game.width + extra);
+      wordSlots = wordLayout(game.offsetWidth || S.game.width);
       slots.forEach((img, i) => {
         const g = wordSlots[i];
         rect(img, [g.x, g.y, g.w, g.h]);
@@ -321,28 +314,24 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
     const layout = () => {
       const h = scroller.clientHeight;
-      // Fills the room: tall, wide screens scale the stage up rather than leave an empty band under it.
-      scale = Math.min(scroller.clientWidth / STAGE_W, h / STAGE_H);
-      extra = Math.max(0, scroller.clientWidth / scale - STAGE_W);
+      // The page keeps its 1440 frame: scaled down to fit a smaller window, never past 1, centred on a wider one.
+      scale = Math.min(scroller.clientWidth / STAGE_W, h / STAGE_H, 1);
+      const left = (scroller.clientWidth - STAGE_W * scale) / 2;
       sticky.style.height = px(h);
-      stage.style.width = px(STAGE_W + extra);
-      stage.style.transform = `translate(0px,${(h - STAGE_H * scale) / 2}px) scale(${scale})`;
-      el.style.setProperty('--hs-extra', px(extra));
-      el.style.setProperty('--hs-half', px(extra / 2));
+      stage.style.transform = `translate(${left}px,${(h - STAGE_H * scale) / 2}px) scale(${scale})`;
+      el.style.setProperty('--hs-left', px(left));
       el.style.setProperty('--hs-scale', String(scale));
-      el.style.setProperty('--hs-page', px(STAGE_H * scale));
       INTRO_KEYS.forEach((i) => {
-        const l = introLayout(width(), i);
+        const l = introLayout(i);
         introLayouts[i] = l;
         rect(boards[i], [l.board.x, l.board.y, l.board.w, l.board.h]);
-        inners[i].style.transform = `translate(${l.ox - l.board.x}px,${l.oy - l.board.y}px) scale(${l.scale})`;
-        rect(copies[i], [l.copy.x, S.intro.copyTop, l.copy.w, S.intro.copyHeight]);
+        rect(copies[i], [l.copy.x, l.copy.y, l.copy.w, l.copy.h]);
       });
       const compare = poseOf(4).image;
       setCompareBox((c) => (Math.abs(c[0] - compare[2]) < 0.5 && Math.abs(c[1] - compare[3]) < 0.5 ? c : [compare[2], compare[3]]));
       layoutWord();
-      unit = scrollUnit(window.innerHeight, h, LAST);
-      story.style.height = px(unit * LAST + h);
+      unit = scrollUnit(window.innerHeight, h);
+      story.style.height = px(unit * (LAST - FIRST) + h);
       desired = toChapter(scroller.scrollTop);
       requestRender();
     };
@@ -351,22 +340,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const original = S.models[k] as unknown as Model;
       const p: Model = { card: [...original.card], image: [...original.image], slab: [...original.slab] };
       const d = INTRO[k];
-      if (d) {
-        const l = introLayouts[k] ?? introLayout(width(), k);
-        const s = l.scale;
-        p.card = d.card.map((v, n) => v * s + (n === 0 ? l.ox : n === 1 ? l.oy : 0));
-        p.image = d.image.map((v) => v * s);
-        ACTORS.forEach((name) => (p[name] = [...((original[name] as Pose | undefined) ?? (S.off as unknown as Pose))] as Pose));
-        p[d.name] = [l.ox + d.actor[0] * s, l.oy + d.actor[1] * s, d.actor[2] * s];
-      } else {
-        p.card[0] += extra * (k === 6 ? 0.5 : 1);
-        ACTORS.forEach((name) => {
-          const at = [...((original[name] as Pose | undefined) ?? (S.off as unknown as Pose))] as Pose;
-          if (owners[k].includes(name)) at[0] += extra * (k === 6 || k === 11 ? 0.5 : 1);
-          p[name] = at;
-        });
-      }
-      if (k === 11) Object.assign(p, footerLayout(width()));
+      const l = introLayouts[k] ?? introLayout(k);
+      p.card = d.card.map((v, n) => v + (n === 0 ? l.ox : n === 1 ? l.oy : 0));
+      p.image = [...d.image];
+      ACTORS.forEach((name) => (p[name] = [...((original[name] as Pose | undefined) ?? (S.off as unknown as Pose))] as Pose));
+      if (owners[k].includes(d.name)) p[d.name] = [l.ox + d.actor[0], l.oy + d.actor[1], d.actor[2]];
       return p;
     };
 
@@ -377,8 +355,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       setScene(i);
       pin.style.display = i === 3 ? 'grid' : 'none';
       imageBox.style.cursor = i === 3 ? 'none' : 'default';
-      surface.setAttribute('aria-hidden', String(i >= 6 || i === 0));
-      surface.style.overflow = i >= 6 ? 'hidden' : 'visible';
       if (i !== 3) resetGlass();
     };
 
@@ -395,7 +371,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       setSceneState(state);
       const outgoing = 1 - smooth(travel / S.arrival.copyOut);
 
-      scenes.forEach((s, j) => {
+      scenes.forEach((s, n) => {
+        const j = INDEXES[n];
         const present = j === i || j === i + 1;
         const source = j === i;
         s.style.visibility = present ? 'visible' : 'hidden';
@@ -433,9 +410,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       }
       rect(surface, c);
       rect(imageBox, im);
-      surface.style.visibility = i <= 5 ? 'visible' : 'hidden';
-      // The hero's own preview picture covers the shared screen until the hero starts to leave.
-      surface.style.opacity = i === 0 ? String(smooth(travel / S.heroPreview.fade)) : '1';
       const cw = compareWrap();
       if (cw) cw.style.transform = `scale(${im[2] / Math.max(1, Number(cw.dataset.w))})`;
       if (state === 3) {
@@ -453,26 +427,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         pin.style.left = px(im[0] + im[2] * S.pin.at[0] - S.pin.size / 2);
         pin.style.top = px(im[1] + im[3] * S.pin.at[1] - S.pin.size / 2);
       }
-
-      // One paper page under every chapter (2026-12-08): colour lives on the boards, the crew pattern stays light and
-      // still. No full-screen colour wash, no per-frame blend or filter, so the scroll stays smooth.
-      toneBase.style.background = mixColor(S.tones[i], S.tones[i + 1], arrive.wash);
-      // The hero's orange arch stays its own shape and fades as the hero leaves, instead of filling the screen.
-      const hero = heroExpansion(W, 0);
-      arch.style.visibility = i === 0 && travel < S.heroArch.fade ? 'visible' : 'hidden';
-      arch.style.opacity = i === 0 ? String(1 - smooth(travel / S.heroArch.fade)) : '0';
-      rect(arch, [hero.x, hero.y, hero.w, hero.h]);
-      arch.style.borderRadius = `${hero.r}px ${hero.r}px 0 0`;
-      arch.style.zIndex = travel > 0 ? '0' : '1';
-      const patternAlpha = (k: number) => (k === 9 ? 0 : S.pattern.page);
-      pattern.style.opacity = String(mix(patternAlpha(i), patternAlpha(i + 1), t));
-
-      const sl = box(a.slab, b.slab, t);
-      if (i >= 8) sl[2] += extra;
-      rect(slab, sl);
-      const slabColor = (k: number) => (k >= 9 ? color.ink : color.white);
-      slab.style.background = mixColor(slabColor(i), slabColor(i + 1), t);
-      slab.style.visibility = i >= 8 && i <= 9 ? 'visible' : 'hidden';
 
       const H = S.helpers;
       ACTORS.forEach((name) => {
@@ -727,16 +681,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest?.('input,button,a,[role="slider"],[role="dialog"],textarea') || document.querySelector('[role="dialog"]')) return;
-      // Past the story the page scrolls as usual.
-      if (scroller.scrollTop > topOf(LAST) + 1 && e.key !== 'Home') return;
-      if (e.key === 'End' || (desired >= LAST - 0.001 && (e.key === 'ArrowDown' || e.key === 'PageDown'))) return;
-      if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+      // Inside the three pinned steps the arrow keys move one step; around them the page scrolls as usual.
+      const top = scroller.scrollTop;
+      if (top < topOf(FIRST) - 1 || top > topOf(LAST) + 1) return;
+      if ((e.key === 'ArrowDown' || e.key === 'PageDown') && desired < LAST - 0.001) {
         e.preventDefault();
         go(Math.min(LAST, Math.floor(desired + 0.001) + 1));
-      } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+      } else if ((e.key === 'ArrowUp' || e.key === 'PageUp') && desired > FIRST + 0.001) {
         e.preventDefault();
-        go(Math.max(0, Math.ceil(desired - 0.001) - 1));
-      } else if (e.key === 'Home') go(0);
+        go(Math.max(FIRST, Math.ceil(desired - 0.001) - 1));
+      }
     };
 
     // The mova letters: drag with pointer capture, or click / Enter to place and again to reset.
@@ -833,14 +787,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     // Page sections after the story play their small entrance (the tool taps) once they are mostly on screen.
     const pageSeen = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.target.classList.toggle('hs-on', e.isIntersecting)),
-      { root: scroller, threshold: 0.5 },
+      { root: scroller, threshold: 0.3 },
     );
     el.querySelectorAll('[data-hs-page]').forEach((p) => pageSeen.observe(p));
 
     layout();
     draw();
     const asked = Number(new URLSearchParams(window.location.search).get('scene'));
-    if (Number.isFinite(asked) && asked > 0 && asked <= LAST) {
+    if (Number.isFinite(asked) && asked >= FIRST && asked <= LAST) {
       scroller.scrollTo({ top: topOf(asked), behavior: 'instant' });
       desired = progress = asked;
       draw();
@@ -891,13 +845,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     '--hs-nudge': px(S.cue.nudge),
     '--hs-tool-delay': `${S.tools.clickDelay}ms`,
     '--hs-tool-step': `${S.tools.clickStep}ms`,
+    '--hs-left': '0px',
+    '--hs-scale': '1',
   } as CSSProperties;
 
   const copyP: CSSProperties = { fontSize: S.introCopy.p[0], lineHeight: px(S.introCopy.p[1]), color: S.ink.text, marginTop: S.introCopy.pGap };
   const stepCopy = (step: 1 | 2 | 3, title: string, body: string, note: string, noteBody: string, how?: boolean) => (
     <>
       {/* The section title, full size above the boards, as in Figma (How a project works, 11125:38863). */}
-      {how && <h2 style={h2(0, S.introCopy.howTop - S.intro.copyTop, { whiteSpace: 'nowrap' })}>How a project works</h2>}
+      {how && <h2 style={h2(0, S.introCopy.howTop - S.intro.boards[2][1], { whiteSpace: 'nowrap', fontSize: S.introCopy.how, lineHeight: px(S.introCopy.how) })}>How a project works</h2>}
       <div>
         {step === 1 ? (
           // Step 1: a solid Mate arch with the number in the middle (the open arch hid the 1).
@@ -928,7 +884,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             contentFit="contain"
           />
         )}
-        <h3 style={{ fontSize: S.introCopy.h3[0], lineHeight: px(S.introCopy.h3[1]), letterSpacing: S.introCopy.h3[2] }}>{title}</h3>
+        <h3 style={{ fontSize: S.introCopy.h3[0], lineHeight: px(S.introCopy.h3[1]), letterSpacing: S.introCopy.h3[2], whiteSpace: 'nowrap' }}>{title}</h3>
         <p style={copyP}>{body}</p>
         <aside style={{ borderTop: `1px solid ${S.ink.ruleSoft}`, marginTop: S.introCopy.asideGap, paddingTop: S.introCopy.asidePad }}>
           <b>{note}</b>
@@ -937,12 +893,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       </div>
     </>
   );
-  const board = (i: number, children: ReactNode) => (
+  const board = (i: number, children: ReactNode, at?: readonly number[]) => (
     <div
-      data-hs={`board-${i}`}
+      data-hs={at ? undefined : `board-${i}`}
       className="hs-board"
       style={{
         position: 'absolute',
+        ...(at ? { left: at[0], top: at[1], width: at[2], height: at[3] } : {}),
         borderRadius: S.board.radius,
         transformOrigin: 'center',
         boxShadow: S.shadow.board,
@@ -973,9 +930,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           ))}
         </div>
       )}
-      <div data-hs={`inner-${i}`} style={{ position: 'absolute', left: 0, top: 0, width: S.intro.inner[0], height: S.intro.inner[1], transformOrigin: 'top left' }}>
-        {children}
-      </div>
+      <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
     </div>
   );
   const copy = (i: number, children: ReactNode) => (
@@ -987,45 +942,48 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {children}
     </div>
   );
-  /** A plain section after the story: the stage's 1440 × 900 frame at the story's scale, scrolling like a normal page. */
-  const page = (i: number, children: ReactNode) => (
+  /** A plain section: its 1440-wide Figma frame at the page's scale, centred in the window, scrolling like a normal page. */
+  const page = (i: number, height: number, children: ReactNode, options: { dark?: boolean; pattern?: boolean } = {}) => (
     <section
       key={i}
       data-hs-page={i}
       aria-label={LABELS[i]}
-      style={{ position: 'relative', height: 'var(--hs-page)', overflow: 'hidden', background: i === 9 ? color.ink : color.paper }}
+      style={{ position: 'relative', height: `calc(${height}px * var(--hs-scale))`, overflow: 'hidden', background: options.dark ? color.ink : color.paper }}
     >
-      <div style={{ position: 'absolute', left: 0, top: 0, width: `calc(${STAGE_W}px + var(--hs-extra))`, height: STAGE_H, transform: 'scale(var(--hs-scale))', transformOrigin: 'top left' }}>
-        {i !== 9 && (
-          <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
-            <Mosaic />
-          </div>
-        )}
+      {options.pattern && (
+        <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
+          <Mosaic height={height} />
+        </div>
+      )}
+      <div style={{ position: 'absolute', left: 'var(--hs-left)', top: 0, width: STAGE_W, height, transform: 'scale(var(--hs-scale))', transformOrigin: 'top left' }}>
         {children}
-        {i === 11 &&
-          ACTORS.map((name) => {
-            const [x, y, w] = S.models[11][name];
-            const [vw, vh] = crewLayers[name].view;
-            const k = Math.min(FRAME_W / vw, FRAME_H / vh);
-            return (
-              <div key={name} aria-hidden style={{ position: 'absolute', left: `calc(${x}px + var(--hs-half))`, top: y, width: FRAME_W, height: FRAME_H, transform: `scale(${w / FRAME_W})`, transformOrigin: 'top left', pointerEvents: 'none' }}>
-                <div style={abs((FRAME_W - vw * k) / 2, (FRAME_H - vh * k) / 2)}>
-                  <CrewLayers crew={name} width={vw * k} height={vh * k} />
-                </div>
-              </div>
-            );
-          })}
       </div>
     </section>
   );
+  /** A crew role standing still: [x, y, width] of its 233 × 245 frame. */
+  const still = (name: ActorName, [x, y, w]: readonly number[]) => {
+    const [vw, vh] = crewLayers[name].view;
+    const k = Math.min(FRAME_W / vw, FRAME_H / vh);
+    return (
+      <div
+        key={name}
+        aria-hidden
+        style={{ position: 'absolute', left: x, top: y, width: FRAME_W, height: FRAME_H, transform: `scale(${w / FRAME_W})`, transformOrigin: 'top left', pointerEvents: 'none' }}
+      >
+        <div style={abs((FRAME_W - vw * k) / 2, (FRAME_H - vh * k) / 2)}>
+          <CrewLayers crew={name} width={vw * k} height={vh * k} turn={waves[name] ?? 0} />
+        </div>
+      </div>
+    );
+  };
   const chapter = (i: number, children: ReactNode) => (
     <section key={i} data-hs={`scene-${i}`} className="hs-scene" aria-label={LABELS[i]} style={{ zIndex: 3 }}>
       {children}
     </section>
   );
-  const chip = (dark: boolean, top: number, children: ReactNode) => (
+  const chip = (dark: boolean, [x, y, tilt]: readonly number[], children: ReactNode) => (
     <div
-      style={abs(S.brief.chip[0], top, {
+      style={abs(x, y, {
         display: 'flex',
         alignItems: 'center',
         gap: space[8],
@@ -1037,88 +995,96 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         fontSize: S.brief.chipSize,
         fontFamily: fontFamily.bold,
         whiteSpace: 'nowrap',
+        rotate: `${tilt}deg`,
       })}
     >
       {children}
     </div>
   );
   const tag = (mark: ReactNode, label: string) => (
-    <span style={{ display: 'flex', alignItems: 'center', gap: space[6], padding: S.brief.tagPad, background: color.paper, borderRadius: S.brief.tagRadius }}>
+    <span
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: space[6],
+        padding: `${S.brief.tagPad[0]}px ${S.brief.tagPad[1]}px`,
+        background: color.paper,
+        borderRadius: S.brief.tagRadius,
+        fontFamily: fontFamily.medium,
+      }}
+    >
       {mark}
       {label}
     </span>
   );
   const arch = <Image source={asset.tagArch} style={{ width: space[14], height: size.bringArch }} contentFit="fill" />;
-  const arrow = (dark: boolean) => <Image source={dark ? asset.iconArrowRightWhite : asset.iconArrowRight} style={{ width: size.icon, height: size.icon }} contentFit="contain" />;
+  const cost = (label: string) => (
+    <b
+      className="hs-tool-cost"
+      style={{ fontSize: S.tools.tag, color: color.ink, background: color.white, borderRadius: 999, padding: `${S.tools.tagPad[0]}px ${S.tools.tagPad[1]}px`, marginLeft: 'auto', whiteSpace: 'nowrap' }}
+    >
+      {label}
+    </b>
+  );
+  const sectionTitle = (left: number, top: number, sizeOf: number, extra: CSSProperties = {}) => h2(left, top, { fontSize: sizeOf, lineHeight: px(sizeOf), ...extra });
+  const V = S.versions;
+  const C3 = S.compare;
 
   return (
-    <div ref={root} className="hs" aria-label="Homepage. Scroll to move through the sections." style={{ ...vars, flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', fontSize: S.type.body }}>
-      <div data-hs="story" style={{ position: 'relative', height: '4300vh' }}>
+    <div ref={root} className="hs" aria-label="Homepage" style={{ ...vars, flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', fontSize: S.type.body }}>
+      {page(
+        0,
+        S.hero.height,
+        <>
+          <div style={abs(space[64], size.heroTitleTop, { width: size.heroText })}>
+            <HeroTitle />
+          </div>
+          <p style={lead(space[64], size.heroLeadTop, { width: size.heroLead })}>Upload a screenshot, compare two versions, and save why you picked one.</p>
+          <div style={abs(space[64], size.heroButtonsTop, { display: 'flex', gap: space[14] })}>
+            <Button label="Create free account" size="hero" arrow onPress={onStart} />
+            <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+          </div>
+          <div style={abs(space[64], size.heroNoteTop, { display: 'flex', alignItems: 'center', gap: space[8] })}>
+            <Image source={asset.checkInk} style={{ width: size.check, height: size.checkHeight }} />
+            <span style={{ fontFamily: fontFamily.medium, fontSize: S.misc.noteSize, color: color.secondaryText }}>One free critique. No card needed.</span>
+          </div>
+          {/* Figma: Mate arch and Hero · Mate looks (interactive): the same arch and Mate as the stacked page. */}
+          <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>
+            <HeroArch />
+            <HeroMate />
+          </div>
+        </>,
+        { pattern: true },
+      )}
+
+      {page(
+        1,
+        S.value.height,
+        <>
+          <h2 style={sectionTitle(S.value.titleLeft, S.value.titleTop, S.value.title)}>
+            Get help only
+            <br />
+            where you need it
+          </h2>
+          <div style={abs(S.value.left, S.value.top, { width: S.value.width, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: S.value.gap })}>
+            {[
+              ['Follow a clear project path', 'Brief → Make → Revise → Reflect'],
+              ['Get feedback on your screen', 'Add a screenshot and choose one decision to work on.'],
+              ['Keep every version', 'Save each attempt and one useful takeaway.'],
+            ].map(([title, body]) => (
+              <article key={title} style={{ borderTop: `${border.chosen}px solid ${color.mateOrange}`, paddingTop: S.value.pad }}>
+                <h3 style={{ fontSize: S.value.h3[0], lineHeight: px(S.value.h3[1]), marginBottom: S.value.h3Gap, color: color.ink }}>{title}</h3>
+                <p style={{ fontSize: S.value.p[0], lineHeight: px(S.value.p[1]), color: color.secondaryText }}>{body}</p>
+              </article>
+            ))}
+          </div>
+        </>,
+      )}
+
+      {/* How a project works: the only pinned part. One café screen travels between the three steps. */}
+      <div data-hs="story" style={{ position: 'relative' }}>
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
-          <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate', overflow: 'hidden' }}>
-            <div data-hs="tone" style={{ position: 'absolute', inset: 0, zIndex: 0, pointerEvents: 'none' }} />
-            <div data-hs="pattern" style={{ position: 'absolute', inset: 0, zIndex: 1, pointerEvents: 'none', overflow: 'hidden' }}>
-              <Mosaic />
-            </div>
-            <div data-hs="arch" style={{ position: 'absolute', background: color.mateOrange, zIndex: 1 }} />
-            <div data-hs="slab" style={{ position: 'absolute', zIndex: 2, borderRadius: S.misc.slabRadius }} />
-
-            {chapter(
-              0,
-              <>
-                <div style={abs(space[64], size.heroTitleTop, { width: size.heroText })}>
-                  <HeroTitle />
-                </div>
-                <p style={lead(space[64], size.heroLeadTop, { width: size.heroLead })}>Upload a screenshot, compare two versions, and save why you picked one.</p>
-                <div style={abs(space[64], size.heroButtonsTop, { display: 'flex', gap: space[14] })}>
-                  <Button label="Create free account" size="hero" arrow onPress={onStart} />
-                  <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
-                </div>
-                <div style={abs(space[64], size.heroNoteTop, { display: 'flex', alignItems: 'center', gap: space[8] })}>
-                  <Image source={asset.checkInk} style={{ width: size.check, height: size.checkHeight }} />
-                  <span style={{ fontFamily: fontFamily.medium, fontSize: S.misc.noteSize, color: color.secondaryText }}>One free critique. No card needed.</span>
-                </div>
-                <div style={{ position: 'absolute', left: `calc(${size.heroArchLeft + size.heroPreviewArtLeft}px + var(--hs-extra))`, top: size.heroArchTop + size.heroPreviewArtTop }}>
-                  <Image
-                    source={asset.heroPreview}
-                    accessibilityLabel="Campus café ordering at Make, v2, with feedback on your screen"
-                    style={{ width: size.heroPreviewArt, height: size.heroPreviewArtHeight }}
-                    contentFit="fill"
-                  />
-                </div>
-              </>,
-            )}
-
-            {chapter(
-              1,
-              <>
-                <h2 style={h2(S.value.titleLeft, S.value.titleTop)}>
-                  Get help only
-                  <br />
-                  where you need it
-                </h2>
-                <div
-                  style={abs(S.value.left, S.value.top, {
-                    width: `calc(${S.value.width}px + var(--hs-extra))`,
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(3, 1fr)',
-                    gap: S.value.gap,
-                  })}
-                >
-                  {[
-                    ['Follow a clear project path', 'Brief → Make → Revise → Reflect'],
-                    ['Get feedback on your screen', 'Add a screenshot and choose one decision to work on.'],
-                    ['Keep every version', 'Save each attempt and one useful takeaway.'],
-                  ].map(([title, body]) => (
-                    <article key={title} style={{ borderTop: `${border.chosen}px solid ${color.mateOrange}`, paddingTop: S.value.pad }}>
-                      <h3 style={{ fontSize: S.value.h3[0], lineHeight: px(S.value.h3[1]), marginBottom: S.value.h3Gap, color: color.ink }}>{title}</h3>
-                      <p style={{ fontSize: S.value.p[0], lineHeight: px(S.value.p[1]), color: color.secondaryText }}>{body}</p>
-                    </article>
-                  ))}
-                </div>
-              </>,
-            )}
-
+          <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate' }}>
             {chapter(
               2,
               <>
@@ -1127,11 +1093,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   <>
                     <div style={white(abs(S.brief.box[0], S.brief.box[1], { width: S.brief.box[2], height: S.brief.box[3], padding: S.brief.pad, boxSizing: 'border-box' }))}>
                       <b style={{ display: 'block', fontSize: S.brief.eyebrow, letterSpacing: S.type.eyebrow.letterSpacing, marginBottom: S.brief.eyebrowGap }}>THE BRIEF</b>
-                      <h4 style={{ fontSize: S.brief.h4[0], lineHeight: px(S.brief.h4[1]) }}>
-                        Make pickup the first thing
-                        <br />
-                        students see.
-                      </h4>
+                      <h4 style={{ fontSize: S.brief.h4[0], lineHeight: px(S.brief.h4[1]) }}>Make pickup the first thing students see.</h4>
                       <p style={{ fontSize: S.brief.p[0], lineHeight: px(S.brief.p[1]), marginTop: S.brief.pGap }}>
                         Students order between classes. Pickup has to be obvious, and the menu still easy to find.
                       </p>
@@ -1141,16 +1103,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                         {tag(<Image source={asset.tagTriangle} style={{ width: space[14], height: size.bringTriangle }} contentFit="fill" />, '8am rush')}
                       </div>
                     </div>
-                    {chip(false, S.brief.chip[1], '↑  cafe-home-v1.png')}
+                    {chip(false, S.brief.chips[0], '↑  cafe-home-v1.png')}
                     {chip(
                       true,
-                      S.brief.chip[2],
+                      S.brief.chips[1],
                       <>
-                        {arch}
+                        <span style={{ width: S.brief.dot, height: S.brief.dot, borderRadius: 999, background: color.mateOrange }} />
                         Goal · pickup easy to find
                       </>,
                     )}
                     <b style={abs(S.brief.caption[0], S.brief.caption[1], { fontSize: S.brief.caption[2] })}>Your screen and goal stay side by side</b>
+                    {/* Mate · Hooray: the short-legged sticker cheering on the board's top-right edge. */}
+                    <Image
+                      source={asset.mateHooray}
+                      accessibilityLabel="Mate cheering"
+                      style={abs(S.brief.mate[0], S.brief.mate[1], { width: S.brief.mate[2], height: S.brief.mate[3] }) as object}
+                      contentFit="contain"
+                    />
                   </>,
                 )}
                 {copy(2, stepCopy(1, 'Bring your work', 'Start the café brief or bring your own screen.', 'Know your next step', 'A brief, a stage goal, and one practical task.', true))}
@@ -1163,10 +1132,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 {board(
                   3,
                   <>
-                    <div data-hs-lens="" style={abs(S.askChat.box[0], S.askChat.box[1], { width: S.askChat.box[2] })}>
-                      <AskChat on={scene === 3} reduced={reduced} />
+                    <div data-hs-lens="" style={abs(S.critique.box[0], S.critique.box[1], { width: S.critique.box[2] })}>
+                      <Critique on={scene === 3} reduced={reduced} />
                     </div>
-                    <b style={abs(S.brief.caption[0], S.brief.caption[1], { fontSize: S.brief.caption[2] })}>Feedback is pinned to what is visible</b>
+                    <b style={abs(S.critique.caption[0], S.critique.caption[1], { fontSize: S.critique.caption[2] })}>Feedback is pinned to what is visible</b>
                   </>,
                 )}
                 {copy(3, stepCopy(2, 'Ask about one decision', 'Feedback points to your screen and explains one principle.', 'Understand the feedback', 'See which part of your screen to change and why.'))}
@@ -1179,36 +1148,48 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 {board(
                   4,
                   <>
-                    <div style={abs(S.compare.buttons[0], S.compare.buttons[1], { width: S.compare.buttons[2], display: 'flex', justifyContent: 'space-between' })}>
-                      <button
-                        type="button"
-                        aria-label="Show v2, the alternative"
-                        onClick={() => jelly.current?.glide(1)}
-                        style={pill(false, { fontSize: S.compare.buttonSize, padding: `${S.compare.buttonPad[0]}px ${S.compare.buttonPad[1]}px` })}
-                      >
-                        v2 · Alternative
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="Show v3, the chosen version"
-                        onClick={() => jelly.current?.glide(0)}
-                        style={pill(true, { fontSize: S.compare.buttonSize, padding: `${S.compare.buttonPad[0]}px ${S.compare.buttonPad[1]}px` })}
-                      >
-                        ✓ v3 · chosen
-                      </button>
+                    <button
+                      type="button"
+                      aria-label="Show v2, the alternative"
+                      onClick={() => jelly.current?.glide(1)}
+                      style={pill(false, abs(C3.chips[0], C3.chips[1], { fontSize: C3.buttonSize, padding: `${C3.buttonPad[0]}px ${C3.buttonPad[1]}px` }))}
+                    >
+                      v2 · Alternative
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Show v3, the chosen version"
+                      onClick={() => jelly.current?.glide(0)}
+                      style={pill(true, abs(C3.chips[0], C3.chips[2], { fontSize: C3.buttonSize, padding: `${C3.buttonPad[0]}px ${C3.buttonPad[1]}px` }))}
+                    >
+                      ✓ v3 · chosen
+                    </button>
+                    <div
+                      style={abs(C3.lesson[0], C3.lesson[1], {
+                        width: C3.lesson[2],
+                        boxSizing: 'border-box',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: space[8],
+                        padding: `${C3.lessonPad[0]}px ${C3.lessonPad[1]}px`,
+                        borderRadius: 999,
+                        background: color.white,
+                        fontFamily: fontFamily.bold,
+                        fontSize: C3.lessonSize,
+                      })}
+                    >
+                      <span style={{ width: C3.lessonDot, height: C3.lessonDot, borderRadius: 999, background: color.opusYellow, flex: 'none', marginTop: space[4] }} />
+                      Lesson saved · Make the main button stand out
                     </div>
                     <div
-                      style={white(
-                        abs(S.compare.lesson[0], S.compare.lesson[1], {
-                          width: S.compare.lesson[2],
-                          height: S.compare.lesson[3],
-                          padding: S.compare.lessonPad,
-                          boxSizing: 'border-box',
-                          fontSize: S.compare.lessonSize,
-                          display: 'flex',
-                          flexDirection: 'column',
-                        }),
-                      )}
+                      style={abs(C3.box[0], C3.box[1], {
+                        width: C3.box[2],
+                        height: C3.box[3],
+                        padding: C3.boxPad,
+                        boxSizing: 'border-box',
+                        borderRadius: C3.boxRadius,
+                        background: color.white,
+                      })}
                     >
                       <VersaAnswer on={scene === 4} reduced={reduced} />
                     </div>
@@ -1218,209 +1199,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               </>,
             )}
 
-            {chapter(
-              5,
-              <>
-                {board(
-                  5,
-                  <>
-                  <div style={white(abs(S.versions.box[0], S.versions.box[1], { width: S.versions.box[2], height: S.versions.box[3], padding: S.versions.pad, boxSizing: 'border-box' }))}>
-                    <b>Versions</b>
-                    <div style={abs(S.versions.thumbs[0], S.versions.thumbs[1], { width: S.versions.thumbs[2], display: 'grid', gap: S.versions.thumbGap })}>
-                      {[1, 2, 3].map((v) => {
-                        const T = S.versions.thumb;
-                        return (
-                          <button
-                            key={v}
-                            type="button"
-                            className="hs-thumb"
-                            data-selected={version === v || undefined}
-                            aria-pressed={version === v}
-                            aria-label={`View version ${v}`}
-                            onClick={() => setVersion(v)}
-                            style={{
-                              background: color.paper,
-                              padding: `${T.pad[0]}px ${T.pad[1]}px`,
-                              borderRadius: T.radius,
-                              border: `${T.border}px solid transparent`,
-                              fontSize: T.size,
-                              height: T.height,
-                              boxSizing: 'border-box',
-                              textAlign: 'left',
-                            }}
-                          >
-                            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                              <b>v{v}</b>
-                              <span style={{ fontSize: T.tag, color: S.ink.thumbText }}>{['Original', 'Alternative', 'Saved revision'][v - 1]}</span>
-                            </span>
-                            <Image source={CAFE[v]} style={{ width: T.img[0], height: T.img[1], marginTop: T.imgGap }} contentFit="contain" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                    <div style={abs(S.versions.saved[0], S.versions.saved[1], { width: S.versions.saved[2], fontSize: S.versions.savedSize })} aria-live="polite">
-                      <b>{VERSION_NOTES[version][0]}</b>
-                      <p style={{ fontSize: S.versions.savedP[0], lineHeight: px(S.versions.savedP[1]), marginTop: S.versions.savedGap }}>{VERSION_NOTES[version][1]}</p>
-                    </div>
-                  </div>
-                  {/* What was decided, which version, who helped: dealt in like whyspace's decided cards, washed in the helper's colour. */}
-                  {DECIDED.map(([tag, tone, title, who], n) => {
-                    const [x, y, tilt] = S.decided.cards[n];
-                    const D = S.decided;
-                    return (
-                      <div
-                        key={tag}
-                        className="hs-decided"
-                        style={white(
-                          abs(x, y, {
-                            width: D.width,
-                            padding: `${D.pad[0]}px ${D.pad[1]}px`,
-                            boxSizing: 'border-box',
-                            borderRadius: D.radius,
-                            boxShadow: D.shadow,
-                            background: `linear-gradient(150deg, ${alpha(tone, D.tint)}, ${color.white} 70%)`,
-                            rotate: `${tilt}deg`,
-                            ...({ '--hs-deal': `${D.deal[0] + n * D.deal[2]}ms`, '--hs-deal-ms': `${D.deal[1]}ms` } as CSSProperties),
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: D.gap,
-                          }),
-                        )}
-                      >
-                        <b style={{ display: 'flex', alignItems: 'center', gap: space[6], fontSize: D.tag, color: color.secondaryText }}>
-                          <span style={{ width: D.dot, height: D.dot, borderRadius: 999, background: tone }} />
-                          {tag}
-                        </b>
-                        <b style={{ fontSize: D.h[0], lineHeight: px(D.h[1]) }}>{title}</b>
-                        <span style={{ fontSize: D.who, color: color.secondaryText }}>{who}</span>
-                      </div>
-                    );
-                  })}
-                  </>,
-                )}
-                {copy(
-                  5,
-                  <>
-                    <h2 style={{ fontSize: S.introCopy.h2[0], lineHeight: px(S.introCopy.h2[1]), letterSpacing: S.type.h2.letterSpacing, marginBottom: S.introCopy.h2Gap }}>
-                      Look inside the café project
-                    </h2>
-                    <p style={{ fontSize: S.introCopy.lead[0], lineHeight: px(S.introCopy.lead[1]), color: S.ink.lead, marginBottom: S.introCopy.leadGap }}>
-                      Bring one screen and a goal. Every version stays saved.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={onExample}
-                      style={pill(false, { width: 'max-content', maxWidth: '100%', fontSize: S.introCopy.pillSize, padding: `${S.introCopy.pillPad[0]}px ${S.introCopy.pillPad[1]}px` })}
-                    >
-                      Try the example project {arrow(false)}
-                    </button>
-                  </>,
-                )}
-              </>,
-            )}
-
-            {chapter(
-              6,
-              <>
-                <h2 style={h2(S.crew.left, S.crew.titleTop, { whiteSpace: 'nowrap' })}>Meet your four helpers</h2>
-                <div style={{ position: 'absolute', left: `calc(${S.crew.left}px + var(--hs-half))`, top: S.crew.top, display: 'flex', gap: S.crew.gap }}>
-                  {CREW_CARDS.map(([name, title, job, body]) => {
-                    const C = S.crew;
-                    const onBlue = name === 'arti';
-                    return (
-                      <button
-                        key={name}
-                        type="button"
-                        aria-label={`${title}, ${job}. ${body} Say hi.`}
-                        onClick={() => actors.current[name]?.greet()}
-                        style={{
-                          position: 'relative',
-                          width: C.card[0],
-                          height: C.card[1],
-                          padding: C.pad,
-                          boxSizing: 'border-box',
-                          borderRadius: C.radius,
-                          overflow: 'hidden',
-                          background: CREW_COLORS[name],
-                          color: onBlue ? color.white : color.ink,
-                          display: 'flex',
-                          flexDirection: 'column',
-                          alignItems: 'flex-start',
-                          justifyContent: 'flex-start',
-                          willChange: 'transform',
-                        }}
-                      >
-                        <h3 style={{ fontSize: C.h3[0], lineHeight: px(C.h3[1]) }}>
-                          {title}
-                        </h3>
-                        <b style={{ display: 'block', fontSize: C.b, marginTop: C.bGap }}>
-                          {job}
-                        </b>
-                        <p style={{ color: 'inherit', fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap }}>
-                          {body}
-                        </p>
-                        {name === 'opus' ? (
-                          <span
-                            style={abs(C.pedestal[0], C.pedestal[1], {
-                              width: C.pedestal[2],
-                              height: C.pedestal[2],
-                              border: `${C.ring}px solid ${color.ink}`,
-                              borderRadius: '50%',
-                              boxSizing: 'border-box',
-                              pointerEvents: 'none',
-                            })}
-                          />
-                        ) : (
-                          <Image
-                            source={{ mate: asset.crewShapeMate, versa: asset.crewShapeVersa, arti: asset.crewShapeArti }[name]}
-                            style={abs(C.pedestal[0], C.pedestal[1], { width: C.pedestal[2], height: C.shape[name], pointerEvents: 'none' }) as object}
-                            contentFit="fill"
-                          />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </>,
-            )}
-
-            {chapter(
-              7,
-              <>
-                <div data-hs="game" style={white(abs(S.game.left, S.game.top, { width: `calc(${S.game.width}px + var(--hs-extra))`, height: S.game.height }))}>
-                  {(['m', 'o', 'v', 'a'] as const).map((l) => (
-                    <div key={l} data-hs-slot="" style={{ position: 'absolute', pointerEvents: 'none' }}>
-                      <Image source={asset.letterSlot[l]} accessibilityLabel={`${l} slot`} style={{ width: '100%', height: '100%' }} contentFit="fill" />
-                    </div>
-                  ))}
-                  {(['m', 'o', 'v', 'a'] as const).map((l, n) => (
-                    <button
-                      key={l}
-                      type="button"
-                      className="hs-letter"
-                      data-hs-letter={l}
-                      aria-pressed="false"
-                      aria-label={`Place letter ${l}`}
-                      style={{ position: 'absolute', '--hs-pop': `${S.game.pop[0] + n * S.game.pop[1]}ms` } as CSSProperties}
-                    >
-                      <Image source={asset.letter[l]} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' } as object} contentFit="fill" />
-                    </button>
-                  ))}
-                </div>
-                <b style={abs(S.game.caption[0], S.game.caption[1], { fontSize: S.game.caption[2] })}>m + o + v + a = mova. You bring the make.</b>
-              </>,
-            )}
-
-            {/* One café screen travels between the sections; the text around it stays real. */}
+            {/* One café screen travels between the steps; the text around it stays real. */}
             <div data-hs="surface" style={{ position: 'absolute', zIndex: 5, background: color.white, borderRadius: S.card.radius, willChange: 'left,top,width,height' }}>
               <div data-hs="image" style={{ position: 'absolute', borderRadius: S.card.imageRadius, overflow: 'hidden', touchAction: 'pan-y' }}>
                 <div data-hs="base" style={{ position: 'absolute', inset: 0, transition: `opacity ${play.settle}ms ease-out` }}>
-                  <Image
-                    source={CAFE[scene === 2 ? 1 : scene === 3 || scene <= 1 ? 2 : scene === 5 ? version : 3]}
-                    accessibilityLabel="Café project screen"
-                    style={{ width: '100%', height: '100%' }}
-                    contentFit="cover"
-                  />
+                  <Image source={CAFE[scene === 2 ? 1 : scene === 3 ? 2 : 3]} accessibilityLabel="Café project screen" style={{ width: '100%', height: '100%' }} contentFit="cover" />
                 </div>
                 {/* "Order pickup" keeps its full strength while the rest dims, and the blue ring draws round it. */}
                 <div data-hs="keep" style={{ position: 'absolute', overflow: 'hidden', display: scene === 3 ? 'block' : 'none' }}>
@@ -1531,194 +1314,372 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 <Image source={asset.lens.marks} style={{ width: '100%', height: '100%' }} contentFit="fill" />
               </div>
             </div>
-
           </div>
         </div>
       </div>
-      {/* After the puzzle: a plain page, no pinned scroll motion. */}
-            {page(
-              8,
-              <>
-                <h2 style={h2(space[64], S.tools.titleTop, { whiteSpace: 'nowrap' })}>What each tool costs</h2>
-                <p style={lead(space[64], S.tools.leadTop, { whiteSpace: 'nowrap' })}>You always see the cost before you run something new.</p>
-                <div style={{ position: 'absolute', left: `calc(${S.tools.left}px + var(--hs-extra))`, top: S.tools.top, width: S.tools.width }}>
-                  {[
-                    [asset.toolIconCritique, 'Critique', 'Find what to improve.', '5 credits / new run'],
-                    [asset.toolIconCompare, 'Compare', 'View versions side by side.', 'Manual comparison · Free'],
-                    [asset.toolIconTutorials, 'Tutorials', 'Learn a tool or principle.', 'Short guides · Free'],
-                  ].map(([icon, title, body, cost], n) => (
-                    <article
-                      key={title as string}
-                      className="hs-tool"
-                      style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0`, '--hs-row': n } as CSSProperties}
-                    >
-                      {/* Each row is tapped in turn as the chapter shows: the icon presses, a ring spreads, the cost pops in on a white pill so it reads over the pattern. */}
-                      <span className="hs-tool-icon" style={{ position: 'relative', display: 'block', width: S.tools.icon, height: S.tools.icon, flexShrink: 0 }}>
-                        <span className="hs-tool-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }} />
-                        <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
-                      </span>
-                      <div>
-                        <h3 style={{ fontSize: S.tools.h3 }}>{title as string}</h3>
-                        <p style={{ fontSize: S.tools.p, marginTop: S.tools.pGap }}>{body as string}</p>
-                      </div>
-                      <b className="hs-tool-cost" style={{ fontSize: S.tools.tag, color: color.ink, background: color.white, border: `1px solid ${S.ink.rule}`, borderRadius: 999, padding: `${S.tools.tagPad[0]}px ${S.tools.tagPad[1]}px`, marginLeft: 'auto', whiteSpace: 'nowrap' }}>{cost as string}</b>
-                    </article>
-                  ))}
-                </div>
-              </>,
-            )}
 
-            {page(
-              9,
-              <>
-                <h2 style={h2(space[64], S.plans.titleTop, { color: color.white })}>
-                  Start free,
-                  <br />
-                  add AI help when you need it
-                </h2>
-                <p style={lead(space[64], S.plans.leadTop, { color: S.ink.muted })}>Credits are only used for new AI requests. You see the price first.</p>
-                <div style={{ position: 'absolute', left: `calc(${S.plans.left}px + var(--hs-half))`, top: S.plans.top, display: 'flex', gap: S.plans.gap }}>
-                  {(
-                    [
-                      ['Free Preview', asset.planFree, '$0', '', 'Try the first stages', ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'], 'Create free account'],
-                      ['Project Pass', asset.planPass, '$19', 'one-time', 'One guided project', ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'], 'Get Project Pass'],
-                      ['Studio', asset.planStudio, '$12', '/ month', 'Ongoing practice', ['400 credits each month', '2 active projects', 'History and decisions across projects'], 'Choose Studio'],
-                    ] as const
-                  ).map(([name, icon, price, per, blurb, items, action]) => {
-                    const P = S.plans;
-                    const featured = name === 'Project Pass';
+      {page(
+        5,
+        S.cafe.height,
+        <>
+          {board(
+            5,
+            <>
+              <div style={abs(V.box[0], V.box[1], { width: V.box[2], height: V.box[3], padding: V.pad, boxSizing: 'border-box', borderRadius: V.radius, background: color.white })}>
+                <b style={{ fontSize: V.title }}>Versions</b>
+                <div style={abs(V.thumbs[0], V.thumbs[1], { width: V.thumbs[2], display: 'grid', gap: V.thumbGap })}>
+                  {[1, 2, 3].map((v) => {
+                    const T = V.thumb;
                     return (
-                      <article
-                        key={name}
+                      <button
+                        key={v}
+                        type="button"
+                        className="hs-thumb"
+                        data-selected={version === v || undefined}
+                        aria-pressed={version === v}
+                        aria-label={`View version ${v}`}
+                        onClick={() => setVersion(v)}
                         style={{
-                          width: P.card,
-                          minHeight: P.cardMin,
+                          background: color.paper,
+                          padding: `${T.pad[0]}px ${T.pad[1]}px`,
+                          borderRadius: T.radius,
+                          border: `${T.border}px solid transparent`,
+                          fontSize: T.size,
+                          height: T.height,
                           boxSizing: 'border-box',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          border: `1px solid ${featured ? color.opusYellow : S.ink.planBorder}`,
-                          background: featured ? color.opusYellow : S.ink.planCard,
-                          color: featured ? color.ink : color.white,
-                          borderRadius: P.radius,
-                          padding: P.pad,
+                          textAlign: 'left',
                         }}
                       >
-                        <b style={{ display: 'flex', alignItems: 'center', gap: P.iconGap, minHeight: P.heading[2], lineHeight: px(P.heading[1]), fontSize: P.heading[0], whiteSpace: 'nowrap' }}>
-                          <Image source={icon} style={{ width: P.icon[0], height: P.icon[1] }} contentFit="contain" />
-                          {name}
-                          {featured && (
-                            <span
-                              style={{
-                                marginLeft: 'auto',
-                                fontSize: P.badge[0],
-                                lineHeight: px(P.badge[1]),
-                                padding: `${P.badgePad[0]}px ${P.badgePad[1]}px`,
-                                background: color.ink,
-                                color: color.white,
-                                borderRadius: S.misc.badgeRadius,
-                              }}
-                            >
-                              Full project
-                            </span>
-                          )}
-                        </b>
-                        <h3 style={{ fontSize: P.price, marginTop: P.priceGap }}>
-                          {price} {per && <small style={{ fontSize: P.unit }}>{per}</small>}
-                        </h3>
-                        <p style={{ color: 'inherit' }}>{blurb}</p>
-                        <ul style={{ fontSize: P.list[0], lineHeight: px(P.list[1]), paddingLeft: P.listPad, margin: `${P.listGap}px 0` }}>
-                          {items.map((it) => (
-                            <li key={it}>{it}</li>
-                          ))}
-                        </ul>
-                        <button
-                          type="button"
-                          className="hs-plan"
-                          onClick={() => onPlan(name)}
-                          style={pill(featured, {
-                            display: 'flex',
-                            fontSize: P.button[0],
-                            padding: P.button[1],
-                            minHeight: P.button[2],
-                            marginTop: 'auto',
-                            borderColor: featured ? color.ink : color.white,
-                          })}
-                        >
-                          {action}
-                        </button>
-                      </article>
+                        <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                          <b>v{v}</b>
+                          <span style={{ fontSize: T.tag, color: S.ink.thumbText }}>{['Original', 'Alternative', 'Saved revision'][v - 1]}</span>
+                        </span>
+                        <Image source={CAFE[v]} style={{ width: T.img[0], height: T.img[1], marginTop: T.imgGap, borderRadius: T.radius / 2 }} contentFit="cover" />
+                      </button>
                     );
                   })}
                 </div>
-                <small style={abs(space[64], S.plans.noteTop, { color: S.ink.note })}>
-                  Some tools need Project Pass or Studio. Deeper AI tools use credits. Manual compare and notes stay free.
-                </small>
-              </>,
-            )}
-
-            {page(
-              10,
-              <>
-                <h2 style={h2(space[64], S.faq.titleTop, { whiteSpace: 'nowrap' })}>Common questions</h2>
-                <div style={{ position: 'absolute', left: `calc(${S.faq.left}px + var(--hs-extra))`, top: S.faq.top, width: S.faq.width }}>
-                  {FAQS.map(([qn, an], i) => {
-                    const shown = faqOpen === i;
-                    return (
-                      <article key={qn} style={{ padding: `${S.faq.pad[0]}px 0 ${S.faq.pad[1]}px`, borderTop: `1px solid ${S.ink.rule}` }}>
-                        <button
-                          type="button"
-                          aria-expanded={shown}
-                          onClick={() => setFaqOpen(shown ? null : i)}
-                          style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: space[16], textAlign: 'left', cursor: 'pointer' }}
-                        >
-                          <h3 style={{ fontSize: S.faq.h3, fontFamily: fontFamily.bold }}>{qn}</h3>
-                          <Image
-                            accessibilityLabel=""
-                            source={asset.iconChevronDown}
-                            style={{ width: size.icon, height: size.icon, transform: [{ rotate: shown ? '180deg' : '0deg' }] }}
-                            contentFit="contain"
-                          />
-                        </button>
-                        {shown && <p style={{ fontSize: S.faq.p, marginTop: S.faq.h3Gap }}>{an}</p>}
-                      </article>
-                    );
-                  })}
+                <div style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
+                  <Image source={CAFE[version]} accessibilityLabel={`Café project screen, version ${version}`} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                 </div>
-              </>,
-            )}
-
-            {page(
-              11,
-              <>
-                <h2 style={h2(0, S.cta.titleTop, { width: `calc(${STAGE_W}px + var(--hs-extra))`, textAlign: 'center' })}>Try the café project first</h2>
-                <p style={lead(0, S.cta.leadTop, { width: `calc(${STAGE_W}px + var(--hs-extra))`, textAlign: 'center', color: S.ink.text })}>
-                  Keep your projects and versions in one place.
-                </p>
-                <div style={{ position: 'absolute', left: 0, width: `calc(${STAGE_W}px + var(--hs-extra))`, top: S.cta.actionsTop, display: 'flex', justifyContent: 'center', gap: S.cta.actionsGap }}>
-                  <Button label="Create free account" size="hero" arrow onPress={onStart} />
-                  <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+                <div style={abs(V.saved[0], V.saved[1], { width: V.saved[2], fontSize: V.savedSize })} aria-live="polite">
+                  <b>{VERSION_NOTES[version][0]}</b>
+                  <p style={{ fontSize: V.savedP[0], lineHeight: px(V.savedP[1]), marginTop: V.savedGap }}>{VERSION_NOTES[version][1]}</p>
                 </div>
-                <div style={{ position: 'absolute', left: 0, top: S.footer.top, bottom: 0, display: 'flex', width: `calc(${STAGE_W}px + var(--hs-extra))` }}>
-                  <Footer compact onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
-                </div>
-              </>,
-            )}
+              </div>
+              {/* What was decided, which version, who helped: two cards pop out like bubbles over the board's edges. */}
+              {DECIDED.map(([label, tone, title, who], n) => {
+                const D = S.decided;
+                const [x, y, tilt] = D.cards[n];
+                return (
+                  <div
+                    key={label}
+                    className="hs-decided"
+                    style={abs(x, y, {
+                      width: D.width,
+                      padding: `${D.pad[0]}px ${D.pad[1]}px`,
+                      boxSizing: 'border-box',
+                      borderRadius: D.radius,
+                      boxShadow: D.shadow,
+                      background: color.white,
+                      rotate: `${tilt}deg`,
+                      ...({ '--hs-deal': `${D.pop[0] + n * D.pop[2]}ms`, '--hs-deal-ms': `${D.pop[1]}ms` } as CSSProperties),
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: D.gap,
+                      zIndex: 2,
+                    })}
+                  >
+                    <b style={{ display: 'flex', alignItems: 'center', gap: space[6], fontSize: D.tag, color: color.secondaryText }}>
+                      <span style={{ width: D.dot, height: D.dot, borderRadius: 999, background: tone }} />
+                      {label}
+                    </b>
+                    <b style={{ fontSize: D.h[0], lineHeight: px(D.h[1]) }}>{title}</b>
+                    <span style={{ fontSize: D.who, color: color.secondaryText }}>{who}</span>
+                  </div>
+                );
+              })}
+              {still('opus', INTRO[5].actor)}
+            </>,
+            S.cafe.board,
+          )}
+          <div style={abs(S.cafe.copy[0], S.cafe.copy[1], { width: S.cafe.copy[2] })}>
+            <h2 style={{ fontSize: S.cafe.title[0], lineHeight: px(S.cafe.title[1]), letterSpacing: S.type.h2.letterSpacing }}>
+              Look inside the
+              <br />
+              café project
+            </h2>
+            <p style={{ fontSize: S.cafe.lead[0], lineHeight: px(S.cafe.lead[1]), color: S.ink.lead, marginTop: S.cafe.leadGap }}>
+              Bring one screen and a goal. Every version stays saved.
+            </p>
+            <div style={{ display: 'flex', marginTop: S.cafe.buttonGap }}>
+              <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+            </div>
+          </div>
+        </>,
+      )}
 
+      {page(
+        6,
+        S.crew.height,
+        <>
+          <h2 style={sectionTitle(S.crew.left, S.crew.titleTop, S.crew.title, { whiteSpace: 'nowrap' })}>Meet your four helpers</h2>
+          <div style={abs(S.crew.left, S.crew.top, { display: 'flex', gap: S.crew.gap })}>
+            {CREW_CARDS.map(([name, title, job, body]) => {
+              const C = S.crew;
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={`${title}, ${job}. ${body} Say hi.`}
+                  onClick={() => setWaves((w) => ({ ...w, [name]: (w[name] ?? 0) + 1 }))}
+                  style={{
+                    position: 'relative',
+                    width: C.card[0],
+                    height: C.card[1],
+                    padding: C.pad,
+                    boxSizing: 'border-box',
+                    borderRadius: C.radius,
+                    overflow: 'hidden',
+                    background: CREW_COLORS[name],
+                    color: name === 'arti' ? color.white : color.ink,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    justifyContent: 'flex-start',
+                  }}
+                >
+                  <h3 style={{ fontSize: C.h3[0], lineHeight: px(C.h3[1]) }}>{title}</h3>
+                  <b style={{ display: 'block', fontSize: C.b, marginTop: C.bGap }}>{job}</b>
+                  <p style={{ color: 'inherit', fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap }}>{body}</p>
+                  {name === 'opus' ? (
+                    <span
+                      style={abs(C.pedestal[0], C.pedestal[1], {
+                        width: C.pedestal[2],
+                        height: C.pedestal[2],
+                        border: `${C.ring}px solid ${color.ink}`,
+                        borderRadius: '50%',
+                        boxSizing: 'border-box',
+                        pointerEvents: 'none',
+                      })}
+                    />
+                  ) : (
+                    <Image
+                      source={{ mate: asset.crewShapeMate, versa: asset.crewShapeVersa, arti: asset.crewShapeArti }[name]}
+                      style={abs(C.pedestal[0], C.pedestal[1], { width: C.pedestal[2], height: C.shape[name], pointerEvents: 'none' }) as object}
+                      contentFit="fill"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {ACTORS.map((name) => still(name, S.crew.actors[name]))}
+          {/* MOVA: drag (or click) the coloured letters into the grey word. */}
+          <div data-hs="game" style={white(abs(S.game.left, S.game.top, { width: S.game.width, height: S.game.height, boxShadow: S.game.shadow }))}>
+            {(['m', 'o', 'v', 'a'] as const).map((l) => (
+              <div key={l} data-hs-slot="" style={{ position: 'absolute', pointerEvents: 'none' }}>
+                <Image source={asset.letterSlot[l]} accessibilityLabel={`${l} slot`} style={{ width: '100%', height: '100%' }} contentFit="fill" />
+              </div>
+            ))}
+            {(['m', 'o', 'v', 'a'] as const).map((l, n) => (
+              <button
+                key={l}
+                type="button"
+                className="hs-letter"
+                data-hs-letter={l}
+                aria-pressed="false"
+                aria-label={`Place letter ${l}`}
+                style={{ position: 'absolute', '--hs-pop': `${S.game.pop[0] + n * S.game.pop[1]}ms` } as CSSProperties}
+              >
+                <Image source={asset.letter[l]} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' } as object} contentFit="fill" />
+              </button>
+            ))}
+          </div>
+          <b style={abs(S.game.caption[0], S.game.caption[1], { fontSize: S.game.caption[2] })}>m + o + v + a = mova. You bring the make.</b>
+        </>,
+      )}
+
+      {page(
+        8,
+        S.tools.height,
+        <>
+          <h2 style={sectionTitle(space[64], S.tools.titleTop, S.tools.title, { whiteSpace: 'nowrap' })}>What each tool costs</h2>
+          <p style={lead(space[64], S.tools.leadTop, { whiteSpace: 'nowrap', fontSize: S.cafe.lead[0], lineHeight: px(S.cafe.lead[1]) })}>
+            You always see the cost before you run something new.
+          </p>
+          <div style={abs(S.tools.left, S.tools.top, { width: S.tools.width, borderBottom: `1px solid ${S.ink.rule}` })}>
+            {[
+              [asset.toolIconCritique, 'Critique', 'Find what to improve.', '5 credits / new run'],
+              [asset.toolIconCompare, 'Compare', 'View versions side by side.', 'Manual comparison · Free'],
+              [asset.toolIconTutorials, 'Tutorials', 'Learn a tool or principle.', 'Short guides · Free'],
+            ].map(([icon, title, body, price], n) => (
+              <article
+                key={title as string}
+                className="hs-tool"
+                style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0`, '--hs-row': n } as CSSProperties}
+              >
+                {/* Each row is tapped in turn as the section shows: the icon presses, a ring spreads, the cost pops in. */}
+                <span className="hs-tool-icon" style={{ position: 'relative', display: 'block', width: S.tools.icon, height: S.tools.icon, flexShrink: 0 }}>
+                  <span className="hs-tool-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }} />
+                  <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
+                </span>
+                <div>
+                  <h3 style={{ fontSize: S.tools.h3 }}>{title as string}</h3>
+                  <p style={{ fontSize: S.tools.p, marginTop: S.tools.pGap }}>{body as string}</p>
+                </div>
+                {cost(price as string)}
+              </article>
+            ))}
+          </div>
+        </>,
+      )}
+
+      {page(
+        9,
+        STAGE_H,
+        <>
+          <h2 style={h2(space[64], S.plans.titleTop, { color: color.white })}>
+            Start free,
+            <br />
+            add AI help when you need it
+          </h2>
+          <p style={lead(space[64], S.plans.leadTop, { color: S.ink.muted })}>Credits are only used for new AI requests. You see the price first.</p>
+          <div style={abs(S.plans.left, S.plans.top, { display: 'flex', gap: S.plans.gap })}>
+            {(
+              [
+                ['Free Preview', asset.planFree, '$0', '', 'Try the first stages', ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'], 'Create free account'],
+                ['Project Pass', asset.planPass, '$19', 'one-time', 'One guided project', ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'], 'Get Project Pass'],
+                ['Studio', asset.planStudio, '$12', '/ month', 'Ongoing practice', ['400 credits each month', '2 active projects', 'History and decisions across projects'], 'Choose Studio'],
+              ] as const
+            ).map(([name, icon, price, per, blurb, items, action]) => {
+              const P = S.plans;
+              const featured = name === 'Project Pass';
+              return (
+                <article
+                  key={name}
+                  style={{
+                    width: P.card,
+                    minHeight: P.cardMin,
+                    boxSizing: 'border-box',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    border: `1px solid ${featured ? color.opusYellow : S.ink.planBorder}`,
+                    background: featured ? color.opusYellow : S.ink.planCard,
+                    color: featured ? color.ink : color.white,
+                    borderRadius: P.radius,
+                    padding: P.pad,
+                  }}
+                >
+                  <b style={{ display: 'flex', alignItems: 'center', gap: P.iconGap, minHeight: P.heading[2], lineHeight: px(P.heading[1]), fontSize: P.heading[0], whiteSpace: 'nowrap' }}>
+                    <Image source={icon} style={{ width: P.icon[0], height: P.icon[1] }} contentFit="contain" />
+                    {name}
+                    {featured && (
+                      <span
+                        style={{
+                          marginLeft: 'auto',
+                          fontSize: P.badge[0],
+                          lineHeight: px(P.badge[1]),
+                          padding: `${P.badgePad[0]}px ${P.badgePad[1]}px`,
+                          background: color.ink,
+                          color: color.white,
+                          borderRadius: S.misc.badgeRadius,
+                        }}
+                      >
+                        Full project
+                      </span>
+                    )}
+                  </b>
+                  <h3 style={{ fontSize: P.price, marginTop: P.priceGap }}>
+                    {price} {per && <small style={{ fontSize: P.unit }}>{per}</small>}
+                  </h3>
+                  <p style={{ color: 'inherit' }}>{blurb}</p>
+                  <ul style={{ fontSize: P.list[0], lineHeight: px(P.list[1]), paddingLeft: P.listPad, margin: `${P.listGap}px 0` }}>
+                    {items.map((it) => (
+                      <li key={it}>{it}</li>
+                    ))}
+                  </ul>
+                  <button
+                    type="button"
+                    className="hs-plan"
+                    onClick={() => onPlan(name)}
+                    style={pill(featured, {
+                      display: 'flex',
+                      fontSize: P.button[0],
+                      padding: P.button[1],
+                      minHeight: P.button[2],
+                      marginTop: 'auto',
+                      borderColor: featured ? color.ink : color.white,
+                    })}
+                  >
+                    {action}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+          <small style={abs(space[64], S.plans.noteTop, { color: S.ink.note })}>
+            Some tools need Project Pass or Studio. Deeper AI tools use credits. Manual compare and notes stay free.
+          </small>
+        </>,
+        { dark: true },
+      )}
+
+      {page(
+        10,
+        S.cta.height,
+        <>
+          <h2 style={sectionTitle(space[64], S.faq.titleTop, S.faq.title)}>
+            Common
+            <br />
+            questions
+          </h2>
+          <div style={abs(S.faq.left, S.faq.top, { width: S.faq.width, borderBottom: `1px solid ${S.ink.rule}` })}>
+            {FAQS.map(([qn, an], i) => {
+              const shown = faqOpen === i;
+              return (
+                <article key={qn} style={{ padding: `${S.faq.pad[0]}px 0 ${S.faq.pad[1]}px`, borderTop: `1px solid ${S.ink.rule}` }}>
+                  <button
+                    type="button"
+                    aria-expanded={shown}
+                    onClick={() => setFaqOpen(shown ? null : i)}
+                    style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: space[16], textAlign: 'left', cursor: 'pointer' }}
+                  >
+                    <h3 style={{ fontSize: S.faq.h3, fontFamily: fontFamily.bold }}>{qn}</h3>
+                    <Image
+                      accessibilityLabel=""
+                      source={asset.iconChevronDown}
+                      style={{ width: size.icon, height: size.icon, transform: [{ rotate: shown ? '180deg' : '0deg' }] }}
+                      contentFit="contain"
+                    />
+                  </button>
+                  {shown && <p style={{ fontSize: S.faq.p, marginTop: S.faq.h3Gap }}>{an}</p>}
+                </article>
+              );
+            })}
+          </div>
+          <h2 style={sectionTitle(0, S.cta.titleTop, S.cta.title, { width: STAGE_W, textAlign: 'center' })}>Try the café project first</h2>
+          <p style={lead(0, S.cta.leadTop, { width: STAGE_W, textAlign: 'center', color: S.ink.text, fontSize: S.cafe.lead[0] })}>
+            Keep your projects and versions in one place.
+          </p>
+          <div style={abs(0, S.cta.actionsTop, { width: STAGE_W, display: 'flex', justifyContent: 'center', gap: S.cta.actionsGap })}>
+            <Button label="Create free account" size="hero" arrow onPress={onStart} />
+            <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+          </div>
+          {/* The four crew stand on the footer, shoes on its top edge. */}
+          {Object.entries(footerLayout()).map(([name, pose]) => still(name as ActorName, pose))}
+        </>,
+      )}
+      <div style={{ background: color.ink }}>
+        <div style={{ maxWidth: STAGE_W, margin: '0 auto' }}>
+          <Footer onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
+        </div>
+      </div>
     </div>
   );
 });
 
 const NOTE = '“Order pickup” is the only filled button, so it reads first. Is “View menu” still easy to find?';
-
-function Dots() {
-  return (
-    <span className="hs-dots" aria-hidden style={{ gap: space[4] }}>
-      {[0, 1, 2].map((d) => (
-        <i key={d} style={{ width: space[6], height: space[6] }} />
-      ))}
-    </span>
-  );
-}
 
 const ANSWER_WORDS = NOTE.split(' ');
 const CHAT_SUMMARY =
@@ -1736,7 +1697,7 @@ const DECIDED = [
   ['Decided · v3', color.versaPink, 'The menu keeps an outline', 'Versa · compare'],
 ] as const;
 
-const VERSA_WORDS = 'v3 keeps pickup as the only filled button, so it reads first. The outlined menu button keeps the second action easy to find.'.split(' ');
+const VERSA_WORDS = 'v3 keeps pickup as the only filled button, so it reads first. The outlined menu button stays easy to find.'.split(' ');
 
 /** Fix 10: Versa types its comparison while the chapter is on screen, then the lesson is saved. Plays once per visit. */
 function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
@@ -1766,152 +1727,101 @@ function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
   const done = words >= VERSA_WORDS.length;
   return (
     <>
-      <b style={{ display: 'flex', alignItems: 'center', gap: space[8] }}>
-        <span style={{ width: space[14], height: space[14], borderRadius: 999, background: color.versaPink, flex: 'none' }} />
+      <b style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.title }}>
+        <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.versaPink, flex: 'none' }} />
         Versa · comparing v2 and v3
       </b>
-      <p aria-label={VERSA_WORDS.join(' ')} style={{ fontSize: C.answer[0], lineHeight: px(C.answer[1]), color: color.ink, marginTop: C.answerGap }}>
+      <p aria-label={VERSA_WORDS.join(' ')} style={{ fontSize: C.answer[0], lineHeight: px(C.answer[1]), fontFamily: fontFamily.medium, color: color.ink, marginTop: C.answerGap }}>
         <span aria-hidden>{VERSA_WORDS.slice(0, words).join(' ')}</span>
         {!done && <span aria-hidden className="hs-caret" style={{ color: color.artiBlue }}> |</span>}
       </p>
-      <span
-        style={{
-          marginTop: 'auto',
-          alignSelf: 'flex-start',
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: space[6],
-          padding: `${C.savedPad[0]}px ${C.savedPad[1]}px`,
-          borderRadius: 999,
-          background: color.paper,
-          fontFamily: fontFamily.bold,
-          fontSize: C.saved,
-          opacity: done ? 1 : 0,
-          transition: reduced ? 'none' : `opacity ${play.settle}ms ease-out`,
-        }}
-      >
-        <span style={{ width: space[10], height: space[10], borderRadius: 999, background: color.opusYellow }} />
-        Lesson saved
-      </span>
     </>
   );
 }
 
-function AskChat({ on, reduced }: { on: boolean; reduced: boolean }) {
-  const C = S.askChat;
-  const [step, setStep] = useState(reduced ? 6 : 0);
+/** Ask about one decision (Figma Critique 12079:89453): Arti's answer writes itself while the step is on screen, then you decide. */
+function Critique({ on, reduced }: { on: boolean; reduced: boolean }) {
+  const C = S.critique;
   const [words, setWords] = useState(reduced ? ANSWER_WORDS.length : 0);
   useEffect(() => {
     if (reduced) {
-      setStep(6);
       setWords(ANSWER_WORDS.length);
       return undefined;
     }
-    setStep(0);
     setWords(0);
     if (!on) return undefined;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    let n = 0;
     let tick: ReturnType<typeof setInterval> | undefined;
-    const at = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
-    const run = () => {
-      setStep(0);
-      setWords(0);
-      at(play.aiStep, () => setStep(1));
-      at(play.aiStep * 2, () => setStep(2));
-      at(play.aiStep * 2 + play.aiThink, () => {
-        setStep(3);
-        let n = 0;
-        tick = setInterval(() => {
-          n += 1;
-          setWords(n);
-          if (n < ANSWER_WORDS.length) return;
-          if (tick) clearInterval(tick);
-          at(play.aiStep, () => setStep(4));
-          at(play.aiStep * 2, () => setStep(5));
-          at(play.aiStep * 3, () => setStep(6));
-          at(play.aiStep * 3 + play.aiLoop, run);
-        }, play.aiWord);
-      });
-    };
-    run();
+    const wait = setTimeout(() => {
+      tick = setInterval(() => {
+        n += 1;
+        setWords(n);
+        if (n >= ANSWER_WORDS.length && tick) clearInterval(tick);
+      }, play.aiWord);
+    }, play.aiThink);
     return () => {
-      timers.forEach(clearTimeout);
+      clearTimeout(wait);
       if (tick) clearInterval(tick);
     };
   }, [on, reduced]);
-  const show = (from: number): CSSProperties => ({
-    opacity: step >= from ? 1 : 0,
-    transform: step >= from ? 'none' : `translateY(${C.rise}px)`,
-    transition: reduced ? 'none' : `opacity ${play.settle}ms ease-out, transform ${play.settle}ms ease-out`,
-  });
-  const pill = (bg: string, pad: readonly number[], radius: number): CSSProperties => ({
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: space[8],
-    background: bg,
-    padding: `${pad[0]}px ${pad[1]}px`,
-    borderRadius: radius,
-  });
-  const dot = (c: string) => <span aria-hidden style={{ width: C.dot, height: C.dot, borderRadius: 999, background: c, flex: 'none' }} />;
-  const writing = step === 3 && words < ANSWER_WORDS.length;
+  const done = words >= ANSWER_WORDS.length;
   return (
     <div
       role="group"
       aria-label={CHAT_SUMMARY}
-      style={{
-        boxSizing: 'border-box',
-        width: '100%',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: C.gap,
-        padding: `${C.pad[0]}px ${C.pad[1]}px`,
-        borderRadius: C.radius,
-        background: color.white,
-        boxShadow: `0 ${shadow.preview.offsetY}px ${shadow.preview.blur}px ${alpha(color.previewShadow, shadow.preview.opacity)}`,
-        color: color.ink,
-      }}
+      style={{ boxSizing: 'border-box', width: '100%', minHeight: C.box[3], padding: C.pad, borderRadius: C.radius, background: color.white, color: color.ink, display: 'flex', flexDirection: 'column' }}
     >
-      <div aria-hidden style={{ display: 'flex', flexDirection: 'column', gap: C.gap }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], ...show(1) }}>
-          <span style={{ ...pill(color.chip, C.chipPad, C.attachRadius), fontSize: C.small, fontFamily: fontFamily.medium }}>cafe-home-v2.png</span>
-          <span style={{ ...pill(color.ink, C.bubblePad, C.bubbleRadius), color: color.white, fontSize: C.question, fontFamily: fontFamily.medium }}>Does pickup stand out?</span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space[8], minHeight: C.answerHeight, ...show(2) }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.small, fontFamily: fontFamily.bold }}>
-            <span style={{ width: 0, height: 0, borderLeft: `${C.mark[0] / 2}px solid transparent`, borderRight: `${C.mark[0] / 2}px solid transparent`, borderBottom: `${C.mark[1]}px solid ${color.artiBlue}` }} />
-            {step === 2 ? 'Arti is looking at your screen' : 'Arti · looked at your screen'}
-            {step === 2 && <Dots />}
-          </div>
-          {step >= 3 && (
-            <p style={{ fontSize: C.body[0], lineHeight: px(C.body[1]) }}>
-              {ANSWER_WORDS.slice(0, words).join(' ')}
-              {writing && <span className="hs-caret" style={{ display: 'inline-block', width: C.caret[0], height: C.caret[1], marginLeft: space[2], verticalAlign: 'middle', background: color.artiBlue }} />}
-            </p>
-          )}
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.small, fontFamily: fontFamily.medium, color: color.secondaryText, ...show(5) }}>
-          {dot(color.artiBlue)}
-          Saved to v2 notes
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: space[6], padding: `${C.decidedPad[0]}px ${C.decidedPad[1]}px`, borderRadius: C.decidedRadius, background: color.guidance, ...show(6) }}>
-          <b style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.small }}>
-            {dot(color.ink)}
-            You decided · v3
-          </b>
-          <span style={{ fontSize: C.question }}>Keep pickup filled. Make “View menu” a text link with an arrow.</span>
-        </div>
+      <b aria-hidden style={{ fontSize: C.title }}>Does pickup stand out?</b>
+      <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: space[8], marginTop: C.gap }}>
+        <span
+          style={{
+            width: C.badge,
+            height: C.badge,
+            borderRadius: 999,
+            background: color.ink,
+            color: color.white,
+            display: 'grid',
+            placeItems: 'center',
+            fontSize: C.badgeNumber,
+            fontFamily: fontFamily.bold,
+            flex: 'none',
+          }}
+        >
+          1
+        </span>
+        <b style={{ fontSize: C.head }}>Pickup reads first.</b>
       </div>
+      <p aria-hidden style={{ fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap, minHeight: C.p[1] * 4 }}>
+        {ANSWER_WORDS.slice(0, words).join(' ')}
+        {!done && <span className="hs-caret" style={{ color: color.artiBlue }}> |</span>}
+      </p>
+      <span
+        aria-hidden
+        style={{
+          alignSelf: 'flex-start',
+          marginTop: C.chipGap,
+          padding: `${C.chipPad[0]}px ${C.chipPad[1]}px`,
+          borderRadius: 999,
+          background: color.opusYellow,
+          fontSize: C.chip,
+          fontFamily: fontFamily.bold,
+          opacity: done ? 1 : 0,
+          transition: reduced ? 'none' : `opacity ${play.settle}ms ease-out`,
+        }}
+      >
+        You decide what to change
+      </span>
     </div>
   );
 }
 
-const INDEXES = Array.from({ length: LAST + 1 }, (_, i) => i);
+const INDEXES = Array.from({ length: LAST - FIRST + 1 }, (_, i) => FIRST + i);
 
 /** Pattern 05 · Crew mosaic, the existing 288 tile, edge to edge from a stable origin (as CrewMosaic). */
-function Mosaic() {
+function Mosaic({ height }: { height: number }) {
   const tile = S.pattern.tile;
   const cols = Math.ceil((STAGE_W * 3) / tile);
-  const rows = Math.ceil(STAGE_H / tile);
+  const rows = Math.ceil(height / tile);
   const tiles: ReactNode[] = [];
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++)

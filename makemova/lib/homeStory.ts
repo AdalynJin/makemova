@@ -22,33 +22,15 @@ export const smooth = (v: number) => {
 export const ease = (t: number) => t * t * t * (t * (6 * t - 15) + 10);
 const span = ([from, length]: readonly number[], t: number) => smooth((t - from) / length);
 
-export function heroExpansion(width: number, t: number) {
-  const p = smooth(t);
-  const a = S.heroArch;
-  return {
-    x: mix(width - a.right, 0, p),
-    y: mix(a.top, 0, p),
-    w: mix(a.width, width, p),
-    h: mix(a.height, S.stage.height, p),
-    r: mix(a.radius, 0, p),
-  };
-}
-
 export const owners = S.owners as unknown as ActorName[][];
 
-export function introLayout(width: number, index: number) {
+export function introLayout(index: number) {
   const L = S.intro;
-  const total = Math.min(L.maxContent, width - S.stage.sideMargin);
-  const boardW = (total - L.gap) * L.visual;
-  const copyW = total - L.gap - boardW;
-  const origin = (width - total) / 2;
-  const side: 'right' | 'left' = index % 2 === 0 ? 'right' : 'left';
-  const board = { x: side === 'right' ? origin + copyW + L.gap : origin, y: L.boardTop, w: boardW, h: L.boardHeight };
-  const copy = { x: side === 'right' ? origin : origin + boardW + L.gap, y: L.copyTop, w: copyW, h: L.copyHeight };
-  const scale = Math.min(boardW / L.inner[0], L.scaleMost);
-  const ox = board.x + (boardW - L.inner[0] * scale) / 2;
-  const oy = board.y + (L.boardHeight - L.innerFit * scale) / 2;
-  return { side, board, copy, gap: L.gap, scale, ox, oy };
+  const [x, y, w, h] = L.boards[index as 2 | 3 | 4];
+  const side: 'right' | 'left' = x > L.copyX[index as 2 | 3 | 4] ? 'right' : 'left';
+  const board = { x, y, w, h };
+  const copy = { x: L.copyX[index as 2 | 3 | 4], y, w: L.copyWidth, h };
+  return { side, board, copy, scale: 1, ox: x, oy: y };
 }
 
 export const actorParticipates = (name: ActorName, from: number, to: number) =>
@@ -62,15 +44,11 @@ export function arrival(t: number) {
 /** The outgoing board is gone before the next one starts: two rounded boards never show together. */
 export const boardOpacity = (t: number, outgoing: boolean) => (outgoing ? 1 - smooth(t / S.arrival.out) : arrival(t).board);
 
-export function footerLayout(width: number): Record<ActorName, Pose> {
+export function footerLayout(): Record<ActorName, Pose> {
   const F = S.footer;
-  const total = Math.min(F.span, width - F.margin);
   const frameW = S.actor.frame[0];
   return Object.fromEntries(
-    ACTORS.map((name, i) => [
-      name,
-      [(width - total) / 2 + (total * (i + 0.5)) / 4 - F.width / 2, F.top - (F.width * S.footBaselines[name]) / frameW, F.width],
-    ]),
+    ACTORS.map((name) => [name, [F.centres[name] - F.width / 2, F.top - (F.width * S.footBaselines[name]) / frameW, F.width]]),
   ) as Record<ActorName, Pose>;
 }
 
@@ -115,17 +93,18 @@ export function wordLayout(width: number): Glyph[] {
   const ws = W.ratios.map((r) => r * W.height);
   const total = ws.reduce((a, b) => a + b, 0) + 3 * W.gap;
   let x = (width - total) / 2;
-  const homeX = [W.homeX[0], Math.max(W.homeXMin, width * W.homeX[1]), width - W.homeX[2], width - W.homeX[3]];
   return ws.map((w, i) => {
-    const g = { letter: 'mova'[i], x, y: W.top, w, h: W.height, homeX: homeX[i], homeY: W.homeY[i] };
+    const g = { letter: 'mova'[i], x, y: W.top, w, h: W.height, homeX: W.home[i][0], homeY: W.home[i][1] };
     x += w + W.gap;
     return g;
   });
 }
 
+/** Placed, a letter fills its slot; at home it is the smaller 100-tall letter. */
 export function glyphPosition(word: Glyph[], index: number, placed: boolean): Box {
   const g = word[index];
-  return { x: placed ? g.x : g.homeX, y: placed ? g.y : g.homeY, w: g.w, h: g.h };
+  const k = placed ? 1 : S.word.homeHeight / S.word.height;
+  return { x: placed ? g.x : g.homeX, y: placed ? g.y : g.homeY, w: g.w * k, h: g.h * k };
 }
 
 /** Hex colour mix, for the slab plane. */
