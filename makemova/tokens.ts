@@ -748,6 +748,7 @@ export const puzzleLetters = {
 
 /** Homepage motion: durations in ms, distances in px or SVG units, curves as cubic-bezier. */
 export const play = {
+  guideNext: 3500, // scroll guide: how long the bubble names the next section after you reach a new one
   handoffSettle: 300, // stacked page: place the hero → Get help Mate once the page has laid out
   aiThink: 1200, // Ask chapter: Arti looks before the answer writes itself
   aiWord: 45, // per word while the note writes itself
@@ -1199,6 +1200,13 @@ export const story = {
   // melt (2026-12-09): with the same travel the hero dissolves into Get help: its pattern fades out, the arch sinks
   // (px) and fades by `fade`, and a paper wash rises from the hero's bottom from wash[0] to wash[1] % of its height.
   /** Mate's landing spot on the stacked page (phones, tablets): art width, inset from the strip's top right. */
+  /**
+   * Scroll guide (2026-12-09): from Bring your work on, Mate · Lead the way leaves the board and rides beside the
+   * scrollbar, level with how far down the page you are, saying where you are and what comes next. Click: next section.
+   * art: sticker px; right/top/bottom: px from the scroll area's edges; fly: share of the 2 → 3 travel it flies over;
+   * fadeAt: share of a window before the last section where it hands over to the crew on the footer.
+   */
+  guide: { art: 72, right: 6, top: 76, bottom: 16, fly: 0.4, fadeAt: 0.5, gap: 2, bubble: { size: 12, small: 11, pad: [6, 10], radius: 14, width: 150 }, layer: 5 }, // top leaves room for the bubble over Mate's head
   landing: { tablet: [150, 48, 56], desktop: [170, 96, 24] }, // [art width, right inset, top inset] below xl (phones zoom the 768 page), xl up
   /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */
   confetti: { count: 28, piece: [8, 14], spread: 700 },
@@ -1207,7 +1215,7 @@ export const story = {
   /** A faint glow round each step's board in its crew colour, breathing slowly. */
   glow: { 2: '#FF8A1F4D', 3: '#FF9CCB59', 4: '#2F55FF29', 5: '#FFE14D66' },
   /** Footer: Versa and Arti carry their props (magnifier, ruler) as stickers, placed in the 233 × 245 frame so their shoes sit on the same line. */
-  footerProps: { versa: [-8.5, 17, 250, 250], arti: [0, 24.5, 233, 229] },
+  footerProps: { versa: [-46, -58, 325, 325], arti: [-35, -44.5, 303, 298] }, // 1.3× the first cut (2026-12-09, user: as big as Mate and Opus), shoes kept on the same line
   footer: { centres: { mate: 405, opus: 615, versa: 825, arti: 1035 }, width: 160, top: 1301, lift: 0, offstage: 80, walk: 2200, stagger: 160, arriveAt: 0.35, lean: 4, settle: 300, step: 340 }, // shoes on the footer's edge; they walk in from both sides (walk ms, one stride = step ms) and stand together in the middle // gather: how far each role steps toward the pointer; reach: how far above the footer the pointer counts // Crew line-up 12079:90204: shoes on the footer's top edge
   /** Where each role's visible shoe outline sits in its 233 × 245 frame (artwork-aware, SVG meet mapping). */
   footBaselines: {

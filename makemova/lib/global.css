@@ -220,3 +220,5 @@
   .hs .hs-dots i, .hs .hs-caret, .hs .hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
   .hs .hs-tool-cost { opacity: 1; }
 }
+/* Scroll guide: the bubble pops when it says something new. */
+.hs .hs-guide-bubble.hs-hop { animation: hs-bubble 0.4s ease-out both; }
