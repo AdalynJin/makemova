@@ -37,7 +37,7 @@ import {
 import { FAQS } from '@/lib/faqs';
 import { useEvery, useGlide, useReducedMotion } from '@/lib/motion';
 import { alpha, asset, stickerShadow } from '@/lib/ui';
-import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, play, size, space, story as S } from '@/tokens';
+import { artiGlass, border, color, compareJelly, crewLayers, imageCompare, fontFamily, play, size, space, story as S } from '@/tokens';
 
 /**
  * Homepage (web, desktop), as the approved Figma strip Homepage v4 (12079:89218, 2026-12-08):
@@ -141,6 +141,18 @@ const pill = (dark: boolean, extra: CSSProperties = {}): CSSProperties => ({
   ...extra,
 });
 const white = (extra: CSSProperties = {}): CSSProperties => ({ background: color.white, borderRadius: S.card.radius, ...extra });
+/** A button that is only its sticker. */
+const bare: CSSProperties = { display: 'block', background: 'none', border: 0, padding: 0, margin: 0, cursor: 'pointer' };
+/** Click and hover feedback for a sticker role (hs-hop): it jumps once, then goes back to its idle cheer. Hover hops from JS, not :hover, so a resting pointer never freezes the idle or swallows a click. */
+const hopEl = (el: Element | null | undefined) => {
+  if (!(el instanceof HTMLElement)) return;
+  el.classList.remove('hs-hop');
+  void el.offsetWidth;
+  el.classList.add('hs-hop');
+};
+const endHop = (e: { currentTarget: HTMLElement; animationName: string }) => {
+  if (e.animationName === 'hs-jump') e.currentTarget.classList.remove('hs-hop');
+};
 
 /* ── A role on the stage ─────────────────────────────────── */
 
@@ -241,16 +253,22 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const jelly = useRef<ImageCompareHandle>(null);
   const helpers = useRef<CrewHandle>(null);
   const travelMate = useRef<MateTravelHandle>(null);
+  /** The section the scroll guide's click goes to. */
+  const guideNext = useRef<() => void>(() => {});
   const [scene, setScene] = useState(FIRST);
   const [version, setVersion] = useState(3);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
   const [compareBox, setCompareBox] = useState<[number, number]>([616, 393]);
   const chosen = useRef(false);
+  /** Where the visitor left the compare line, and whether the story is sliding it to v3 on the way to the café project. */
+  const compareAt = useRef<number>(imageCompare.start);
+  const wiping = useRef(false);
 
   useImperativeHandle(ref, () => ({ go: (i: number) => goRef.current(i) }));
 
   // Arti (compare) leans after the jelly line and hops when v3 is chosen, as Versa did on the old compare visual.
   const onCompare = (p: number) => {
+    if (!wiping.current) compareAt.current = p;
     const arti = root.current?.querySelector<HTMLElement>('[data-hs="compare-arti"]');
     if (arti && !reduced) arti.style.transform = `rotate(${(p - 0.5) * 2 * S.compare.lean}deg)`;
     const picked = p * 100 <= play.pickedAt;
@@ -280,8 +298,18 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       copies[i] = q(`copy-${i}`);
       inners[i] = q(`inner-${i}`);
     });
+    const floatIn = `opacity ${S.copyEase.ms}ms ${S.copyEase.ease}, transform ${S.copyEase.ms}ms ${S.copyEase.ease}`;
+    // Only arriving copy trails the scroll; leaving copy follows it at once, so two chapters' text never overlap.
+    // A scene that just became visible starts from its own resting values, not from a stale fade.
+    const shown = new Set<number>();
+    const boardIn = `opacity ${S.boardEase.ms}ms ${S.copyEase.ease}, transform ${S.boardEase.ms}ms ${S.copyEase.ease}`;
+    const trail = (el: HTMLElement | undefined, arriving: boolean, how = floatIn) => {
+      if (el) el.style.transition = arriving && !reduced ? how : 'none';
+    };
     const edges = qa('[data-hs-edge]');
     const surface = q('surface');
+    const cafeShot = el.querySelector<HTMLElement>('[data-hs="cafe-shot"]');
+    let wipeTo = -1;
     const imageBox = q('image');
     const pin = q('pin');
     const glass = q('glass');
@@ -304,6 +332,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let autoPinned = false;
     let unit = 1;
     let progress = FIRST;
+    /** The café screen trails the story a little, so its slide from board to board stays calm even after a quick snap. */
+    let screenAt = FIRST;
     let desired = FIRST;
     let raf = 0;
     let active = -1;
@@ -369,10 +399,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const compare = poseOf(4).image;
       setCompareBox((c) => (Math.abs(c[0] - compare[2]) < 0.5 && Math.abs(c[1] - compare[3]) < 0.5 ? c : [compare[2], compare[3]]));
       layoutWord();
-      unit = scrollUnit(window.innerHeight, h);
+      unit = scrollUnit(h);
       story.style.height = px(unit * (LAST - FIRST) + h);
       desired = toChapter(scroller.scrollTop);
       handoff = handoffOf();
+      measureGuide();
       requestRender();
     };
 
@@ -415,6 +446,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const W = width();
       setSceneState(state);
       const outgoing = 1 - smooth(travel / S.arrival.copyOut);
+      const si = Math.min(LAST - 1, Math.floor(screenAt));
+      const sTravel = chapterPhase(screenAt >= LAST ? 1 : screenAt - si);
+      // Arriving copy waits for the café screen to pass, so the screen never slides over words.
+      const copyIn = arrivalOf(si < i ? 0 : si === i ? Math.min(travel, sTravel) : travel).copy;
 
       scenes.forEach((s, n) => {
         const j = INDEXES[n];
@@ -423,7 +458,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         s.style.visibility = present ? 'visible' : 'hidden';
         s.style.opacity = '1';
         s.style.transform = 'none';
-        let readable = source ? outgoing : arrive.copy;
+        let readable = source ? outgoing : copyIn;
+        trail(INTRO[j] ? copies[j] : s, present && !source && shown.has(j));
+        if (INTRO[j]) trail(boards[j], present && !source && shown.has(j), boardIn);
+        if (present) shown.add(j);
+        else shown.delete(j);
         if (INTRO[j]) {
           const amount = boardOpacity(travel, source);
           boards[j].style.opacity = String(amount);
@@ -458,23 +497,39 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       });
 
       // The shared café screen arrives with the board, before the role's colour spreads and the copy shows.
-      const move = smooth((travel - S.surface.start) / S.surface.span);
-      let c = box(a.card, b.card, move);
-      let im = box(a.image, b.image, move);
-      if ((i === 2 || i === 3 || i === 4) && travel > 0) {
+      const move = smooth((sTravel - S.surface.start) / S.surface.span);
+      const sa = si === i ? a : poseOf(si);
+      const sb = si === i ? b : poseOf(si + 1);
+      let c = box(sa.card, sb.card, move);
+      let im = box(sa.image, sb.image, move);
+      if ((si === 2 || si === 3 || si === 4) && sTravel > 0) {
         const zoom = 1 + S.surface.zoom * Math.sin(Math.PI * move);
         c = [c[0] - (c[2] * (zoom - 1)) / 2, c[1] - (c[3] * (zoom - 1)) / 2, c[2] * zoom, c[3] * zoom];
         im = im.map((v) => v * zoom);
       }
       rect(surface, c);
       rect(imageBox, im);
+      // Step 3 → 4: wherever the compare line was left, it slides right to left until the screen is all v3,
+      // the same screen the café project opens on, so the change reads as one wipe rather than a cut.
+      if (i === LAST - 1 && jelly.current) {
+        wiping.current = travel > 0;
+        if (travel > 0) {
+          const to = compareAt.current * (1 - smooth(travel / S.compare.wipe));
+          if (Math.abs(to - wipeTo) > 0.001) {
+            wipeTo = to;
+            jelly.current.glide(to);
+          }
+        } else wipeTo = -1;
+      }
+      // The café project's own screen stays hidden while the travelling screen flies in over it, so only one shows.
+      if (cafeShot) cafeShot.style.opacity = si === LAST - 1 && sTravel < S.surface.handoff[0] ? '0' : '1';
       // On Get help the café screen is not there yet: it fades in as it flies to step 1.
       // In the café project (step 4) it lands on the versions preview, then gives way to the board's own screen.
       const fade =
-        i === FIRST
-          ? smooth((travel - S.surface.start) / S.surface.span)
-          : i === LAST - 1
-            ? 1 - smooth((travel - S.surface.handoff[0]) / S.surface.handoff[1])
+        si === FIRST
+          ? smooth((sTravel - S.surface.start) / S.surface.span)
+          : si === LAST - 1
+            ? 1 - smooth((sTravel - S.surface.handoff[0]) / S.surface.handoff[1])
             : 1;
       surface.style.opacity = String(fade);
       surface.style.visibility = fade > 0.001 ? 'visible' : 'hidden';
@@ -543,6 +598,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         }
       });
       paintHandoff();
+      paintGuide(i, travel, state);
+      paintRelease();
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
       surface.style.pointerEvents = canUse && fade > 0.5 ? 'auto' : 'none';
@@ -580,6 +637,89 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const b = art.getBoundingClientRect();
       travelMate.current?.paint({ x: a.left, y: a.top, w: a.width }, { x: b.left, y: b.top, w: b.width }, handoff);
     }
+    /*
+     * Scroll guide: from Bring your work on, Mate · Lead the way leaves the board (over the first part of the 2 → 3
+     * travel) and rides beside the scrollbar, level with how far down the page you are. Its bubble says what comes next.
+     */
+    const guide = q('guide');
+    const guideArt = q('guide-art');
+    const guideSticker = q('guide-sticker');
+    const guidePlain = q('guide-plain');
+    const guideBubble = q('guide-bubble');
+    const lead = q('lead-mate');
+    const Gd = S.guide;
+    let guideAt = -1;
+    const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[] };
+    const measureGuide = () => {
+      const b = scroller.getBoundingClientRect();
+      guideBox.rect = { left: b.left, top: b.top };
+      guideBox.room = scroller.scrollHeight - scroller.clientHeight;
+      guideBox.tops = pages.map((k) => topOf(k));
+    };
+    const pages = qa('[data-hs-page]')
+      .map((e) => Number(e.dataset.hsPage))
+      .filter((k) => k > LAST);
+    function paintGuide(i: number, travel: number, state: number) {
+      // Sizes are measured on layout (guideBox), so a scroll frame only writes styles and never forces a layout.
+      const r = guideBox.rect;
+      const room = guideBox.room;
+      const f = room > 0 ? clamp(scroller.scrollTop / room) : 0;
+      const artH = Gd.art * Gd.ratio;
+      const dock = {
+        x: r.left + scroller.clientWidth - Gd.right - Gd.art,
+        y: r.top + Gd.top + f * (scroller.clientHeight - Gd.top - Gd.bottom - artH),
+        w: Gd.art,
+        h: artH,
+      };
+      // Where it is: a pinned step while the story runs, then the plain page under the window's middle.
+      let at = state;
+      pages.forEach((k, n) => {
+        if (guideBox.tops[n] <= scroller.scrollTop + scroller.clientHeight * Gd.fadeAt) at = k;
+      });
+      const flight = progress < 2 ? 0 : i === 2 ? smooth(travel / Gd.fly) : 1;
+      // Near the bottom it hands over to the crew on the footer.
+      const away = smooth(1 - (room - scroller.scrollTop) / (scroller.clientHeight * Gd.fadeAt));
+      lead.style.visibility = flight > 0 ? 'hidden' : '';
+      if (flight <= 0 || away >= 1) {
+        guide.style.visibility = 'hidden';
+        return;
+      }
+      let p: { x: number; y: number; w: number; h: number } = dock;
+      if (flight < 1) {
+        const a = lead.getBoundingClientRect();
+        p = { x: mix(a.left, dock.x, flight), y: mix(a.top, dock.y, flight), w: mix(a.width, dock.w, flight), h: mix(a.height, dock.h, flight) };
+      }
+      guide.style.visibility = 'visible';
+      guide.style.opacity = String(1 - away);
+      guide.style.transform = `translate(${p.x}px,${p.y}px)`;
+      guideArt.style.width = px(p.w);
+      guideArt.style.height = px(p.h);
+      // The board's sticker (white edge) turns into the plain guide on the way to the scrollbar.
+      guideSticker.style.opacity = String(1 - flight);
+      guidePlain.style.opacity = String(flight);
+      guideBubble.style.opacity = String(smooth((flight - 0.7) / 0.3));
+      const next = Math.min(LABELS.length - 1, at + 1);
+      if (at !== guideAt) {
+        guideAt = at;
+        // A section without its own page (Make mova, the last call) is reached by scrolling to it.
+        const target = next <= LAST || pages.includes(next) ? next : pages.find((k) => k > next);
+        guideNext.current = () =>
+          target === undefined ? scroller.scrollTo({ top: room, behavior: 'smooth' }) : goRef.current(target);
+      }
+    }
+    // The café project → Meet your four helpers: as the pinned steps scroll away, they fade under a paper wash rising
+    // from the bottom and the café's yellow circle slides back out, so the steps hand over to the page without a hard edge.
+    const releaseWash = q('release-wash');
+    const releaseEdge = el.querySelector<HTMLElement>(`[data-hs-edge="${LAST}"]`);
+    function paintRelease() {
+      const e = smooth((scroller.scrollTop - topOf(LAST)) / (scroller.clientHeight * S.release.span));
+      releaseWash.style.transform = `scaleY(${e})`;
+      stage.style.opacity = String(1 - S.release.fade * e);
+      if (releaseEdge && e > 0) {
+        releaseEdge.style.opacity = String(1 - e);
+        releaseEdge.style.translate = `${S.edgeTravel * e}px ${S.edgeTravel * e}px`;
+      } else if (releaseEdge) releaseEdge.style.translate = '';
+    }
     const setHandoff = () => {
       const was = handoff;
       handoff = handoffOf();
@@ -592,22 +732,33 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         progress = reduced ? desired : mix(progress, desired, S.follow);
         if (Math.abs(progress - desired) < S.settle) progress = desired;
       }
+      screenAt = reduced ? progress : mix(screenAt, progress, S.surface.follow);
+      if (Math.abs(screenAt - progress) < S.settle) screenAt = progress;
       draw();
-      if (Math.abs(progress - desired) > S.settle && !holdInput) raf = requestAnimationFrame(tick);
+      if ((Math.abs(progress - desired) > S.settle && !holdInput) || screenAt !== progress) raf = requestAnimationFrame(tick);
     };
     const requestRender = () => {
       if (!raf) raf = requestAnimationFrame(tick);
     };
-    // When the scroll stops between two steps, glide on to the nearest whole step so nothing is left half drawn.
+    // When the scroll stops mid-way between two steps, glide on to the next whole step in the direction you were
+    // scrolling (back only if you barely moved), so nothing is left half drawn. Inside a step's hold it stays put.
     let snapTimer = 0;
+    let lastTop = scroller.scrollTop;
+    let heading = 1;
     const snap = () => {
       const top = scroller.scrollTop;
       if (holdInput || letterHeld() || top <= story.offsetTop || top >= topOf(LAST)) return;
       const at = toChapter(top);
-      const near = Math.round(at);
-      if (Math.abs(at - near) > S.snapSlack) go(near);
+      const phase = chapterPhase(at - Math.floor(at));
+      if (phase <= S.snapSlack || phase >= 1 - S.snapSlack) return;
+      const from = Math.floor(at);
+      if (heading > 0) go(phase < S.snapBack ? from : from + 1);
+      else go(phase > 1 - S.snapBack ? from + 1 : from);
     };
     const onScroll = () => {
+      const top = scroller.scrollTop;
+      if (top !== lastTop) heading = top > lastTop ? 1 : -1;
+      lastTop = top;
       setHandoff();
       desired = toChapter(scroller.scrollTop);
       requestRender();
@@ -924,7 +1075,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const asked = Number(new URLSearchParams(window.location.search).get('scene'));
     if (Number.isFinite(asked) && asked >= FIRST && asked <= LAST) {
       scroller.scrollTo({ top: topOf(asked), behavior: 'instant' });
-      desired = progress = asked;
+      desired = progress = screenAt = asked;
       draw();
     }
 
@@ -1111,7 +1262,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {options.pattern && (
         <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
           {/* The hero's pattern fades out as the page scrolls into Get help (meltHero). */}
-          <div id={i === 0 ? 'hero-pattern' : undefined} style={{ position: 'absolute', inset: 0 }}>
+          <div id={i === 0 ? 'hero-pattern' : undefined} style={{ position: 'absolute', inset: 0, willChange: i === 0 ? 'opacity' : undefined }}>
             <Mosaic height={height * 2} />
           </div>
         </div>
@@ -1232,7 +1383,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         S.hero.height,
         <>
           {/* Figma: Mate arch and Hero · Mate looks (interactive): the same arch and Mate as the stacked page. Drawn first so the title's hover and drag stay on top. */}
-          <div id="hero-arch" style={abs(0, 0, { width: STAGE_W, height: S.hero.height, pointerEvents: 'none' })}>
+          <div id="hero-arch" style={abs(0, 0, { width: STAGE_W, height: S.hero.height, pointerEvents: 'none', willChange: 'transform, opacity' })}>
             <HeroArch />
           </div>
           <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>
@@ -1257,6 +1408,24 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {/* Get help, then How a project works: the pinned part. One café screen travels between the three steps. */}
       <div data-hs="story" style={{ position: 'relative' }}>
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
+          {/* Rises as the pinned steps scroll away (paintRelease): the café step dissolves into the next page. */}
+          <div
+            data-hs="release-wash"
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: `${S.release.height}%`,
+              zIndex: S.release.layer,
+              background: `linear-gradient(to bottom, ${alpha(color.paper, 0)}, ${alpha(color.paper, 0.9)} 45%, ${color.paper})`,
+              transform: 'scaleY(0)',
+              transformOrigin: '50% 100%',
+              willChange: 'transform',
+              pointerEvents: 'none',
+            }}
+          />
           {/* One flat crew shape per step on the window's edge, in that step's soft colour only (design system: pattern at the edges, space for the work). */}
           {Object.entries(EDGE).map(([j, e]) => {
             const from = [e.at.left !== undefined ? -1 : e.at.right !== undefined ? 1 : 0, e.at.top !== undefined ? -1 : e.at.bottom !== undefined ? 1 : 0];
@@ -1282,7 +1451,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               />
             );
           })}
-          <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate' }}>
+          <div
+            data-hs="stage"
+            style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate', willChange: 'transform, opacity' }}
+          >
             {chapter(
               1,
               <>
@@ -1341,14 +1513,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     )}
                     <b style={abs(S.brief.caption[0], S.brief.caption[1], { fontSize: S.brief.caption[2] })}>Your screen and goal stay side by side</b>
                     {/* Mate · Lead the way (30 moods): flag up, feet on the board's top-right edge. */}
-                    <div className="hs-hooray" style={abs(S.brief.mate[0], S.brief.mate[1], { width: S.brief.mate[2], height: S.brief.mate[3] })}>
+                    <button
+                      type="button"
+                      data-hs="lead-mate"
+                      aria-label="Say hi to Mate"
+                      className="hs-hooray"
+                      onClick={(e) => hopEl(e.currentTarget)}
+                      onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
+                      style={abs(S.brief.mate[0], S.brief.mate[1], { ...bare, width: S.brief.mate[2], height: S.brief.mate[3] })}
+                    >
                       <Image
                         source={asset.mateLead}
                         accessibilityLabel="Mate leading the way with a flag"
                         style={{ width: '100%', height: '100%' }}
                         contentFit="contain"
                       />
-                    </div>
+                    </button>
                   </>,
                 )}
                 {copy(
@@ -1376,14 +1557,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     </div>
                     <b style={abs(S.critique.caption[0], S.critique.caption[1], { fontSize: S.critique.caption[2] })}>Feedback is pinned to what is visible</b>
                     {/* Versa · critique holds the magnifier upright, feet on the answer card; the lens flies out of this hand. */}
-                    <div data-hs="ask-versa" style={abs(S.critique.versa[0], S.critique.versa[1], { width: S.critique.versa[2], height: S.critique.versa[3] })}>
+                    <button
+                      type="button"
+                      data-hs="ask-versa"
+                      aria-label="Say hi to Versa"
+                      className="hs-hooray"
+                      onClick={(e) => hopEl(e.currentTarget)}
+                      onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
+                      style={abs(S.critique.versa[0], S.critique.versa[1], { ...bare, width: S.critique.versa[2], height: S.critique.versa[3] })}
+                    >
                       <Image
                         source={asset.versaMagnifier}
                         accessibilityLabel="Versa holding a magnifier"
                         style={{ width: '100%', height: '100%' }}
                         contentFit="contain"
                       />
-                    </div>
+                    </button>
                   </>,
                 )}
                 {copy(
@@ -1453,11 +1643,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       <VersaAnswer on={scene === 4} reduced={reduced} />
                     </div>
                     {/* Arti · compare holds the ruler upright, feet on the board's top edge. */}
-                    <div
+                    <button
+                      type="button"
                       data-hs="compare-arti"
+                      aria-label="Say hi to Arti"
                       className="hs-hooray"
-                      onAnimationEnd={(e) => e.currentTarget.classList.remove('hs-hop')}
-                      style={abs(S.compare.arti[0], S.compare.arti[1], { width: S.compare.arti[2], height: S.compare.arti[3] })}
+                      onClick={(e) => hopEl(e.currentTarget)}
+                      onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
+                      style={abs(S.compare.arti[0], S.compare.arti[1], { ...bare, width: S.compare.arti[2], height: S.compare.arti[3] })}
                     >
                       <Image
                         source={asset.artiRuler}
@@ -1465,7 +1659,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                         style={{ width: '100%', height: '100%' }}
                         contentFit="contain"
                       />
-                    </div>
+                    </button>
                   </>,
                 )}
                 {copy(
@@ -1534,7 +1728,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                           );
                         })}
                       </div>
-                      <div style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
+                      <div data-hs="cafe-shot" style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
                         <Image
                           source={CAFE[version]}
                           accessibilityLabel={`Café project screen, version ${version}`}
@@ -1761,7 +1955,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   key={name}
                   type="button"
                   aria-label={`${title}, ${job}. ${body} Say hi.`}
-                  onClick={() => helpers.current?.greet(name)}
+                  onClick={(e) => {
+                    helpers.current?.greet(name);
+                    hopEl(e.currentTarget.querySelector('[data-hs-sticker]'));
+                  }}
                   style={{
                     position: 'relative',
                     width: C.card[0],
@@ -1783,19 +1980,25 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   <p style={{ color: 'inherit', fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap }}>{body}</p>
                   {(name === 'versa' || name === 'arti') && (
                     // Versa · critique with the magnifier, Arti · compare with the ruler: the same stickers as on the steps.
-                    <Image
-                      source={name === 'versa' ? asset.versaMagnifier : asset.artiRuler}
-                      accessibilityLabel=""
-                      style={
-                        abs(C.stickers[name][0], C.stickers[name][1], {
-                          width: C.stickers[name][2],
-                          height: C.stickers[name][3],
-                          zIndex: 1,
-                          pointerEvents: 'none',
-                        }) as object
-                      }
-                      contentFit="contain"
-                    />
+                    <div
+                      data-hs-sticker=""
+                      className="hs-hooray hs-sway"
+                      onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
+                      style={abs(C.stickers[name][0], C.stickers[name][1], {
+                        width: C.stickers[name][2],
+                        height: C.stickers[name][3],
+                        zIndex: 1,
+                        pointerEvents: 'none',
+                      })}
+                    >
+                      <Image
+                        source={name === 'versa' ? asset.versaMagnifier : asset.artiRuler}
+                        accessibilityLabel=""
+                        style={{ width: '100%', height: '100%' }}
+                        contentFit="contain"
+                      />
+                    </div>
                   )}
                   {name === 'opus' ? (
                     <span
@@ -2136,6 +2339,57 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         </div>
       </div>
       <MateTravel ref={travelMate} />
+      {/* Scroll guide: Mate beside the scrollbar. Click: next section. */}
+      <div
+        data-hs="guide"
+        style={{
+          position: 'fixed',
+          left: 0,
+          top: 0,
+          zIndex: S.guide.layer,
+          visibility: 'hidden',
+          pointerEvents: 'none',
+          willChange: 'transform',
+        }}
+      >
+        <button
+          type="button"
+          data-hs="guide-art"
+          aria-label="Go to the next section"
+          className="hs-hooray"
+          onClick={(e) => {
+            hopEl(e.currentTarget);
+            guideNext.current();
+          }}
+          onAnimationEnd={endHop}
+          onPointerEnter={(e) => hopEl(e.currentTarget)}
+          style={{ ...bare, position: 'relative', width: S.guide.art, height: S.guide.art * S.guide.ratio, pointerEvents: 'auto' }}
+        >
+          {/* Mate says it: a short line just over its head that sways with it (no box, no white edge; user, 2026-12-09). */}
+          <b
+            data-hs="guide-bubble"
+            className="hs-guide-float"
+            style={{
+              position: 'absolute',
+              right: `${S.guide.say[0] * 100}%`,
+              bottom: `calc(100% - ${S.guide.say[1]}px)`,
+              whiteSpace: 'nowrap',
+              fontSize: S.guide.bubble.size,
+              fontFamily: fontFamily.bold,
+              color: color.ink,
+              textShadow: `0 0 ${S.guide.halo}px ${color.paper}, 0 0 ${S.guide.halo}px ${color.paper}`,
+            }}
+          >
+            Keep scrolling ↓
+          </b>
+          <div data-hs="guide-plain" style={{ position: 'absolute', inset: 0 }}>
+            <Image source={asset.mateLeadPlain} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          </div>
+          <div data-hs="guide-sticker" style={{ position: 'absolute', inset: 0 }}>
+            <Image source={asset.mateLead} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          </div>
+        </button>
+      </div>
     </div>
   );
 });
@@ -2260,13 +2514,33 @@ const LiveCrew = forwardRef<
               visibility: 'hidden',
             }}
           >
-            <div style={abs(S.footerProps[name][0], S.footerProps[name][1], { width: S.footerProps[name][2], height: S.footerProps[name][3] })}>
-              <Image
-                source={name === 'versa' ? asset.versaMagnifier : asset.artiRuler}
-                accessibilityLabel=""
-                style={{ width: '100%', height: '100%' }}
-                contentFit="contain"
-              />
+            <div style={{ position: 'absolute', inset: 0 }}>
+              {/* Like Mate and Opus: an idle cheer, a jump on hover and on click, a hello when they arrive. */}
+              <button
+                type="button"
+                aria-label={`Say hi to ${name === 'versa' ? 'Versa' : 'Arti'}`}
+                className="hs-hooray hs-sway"
+                ref={(b) => {
+                  handles.current[name] = b && {
+                    greet: () => !reduced && hopEl(b),
+                    idle: () => {},
+                    glassOut: () => {},
+                    look: () => {},
+                    rest: () => {},
+                  };
+                }}
+                onClick={(e) => hopEl(e.currentTarget)}
+                onAnimationEnd={endHop}
+                onPointerEnter={(e) => hopEl(e.currentTarget)}
+                style={abs(S.footerProps[name][0], S.footerProps[name][1], { ...bare, width: S.footerProps[name][2], height: S.footerProps[name][3] })}
+              >
+                <Image
+                  source={name === 'versa' ? asset.versaMagnifier : asset.artiRuler}
+                  accessibilityLabel=""
+                  style={{ width: '100%', height: '100%' }}
+                  contentFit="contain"
+                />
+              </button>
             </div>
           </div>
         ) : (

@@ -66,6 +66,7 @@ export const asset = {
   peekMatePrivacy: require('@/assets/figma/home/peek-mate-privacy.svg'), // Privacy · In short: Mate peeks holding a lock (12145:84425)
   peekMateTerms: require('@/assets/figma/home/peek-mate-terms.svg'), // Terms · In short: Mate peeks holding a pencil (12149:84425)
   mateLead: require('@/assets/figma/home/mate-lead-the-way.svg'), // Mate · Lead the way (30 moods, 11125:56660), step 1
+  mateLeadPlain: require('@/assets/figma/home/mate-lead-plain.svg'), // the same, without its white sticker edge, cropped to the figure: the scroll guide
   versaMagnifier: require('@/assets/figma/home/versa-magnifier.svg'), // Versa · critique, holding the magnifier upright (12181:79897)
   artiRuler: require('@/assets/figma/home/arti-ruler.svg'), // Arti · compare, holding the ruler upright (12181:79977)
   mateMBase: require('@/assets/figma/home/mate-m-base.svg'), // the ink m Mate stands on in its helper card: the MOVA letter m in ink

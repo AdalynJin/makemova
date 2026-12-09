@@ -78,13 +78,9 @@ export function nearestEdgePose(p: Pose, width: number, height: number = S.stage
 /** Active travel inside a chapter: the finished page holds before `start` and after `end`. */
 export const chapterPhase = (raw: number) => clamp((raw - S.holds.start) / (S.holds.end - S.holds.start));
 
-/**
- * Scroll pixels per chapter. Travel keeps the study's original pace (its 2400vh story, 86% active); only the
- * holds add room.
- */
-export function scrollUnit(viewportHeight: number, availableHeight: number, chapters: number = S.chapters) {
-  const travel = ((viewportHeight * S.legacy.screens - availableHeight) / chapters) * S.legacy.active;
-  return travel / (S.holds.end - S.holds.start);
+/** Scroll pixels per chapter: `step` windows (2026-12-09; was the study's 2400vh pace, about 3.5 windows a step). */
+export function scrollUnit(viewportHeight: number) {
+  return viewportHeight * S.step;
 }
 
 export type Glyph = Box & { letter: string; homeX: number; homeY: number };
