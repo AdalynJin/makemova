@@ -6,8 +6,6 @@ import { DialogPage } from '@/components/DialogPage';
 import { GuideStep } from '@/components/GuideStep';
 import { GuidanceOptions, type GuidanceLevel } from '@/components/GuidanceOptions';
 import { ModalHeader } from '@/components/ModalHeader';
-import { Sticker } from '@/components/Sticker';
-import { size } from '@/tokens';
 
 const stages = [
   ['Brief', 'Set the goal.'],
@@ -19,8 +17,8 @@ const stages = [
 type Props = { visible: boolean; onClose: () => void };
 
 /**
- * Figma: Dialog page · R6 · Quick guide · Four stages (11125:59881). Mate (MOVA · Motion · guide) and
- * Opus · Here’s a guide stand on the card. "Guidance options" opens R6 · Guidance options.
+ * Figma: Dialog page · R6 · Quick guide · Four stages (11125:59881). Only Mate (MOVA · Motion · guide) stands on
+ * the card: one helper per dialog. "Guidance options" opens R6 · Guidance options.
  */
 export function QuickGuide({ visible, onClose }: Props) {
   const [guidance, setGuidance] = useState(false);
@@ -32,13 +30,6 @@ export function QuickGuide({ visible, onClose }: Props) {
         onClose={onClose}
         radius="rounded-10"
         motion="guide"
-        extra={
-          <Sticker
-            crew="opusGuide"
-            width={size.quickGuideOpus}
-            style={{ position: 'absolute', left: size.quickGuideOpusLeft, bottom: '100%' }}
-          />
-        }
       >
         <View className="gap-24 p-24">
           <ModalHeader title="Your project in four stages" onClose={onClose} />

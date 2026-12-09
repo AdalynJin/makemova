@@ -65,8 +65,9 @@ export const asset = {
   heroPreview: require('@/assets/figma/home/workspace-preview.png'),
   tagArch: require('@/assets/figma/home/tag-arch.svg'),
   mateLead: require('@/assets/figma/home/mate-lead-the-way.svg'), // Mate · Lead the way (30 moods, 11125:56660), step 1
-  versaWeighUp: require('@/assets/figma/home/versa-weigh-up.svg'), // Versa · Weigh up (30 moods, 11125:58224), step 3
-  mateMBase: require('@/assets/figma/home/mate-m-base.svg'), // the ink m Mate stands on in its helper card (12126:112)
+  versaMagnifier: require('@/assets/figma/home/versa-magnifier.svg'), // Versa · critique, holding the magnifier upright (12181:79897)
+  artiRuler: require('@/assets/figma/home/arti-ruler.svg'), // Arti · compare, holding the ruler upright (12181:79977)
+  mateMBase: require('@/assets/figma/home/mate-m-base.svg'), // the ink m Mate stands on in its helper card: the MOVA letter m in ink
   heroMarker: require('@/assets/figma/home/marker.svg'),
   tagTriangle: require('@/assets/figma/home/tag-triangle.svg'),
   versionsPreview: require('@/assets/figma/home/versions-preview.png'),

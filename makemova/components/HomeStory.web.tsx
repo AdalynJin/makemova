@@ -101,8 +101,8 @@ const CREW_COLORS: Record<ActorName, string> = { mate: color.mateOrange, versa: 
 const CREW_CARDS: [ActorName, string, string, string][] = [
   ['mate', 'Mate', 'm · make', 'Your guide. Shows the brief and the next step.'],
   ['opus', 'Opus', 'o · teach', 'Explains the why behind a tip.'],
-  ['versa', 'Versa', 'v · compare', 'Lays two versions side by side.'],
-  ['arti', 'Arti', 'a · critique', 'Points out what to improve.'],
+  ['versa', 'Versa', 'v · critique', 'Points out what to improve.'],
+  ['arti', 'Arti', 'a · compare', 'Lays two versions side by side.'],
 ];
 
 type Model = { card: number[]; image: number[]; slab: number[] } & Partial<Record<ActorName, Pose>>;
@@ -245,18 +245,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
   useImperativeHandle(ref, () => ({ go: (i: number) => goRef.current(i) }));
 
-  // Versa watches the jelly line and cheers when v3 is chosen, as on the old compare visual.
+  // Arti (compare) leans after the jelly line and hops when v3 is chosen, as Versa did on the old compare visual.
   const onCompare = (p: number) => {
-    const versa = actors.current.versa;
-    const frame = actorFrames.current.versa;
-    if (versa && frame) {
-      const r = frame.getBoundingClientRect();
-      const imageBox = root.current?.querySelector<HTMLElement>('[data-hs="image"]')?.getBoundingClientRect();
-      if (imageBox) versa.look(imageBox.left + imageBox.width * p, imageBox.top + imageBox.height / 2);
-      else versa.look(r.left, r.top);
-    }
+    const arti = root.current?.querySelector<HTMLElement>('[data-hs="compare-arti"]');
+    if (arti && !reduced) arti.style.transform = `rotate(${(p - 0.5) * 2 * S.compare.lean}deg)`;
     const picked = p * 100 <= play.pickedAt;
-    if (picked && !chosen.current) versa?.greet();
+    if (picked && !chosen.current && arti && !reduced) {
+      arti.classList.remove('hs-hop');
+      void arti.offsetWidth;
+      arti.classList.add('hs-hop');
+    }
     chosen.current = picked;
   };
 
@@ -283,6 +281,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const imageBox = q('image');
     const pin = q('pin');
     const glass = q('glass');
+    const askVersa = q('ask-versa');
     const glassCopy = q('glass-copy');
     const glassRing = q('glass-ring');
     const glassMarks = q('glass-marks');
@@ -305,6 +304,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let raf = 0;
     let active = -1;
     let holdInput = false;
+    // eslint-disable-next-line prefer-const -- set below, read when the scroll settles
+    let letterHeld = () => false;
     let currentScene = FIRST;
     const lastPose: Partial<Record<ActorName, number[]>> = {};
     const introLayouts: Record<number, ReturnType<typeof introLayout>> = {};
@@ -559,9 +560,20 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const requestRender = () => {
       if (!raf) raf = requestAnimationFrame(tick);
     };
+    // When the scroll stops between two steps, glide on to the nearest whole step so nothing is left half drawn.
+    let snapTimer = 0;
+    const snap = () => {
+      const top = scroller.scrollTop;
+      if (holdInput || letterHeld() || top <= story.offsetTop || top >= topOf(LAST)) return;
+      const at = toChapter(top);
+      const near = Math.round(at);
+      if (Math.abs(at - near) > S.snapSlack) go(near);
+    };
     const onScroll = () => {
       desired = toChapter(scroller.scrollTop);
       requestRender();
+      clearTimeout(snapTimer);
+      snapTimer = window.setTimeout(snap, S.snapAfter);
     };
     const go = (i: number) => scroller.scrollTo({ top: topOf(i), behavior: reduced ? 'instant' : 'smooth' });
     goRef.current = go;
@@ -595,16 +607,19 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const m = imageRect();
       return [m.x + m.w * (RING.x + RING.w / 2), m.y + m.h * (RING.y + RING.h / 2)];
     };
+    // The lens leaves Versa's hand (the upright magnifier on the Ask board) and flies home there.
     const glassHome = () => {
-      const v = lastPose.arti ?? [0, 0, FRAME_W];
-      const f = v[2] / FRAME_W;
-      const [vw, vh] = crewLayers.arti.view;
-      const k = Math.min(FRAME_W / vw, FRAME_H / vh);
-      return {
-        x: v[0] + f * ((FRAME_W - vw * k) / 2 + artiGlass.centre[0] * k),
-        y: v[1] + f * ((FRAME_H - vh * k) / 2 + artiGlass.centre[1] * k),
-        r: artiGlass.radius * k * f,
-      };
+      const L = S.critique.versaLens;
+      const r = askVersa.getBoundingClientRect();
+      const k = r.width / L.view;
+      const [x, y] = toStage(r.left + L.centre[0] * k, r.top + L.centre[1] * k);
+      return { x, y, r: (L.radius * k) / scale };
+    };
+    const hop = () => {
+      if (reduced) return;
+      askVersa.classList.remove('hs-hop');
+      void askVersa.offsetWidth;
+      askVersa.classList.add('hs-hop');
     };
     const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
     const paintGlass = () => {
@@ -628,6 +643,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       glassCopy.style.transform = `translate(${R - (G.at[0] - m.x) * zoom}px,${R - (G.at[1] - m.y) * zoom}px) scale(${zoom})`;
       const on = G.found || G.pinned;
       rect(glassRing, [m.w * RING.x - 2, m.h * RING.y - 2, m.w * RING.w + 4, m.h * RING.h + 4]);
+      // The ring keeps the button's own small corner, so no square corner shows past it.
+      glassRing.style.borderRadius = px((size.askRingRadius * m.w) / size.askShot + 2);
       glassRing.style.opacity = on ? '1' : '0';
       actors.current.arti?.glassOut(G.out || G.t > 0);
     };
@@ -662,7 +679,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       G.found = found;
       G.pinned = pinned;
       const on = found || pinned;
-      if (on && !was) actors.current.arti?.greet();
+      if (on && !was) hop();
       if (on !== was) setOn();
     };
     const leaveHand = (to: number[]) => {
@@ -772,6 +789,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         }, S.misc.snapMs);
       } else if (!solved) game.classList.remove('hs-solved');
     };
+    letterHeld = () => letterDrag !== null;
     let letterDrag: { b: HTMLButtonElement; x: number; y: number; left: number; top: number; moved: boolean; placed: boolean } | null = null;
     const letterOff: (() => void)[] = letters.map((b) => {
       const click = () => {
@@ -787,6 +805,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           /* a scripted pointer */
         }
         letterDrag = { b, x: e.clientX, y: e.clientY, left: b.offsetLeft, top: b.offsetTop, moved: false, placed: b.dataset.placed === '1' };
+        const hint = root.current?.querySelector<HTMLElement>('[data-hs="game-hint"]');
+        if (hint) hint.style.opacity = '0';
         b.dataset.dragging = '1';
       };
       const moveLetter = (e: PointerEvent) => {
@@ -873,6 +893,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
       scroller.removeEventListener('scroll', onScroll);
+      clearTimeout(snapTimer);
       window.removeEventListener('resize', layout);
       window.removeEventListener('pointermove', onPointer);
       document.documentElement.removeEventListener('pointerleave', onLeave);
@@ -952,7 +973,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           </div>
         ) : (
           <Image
-            source={[asset.step2, asset.step3][step - 2 ? 1 : 0]}
+            source={step === 2 ? asset.step2 : asset.step3}
             accessibilityLabel={`Step ${step}`}
             style={{ width: S.introCopy.icon, height: S.introCopy.icon, marginBottom: S.introCopy.iconGap }}
             contentFit="contain"
@@ -1309,6 +1330,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       <Critique on={scene === 3} reduced={reduced} />
                     </div>
                     <b style={abs(S.critique.caption[0], S.critique.caption[1], { fontSize: S.critique.caption[2] })}>Feedback is pinned to what is visible</b>
+                    {/* Versa · critique holds the magnifier upright, feet on the answer card; the lens flies out of this hand. */}
+                    <div data-hs="ask-versa" style={abs(S.critique.versa[0], S.critique.versa[1], { width: S.critique.versa[2], height: S.critique.versa[3] })}>
+                      <Image
+                        source={asset.versaMagnifier}
+                        accessibilityLabel="Versa holding a magnifier"
+                        style={{ width: '100%', height: '100%' }}
+                        contentFit="contain"
+                      />
+                    </div>
                   </>,
                 )}
                 {copy(
@@ -1361,15 +1391,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                           whiteSpace: 'nowrap',
                         }}
                       >
-                        <span
-                          style={{
-                            width: C3.lessonDot,
-                            height: C3.lessonDot,
-                            borderRadius: 999,
-                            background: color.opusYellow,
-                            flex: 'none',
-                          }}
-                        />
+                        <span style={{ width: C3.lessonDot, height: C3.lessonDot, borderRadius: 999, background: color.opusYellow, flex: 'none' }} />
                         Lesson saved · Make the main button stand out
                       </div>
                     </div>
@@ -1385,11 +1407,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     >
                       <VersaAnswer on={scene === 4} reduced={reduced} />
                     </div>
-                    {/* Versa · Weigh up (30 moods): one version in each hand, feet on the board's top-right edge. */}
-                    <div className="hs-hooray" style={abs(S.compare.versa[0], S.compare.versa[1], { width: S.compare.versa[2], height: S.compare.versa[3] })}>
+                    {/* Arti · compare holds the ruler upright, feet on the board's top edge. */}
+                    <div
+                      data-hs="compare-arti"
+                      className="hs-hooray"
+                      onAnimationEnd={(e) => e.currentTarget.classList.remove('hs-hop')}
+                      style={abs(S.compare.arti[0], S.compare.arti[1], { width: S.compare.arti[2], height: S.compare.arti[3] })}
+                    >
                       <Image
-                        source={asset.versaWeighUp}
-                        accessibilityLabel="Versa weighing up two versions"
+                        source={asset.artiRuler}
+                        accessibilityLabel="Arti holding a ruler"
                         style={{ width: '100%', height: '100%' }}
                         contentFit="contain"
                       />
@@ -1556,7 +1583,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     position: 'absolute',
                     display: scene === 3 ? 'block' : 'none',
                     boxSizing: 'border-box',
-                    border: `${border.focus}px solid ${color.artiBlue}`,
+                    border: `${border.focus}px solid ${color.versaPink}`,
                     clipPath: 'inset(0 100% 0 0)',
                     transition: 'clip-path 600ms cubic-bezier(0.16, 1, 0.3, 1)',
                     pointerEvents: 'none',
@@ -1646,18 +1673,22 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               <div data-hs-glass-art="" style={{ position: 'absolute' }}>
                 <Image source={asset.lens.back} style={{ width: '100%', height: '100%' }} contentFit="fill" />
               </div>
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden', background: color.white }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  overflow: 'hidden',
+                  clipPath: 'circle(50%)',
+                  isolation: 'isolate',
+                  background: color.white,
+                }}
+              >
                 <div data-hs="glass-copy" style={{ position: 'absolute', left: 0, top: 0, transformOrigin: '0 0' }}>
                   <Image source={asset.cafe2} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                   <div
                     data-hs="glass-ring"
-                    style={{
-                      position: 'absolute',
-                      boxSizing: 'border-box',
-                      border: `${border.focus}px solid ${color.artiBlue}`,
-                      borderRadius: 999,
-                      opacity: 0,
-                    }}
+                    style={{ position: 'absolute', boxSizing: 'border-box', border: `${border.focus}px solid ${color.versaPink}`, opacity: 0 }}
                   />
                 </div>
               </div>
@@ -1705,6 +1736,22 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   <h3 style={{ fontSize: C.h3[0], lineHeight: px(C.h3[1]) }}>{title}</h3>
                   <b style={{ display: 'block', fontSize: C.b, marginTop: C.bGap }}>{job}</b>
                   <p style={{ color: 'inherit', fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap }}>{body}</p>
+                  {(name === 'versa' || name === 'arti') && (
+                    // Versa · critique with the magnifier, Arti · compare with the ruler: the same stickers as on the steps.
+                    <Image
+                      source={name === 'versa' ? asset.versaMagnifier : asset.artiRuler}
+                      accessibilityLabel=""
+                      style={
+                        abs(C.stickers[name][0], C.stickers[name][1], {
+                          width: C.stickers[name][2],
+                          height: C.stickers[name][3],
+                          zIndex: 1,
+                          pointerEvents: 'none',
+                        }) as object
+                      }
+                      contentFit="contain"
+                    />
+                  )}
                   {name === 'opus' ? (
                     <span
                       style={abs(C.pedestal[0], C.pedestal[1], {
@@ -1734,7 +1781,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               );
             })}
           </div>
-          <LiveCrew ref={helpers} reduced={reduced} height={S.crew.height} poses={S.crew.actors as unknown as Record<ActorName, Pose>} />
+          <LiveCrew
+            ref={helpers}
+            reduced={reduced}
+            height={S.crew.height}
+            poses={S.crew.actors as unknown as Record<ActorName, Pose>}
+            only={['mate', 'opus']}
+          />
           {/* MOVA: drag (or click) the coloured letters into the grey word. */}
           <div data-hs="game" style={white(abs(S.game.left, S.game.top, { width: S.game.width, height: S.game.height, boxShadow: S.game.shadow }))}>
             {/* The word is whole: a little crew-coloured confetti falls once. */}
@@ -1760,6 +1813,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 />
               ))}
             </div>
+            {/* A quiet hint at the bottom of the white box; it fades after the first drag. */}
+            <span
+              data-hs="game-hint"
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: S.game.hint.bottom,
+                textAlign: 'center',
+                fontSize: S.game.hint.size,
+                color: color.secondaryText,
+                transition: `opacity ${S.game.hint.fade}ms ease`,
+                pointerEvents: 'none',
+              }}
+            >
+              Drag the letters in and see what happens
+            </span>
             {(['m', 'o', 'v', 'a'] as const).map((l) => (
               <div key={l} data-hs-slot="" style={{ position: 'absolute', pointerEvents: 'none' }}>
                 <Image source={asset.letterSlot[l]} accessibilityLabel={`${l} slot`} style={{ width: '100%', height: '100%' }} contentFit="fill" />
@@ -2012,7 +2082,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
           </div>
           {/* The four crew stand on the footer, shoes on its top edge. */}
-          <LiveCrew reduced={reduced} height={S.cta.height} poses={footerLayout()} gather />
+          <LiveCrew reduced={reduced} height={S.cta.height} poses={footerLayout()} gather props />
         </>,
       )}
       <div style={{ background: color.ink }}>
@@ -2032,10 +2102,10 @@ type CrewHandle = { greet: (name: ActorName) => void; cheer: () => void };
  * they walk in from both sides along the footer's edge and stand together in the middle, then wave. `cheer` (the MOVA word is
  * whole): everyone hops in turn and keeps bobbing.
  */
-const LiveCrew = forwardRef<CrewHandle, { reduced: boolean; height: number; poses: Record<ActorName, Pose>; gather?: boolean }>(function LiveCrew(
-  { reduced, height, poses, gather },
-  ref,
-) {
+const LiveCrew = forwardRef<
+  CrewHandle,
+  { reduced: boolean; height: number; poses: Record<ActorName, Pose>; gather?: boolean; only?: ActorName[]; props?: boolean }
+>(function LiveCrew({ reduced, height, poses, gather, only, props }, ref) {
   const F = S.footer;
   const area = useRef<HTMLDivElement>(null);
   const frames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
@@ -2125,19 +2195,48 @@ const LiveCrew = forwardRef<CrewHandle, { reduced: boolean; height: number; pose
 
   return (
     <div ref={area} style={{ position: 'absolute', left: 0, top: 0, width: STAGE_W, height, pointerEvents: 'none' }}>
-      {ACTORS.map((name) => (
-        <StoryActor
-          key={name}
-          name={name}
-          reduced={reduced}
-          ref={(h) => {
-            handles.current[name] = h;
-          }}
-          frameRef={(f) => {
-            frames.current[name] = f;
-          }}
-        />
-      ))}
+      {ACTORS.filter((name) => !only || only.includes(name)).map((name) =>
+        props && (name === 'versa' || name === 'arti') ? (
+          // Versa with the magnifier, Arti with the ruler: their stickers walk in with the others.
+          <div
+            key={name}
+            ref={(f) => {
+              frames.current[name] = f;
+            }}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width: FRAME_W,
+              height: FRAME_H,
+              transformOrigin: 'top left',
+              willChange: 'transform',
+              visibility: 'hidden',
+            }}
+          >
+            <div style={abs(S.footerProps[name][0], S.footerProps[name][1], { width: S.footerProps[name][2], height: S.footerProps[name][3] })}>
+              <Image
+                source={name === 'versa' ? asset.versaMagnifier : asset.artiRuler}
+                accessibilityLabel=""
+                style={{ width: '100%', height: '100%' }}
+                contentFit="contain"
+              />
+            </div>
+          </div>
+        ) : (
+          <StoryActor
+            key={name}
+            name={name}
+            reduced={reduced}
+            ref={(h) => {
+              handles.current[name] = h;
+            }}
+            frameRef={(f) => {
+              frames.current[name] = f;
+            }}
+          />
+        ),
+      )}
     </div>
   );
 });
@@ -2156,8 +2255,8 @@ const CHAT_SUMMARY =
  * Steps: 0 empty, 1 question, 2 Arti looking, 3 answer writing, 4 (pause), 5 saved, 6 decided.
  */
 const DECIDED = [
-  ['Decided · v2', color.artiBlue, 'Pickup is the only filled button', 'Arti · critique'],
-  ['Decided · v3', color.versaPink, 'The menu keeps an outline', 'Versa · compare'],
+  ['Decided · v2', color.versaPink, 'Pickup is the only filled button', 'Versa · critique'],
+  ['Decided · v3', color.artiBlue, 'The menu keeps an outline', 'Arti · compare'],
 ] as const;
 
 /** Confetti for the finished MOVA word: [x across the box 0–1, delay ms, spin deg, colour], spread evenly but not in a grid. */
@@ -2203,8 +2302,8 @@ function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
   return (
     <>
       <b style={{ display: 'flex', alignItems: 'flex-start', gap: space[8], fontSize: C.title, lineHeight: px(C.titleLine) }}>
-        <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.versaPink, flex: 'none', marginTop: (C.titleLine - C.dot) / 2 }} />
-        Versa · comparing v2 and v3
+        <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.artiBlue, flex: 'none', marginTop: (C.titleLine - C.dot) / 2 }} />
+        Arti · comparing v2 and v3
       </b>
       <p
         aria-label={VERSA_WORDS.join(' ')}
@@ -2289,7 +2388,7 @@ function Critique({ on, reduced }: { on: boolean; reduced: boolean }) {
       <p aria-hidden style={{ fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap, minHeight: C.p[1] * 4 }}>
         {ANSWER_WORDS.slice(0, words).join(' ')}
         {!done && (
-          <span className="hs-caret" style={{ color: color.artiBlue }}>
+          <span className="hs-caret" style={{ color: color.versaPink }}>
             {' '}
             |
           </span>
