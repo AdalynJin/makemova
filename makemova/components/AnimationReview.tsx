@@ -11,6 +11,7 @@ import { DialogPage } from '@/components/DialogPage';
 import { ModalHeader } from '@/components/ModalHeader';
 import { Peek, type PeekName } from '@/components/Peek';
 import { QuickGuide } from '@/components/QuickGuide';
+import { TemplateHello } from '@/components/TemplateHello';
 import { ToolHoverPreview } from '@/components/ToolHoverPreview';
 import { peekArt, size } from '@/tokens';
 
@@ -42,6 +43,11 @@ export function AnimationReview() {
         <ScrollView contentContainerClassName="gap-48 px-32 pt-48 pb-64">
           <Text className="font-bold text-title text-ink">Figma animation review</Text>
           <Text className="font-regular text-body text-secondaryText">Bodies meet the top edge. Props may overlap the card, with mouths visible above them.</Text>
+          <Text className="font-bold text-heading text-ink">Practice templates hello</Text>
+          <View className="self-start pt-64">
+            <Text className="font-bold text-pageTitle text-ink">Room to make it yours.</Text>
+            <TemplateHello />
+          </View>
           <Text className="font-bold text-heading text-ink">Tool hover previews</Text>
           <View className="gap-64 pt-64">
             {(['critique', 'compare', 'tutorials'] as const).map((t) => (

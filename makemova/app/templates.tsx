@@ -5,7 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
 import { CrewMosaic } from '@/components/CrewMosaic';
-import { Motion } from '@/components/Motion';
+import { TemplateHello } from '@/components/TemplateHello';
 import { useAuth } from '@/lib/auth';
 import { asset } from '@/lib/ui';
 import { opacity, size } from '@/tokens';
@@ -54,12 +54,7 @@ export default function Templates() {
               <Text className="font-bold text-pageTitle text-ink">A starting point.</Text>
               <View className="self-start">
                 <Text className="font-bold text-pageTitle text-ink">Room to make it yours.</Text>
-                {/* Figma: MOVA · Motion · hello, just after "yours.". Anchored to the text end so it never overlaps. */}
-                <Motion
-                  name="hello"
-                  width={size.templateHello}
-                  style={{ position: 'absolute', left: '100%', marginLeft: size.templateHelloGap, top: size.templateHelloTop }}
-                />
+                <TemplateHello />
               </View>
             </View>
             <Text className="font-regular text-nav text-secondaryText">

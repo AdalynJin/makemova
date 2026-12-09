@@ -596,7 +596,7 @@ export const size = {
   templateBringOwn: 280,
   templateHello: 120, // MOVA · Motion · hello beside the title's second line
   templateHelloGap: 24, // from the end of "yours."
-  templateHelloTop: -51.84, // Figma y 173, one title line above line two
+  templateHelloBaseline: 9, // the title's baseline, up from the bottom of its 40 px line
   // Account · Credits & usage (11125:52489) and Plans (11125:52604)
   creditsGuide: 110, // MOVA · Motion · guide, 1121,104
   creditsGuideLeft: 1057,
@@ -891,13 +891,13 @@ export const shadow = {
  */
 // v2 (2026-12-08): a 4th number is the old file width; the art keeps that scale in the wider canvas.
 export const peekArt = {
-  mateCreateAccount: [267, 243, 153],
-  mateForgotPassword: [305, 221, 187],
-  mateNewPassword: [292, 187, 153],
-  matePasswordUpdated: [291, 219, 185],
-  mateResetEmailSent: [319, 236, 153],
-  mateSignupEmailSent: [317, 207, 173],
-  mateWelcomeBack: [330, 196, 170],
+  mateCreateAccount: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
+  mateForgotPassword: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
+  mateNewPassword: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
+  matePasswordUpdated: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
+  mateResetEmailSent: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
+  mateSignupEmailSent: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
+  mateWelcomeBack: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
   mateDialogAdd: [360, 239, 219, 344],
   mateDialogCareful: [292, 225, 191],
   mateDialogFind: [296, 179, 153],
@@ -918,6 +918,7 @@ export const peekArt = {
   mateCreditsLowOops: [245, 261, 252, 203],
   mateCreditsPlanIt: [204, 260, 254, 188],
   matePlansLeadTheWay: [299, 330, 330, 271],
+  mateHello: [346, 292, 288], // Practice templates · hello: full Mate waving; the last number is the feet row
   mateRevise: [350, 330, 328, 420], // R4 · Edit source / revision guidance: Mate stands on the card's top edge
   versaTool: [318, 303, 287], // hover preview · Critique
   artiTool: [276, 330, 317], // hover preview · Compare
