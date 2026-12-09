@@ -4,7 +4,6 @@ import { ScrollView, Text, View } from 'react-native';
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { TemplateHello } from '@/components/TemplateHello';
 import { useAuth } from '@/lib/auth';
 import { credits } from '@/lib/credits';
 import { size } from '@/tokens';
@@ -61,8 +60,6 @@ export function CreditsContent() {
             <View className="gap-8">
               <View className="self-start">
                 <Text className="font-bold text-pageTitle text-ink">Credits & usage</Text>
-                {/* Mate balances like a scale just after the title, standing foot on its baseline. */}
-                <TemplateHello name="mateCreditsBalance" width={size.creditsMate} gap={size.creditsMateGap} />
               </View>
               <Text className="font-regular text-nav text-secondaryText">
                 {`${credits.plan} · ${credits.allowance} credits a month. Cost depends on the AI action.`}
@@ -73,7 +70,11 @@ export function CreditsContent() {
 
           <View className="flex-row gap-24">
             <Stat label="Credits remaining" value={credits.remaining} note={`Resets ${credits.resets}`} />
-            <Stat label="Monthly allowance" value={credits.allowance} note={`${credits.plan} plan`} />
+            <Stat
+              label="Monthly allowance"
+              value={credits.allowance}
+              note={`${credits.plan} plan`}
+            />
             <Stat
               label="Used this cycle"
               value={credits.allowance - credits.remaining}
@@ -82,7 +83,8 @@ export function CreditsContent() {
             />
           </View>
 
-          <View className="gap-24 xl:flex-row xl:items-start">
+          {/* Side by side the two cards share one bottom edge. */}
+          <View className="gap-24 xl:flex-row">
             <View className="overflow-hidden rounded-16 border border-border bg-white xl:flex-1">
               <View className="flex-row gap-16 border-b border-border px-24 py-16">
                 <Text className="flex-1 font-bold text-tableHead text-ink xl:w-creditTopicColumn xl:flex-none">Only a new AI request uses credits</Text>

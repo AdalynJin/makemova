@@ -227,3 +227,33 @@
 .hs .hs-guide-float { animation: hs-float 1.8s ease-in-out infinite; }
 @keyframes hs-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(var(--hs-nudge) * -2); } }
 @media (prefers-reduced-motion: reduce) { .hs .hs-guide-float { animation: none; } }
+
+/* Makemova motions on the compositor (2026-12-09): transform and opacity only, set through data-mm on the element.
+   The numbers mirror tokens.ts (statusRunning, confetti, edgePeekIn); keep them in step. */
+/* Status notice · running: the pink slider (36% of the track) glides to the far end and back, 0.7 s each way. */
+[data-mm="sweep"] { will-change: transform; animation: mm-sweep 0.7s ease-in-out infinite alternate; }
+@keyframes mm-sweep { from { transform: translateX(0); } to { transform: translateX(177.78%); } }
+/* Finish confetti: each bit pops to its peak, then drifts down and fades. Its path comes in --x, --peak, --land, --turn, --delay. */
+[data-mm="bit"] { will-change: transform, opacity; opacity: 0; animation: mm-bit calc(1.2s - var(--delay)) cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) both; }
+@keyframes mm-bit {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.4); }
+  12% { opacity: 1; }
+  40% { opacity: 1; transform: translate(var(--x), var(--peak)) rotate(calc(var(--turn) / 2)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), var(--land)) rotate(var(--turn)) scale(0.9); }
+}
+/* Edge peeks: hidden until the body has loaded, then 360 ms fade in rising 6 px with a slight bounce.
+   After that the sparkles twinkle (2.4 s, from 300 ms after the entrance) and the body hops 3 px once every 6 s;
+   --hop-delay staggers peeks that share a page. */
+[data-mm="peek"] { opacity: 0; }
+[data-mm="peek-in"] { will-change: transform, opacity; animation: mm-peek-in 360ms cubic-bezier(0.34, 1.35, 0.64, 1) both; }
+@keyframes mm-peek-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+[data-mm="peek-in"] [data-mm="peek-bob"] { will-change: transform; animation: mm-peek-bob 6s ease-in-out calc(660ms + var(--hop-delay, 0ms)) infinite; }
+@keyframes mm-peek-bob { 0% { transform: none; } 8% { transform: translateY(-3px); } 16%, 100% { transform: none; } }
+[data-mm="peek-in"] [data-mm="sparkle"] { will-change: transform, opacity; transform-origin: var(--sx) var(--sy); animation: mm-sparkle 2.4s ease-in-out 660ms infinite; }
+@keyframes mm-sparkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.85); } }
+@media (prefers-reduced-motion: reduce) {
+  [data-mm="sweep"] { animation: none; transform: translateX(88.89%); }
+  [data-mm="bit"] { display: none; }
+  [data-mm="peek-in"] { animation: none; opacity: 1; }
+  [data-mm="peek-in"] [data-mm="peek-bob"], [data-mm="peek-in"] [data-mm="sparkle"] { animation: none; }
+}

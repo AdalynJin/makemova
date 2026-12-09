@@ -6,7 +6,7 @@ import { size } from '@/tokens';
 
 import { PillAction } from './PillAction';
 
-export type ScreenshotUploadState = 'empty' | 'dragOver' | 'uploading' | 'attached' | 'error';
+export type ScreenshotUploadState = 'empty' | 'dragOver' | 'uploading' | 'attached' | 'error' | 'stopped';
 
 type Props = {
   state: ScreenshotUploadState;
@@ -18,6 +18,8 @@ type Props = {
   onChoose?: () => void;
   onReplace?: () => void;
   onRemove?: () => void;
+  /** Stopped state (08 · Rare states · Upload stopped): send the same file again. */
+  onRetry?: () => void;
 };
 
 
@@ -27,6 +29,7 @@ const frame: Record<ScreenshotUploadState, string> = {
   uploading: 'border border-borderDefault bg-white',
   attached: 'border border-borderDefault bg-white',
   error: 'border-focus border-mateOrange bg-white',
+  stopped: 'border-focus border-mateOrange bg-white',
 };
 
 /** Figma: Screenshot upload — file, progress, next step. */
@@ -38,6 +41,7 @@ export function ScreenshotUpload({
   onChoose,
   onReplace,
   onRemove,
+  onRetry,
 }: Props) {
   return (
     <View className={`gap-12 rounded-16 p-20 ${frame[state]}`}>
@@ -108,6 +112,18 @@ export function ScreenshotUpload({
           </Text>
           <View className="flex-row">
             <PillAction label="Choose another file" type="secondary" onPress={onChoose} />
+          </View>
+        </>
+      )}
+
+      {state === 'stopped' && (
+        <>
+          <Text className="font-bold text-label text-ink">Upload stopped</Text>
+          <Text className="font-regular text-body text-ink">
+            You went offline. The file is still on your computer, and nothing was charged.
+          </Text>
+          <View style={{ width: size.uploadRetry }}>
+            <PillAction label="Try again" type="secondary" onPress={onRetry} />
           </View>
         </>
       )}

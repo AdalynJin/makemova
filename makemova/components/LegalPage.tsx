@@ -93,7 +93,7 @@ export function LegalPage({ eyebrow, title, lead, inShort, sections, peek }: Pro
 
   return (
     <View className="flex-1 bg-paper">
-      <PublicNav variant="home" onHome={() => router.push('/')} />
+      <PublicNav onHome={() => router.push('/')} />
       <ScrollView ref={scroll} className="flex-1" scrollEventThrottle={32} onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y)}>
         {/* Hero */}
         <View

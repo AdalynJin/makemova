@@ -65,9 +65,26 @@ export const asset = {
   tagArch: require('@/assets/figma/home/tag-arch.svg'),
   peekMatePrivacy: require('@/assets/figma/home/peek-mate-privacy.svg'), // Privacy · In short: Mate peeks holding a lock (12145:84425)
   peekMateTerms: require('@/assets/figma/home/peek-mate-terms.svg'), // Terms · In short: Mate peeks holding a pencil (12149:84425)
+  stateOpus: require('@/assets/figma/states/opus-read.svg'), // 08 · Rare states · Opus · Read sticker on the 404 o (12029:78386)
+  stateLetterO: require('@/assets/figma/states/letter-o.svg'), // Makemova geometric / Letter / o, Opus yellow (12029:78479)
+  stateTile: require('@/assets/figma/states/arc-assembly.svg'), // Pattern tile / Arc assembly on the private-project card (12028:96524)
+  stateVersa: require('@/assets/figma/states/versa-evidence.svg'), // Versa · Evidence with a question mark (12029:78436)
   mateLead: require('@/assets/figma/home/mate-lead-the-way.svg'), // Mate · Lead the way (30 moods, 11125:56660), step 1
   mateLeadPlain: require('@/assets/figma/home/mate-lead-plain.svg'), // the same, without its white sticker edge, cropped to the figure: the scroll guide
   versaMagnifier: require('@/assets/figma/home/versa-magnifier.svg'), // Versa · critique, holding the magnifier upright (12181:79897)
+  // Edge peeks (2026-12-09): static stickers peeking over a card's top edge.
+  mateOwnWork: require('@/assets/figma/peeks/mate-own-work.png'),
+  mateOwnWorkSparkles: require('@/assets/figma/peeks/mate-own-work-sparkles.png'),
+  artiPracticeRuler: require('@/assets/figma/peeks/arti-practice-ruler.png'),
+  artiPracticeRulerSparkles: require('@/assets/figma/peeks/arti-practice-ruler-sparkles.png'),
+  mateBriefFlag: require('@/assets/figma/peeks/mate-brief-flag.png'),
+  mateBriefFlagSparkles: require('@/assets/figma/peeks/mate-brief-flag-sparkles.png'),
+  opusTemplatesFan: require('@/assets/figma/peeks/opus-templates-fan.png'),
+  opusTemplatesFanSparkles: require('@/assets/figma/peeks/opus-templates-fan-sparkles.png'),
+  mateUploadFile: require('@/assets/figma/peeks/mate-upload-file.png'),
+  mateUploadFileSparkles: require('@/assets/figma/peeks/mate-upload-file-sparkles.png'),
+  mateGuidedMap: require('@/assets/figma/peeks/mate-guided-map.png'),
+  mateGuidedMapSparkles: require('@/assets/figma/peeks/mate-guided-map-sparkles.png'),
   artiRuler: require('@/assets/figma/home/arti-ruler.svg'), // Arti · compare, holding the ruler upright (12181:79977)
   mateMBase: require('@/assets/figma/home/mate-m-base.svg'), // the ink m Mate stands on in its helper card: the MOVA letter m in ink
   heroMarker: require('@/assets/figma/home/marker.svg'),

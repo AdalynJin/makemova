@@ -158,6 +158,10 @@ export const textStyle = {
   templateTitle: { size: 48, lineHeight: 51.84, letterSpacing: -1.152 },
   templateName: { size: 28, lineHeight: 39.2, letterSpacing: 0 },
   templateLead: { size: 18, lineHeight: 25.2, letterSpacing: 0 },
+  // 08 · Rare states (State card 12028:96411): page-not-found and private-project titles, and the big 4 o 4
+  stateTitle: { size: 32, lineHeight: 32, letterSpacing: -0.4 },
+  stateDigit: { size: 220, lineHeight: 220, letterSpacing: 0 },
+  offline: { size: 16, lineHeight: 21, letterSpacing: 0 }, // Offline banner (12021:85141)
   templateBody: { size: 16, lineHeight: 22.4, letterSpacing: 0 },
   templateNote: { size: 15, lineHeight: 21, letterSpacing: 0 },
   templateMeta: { size: 13, lineHeight: 18.2, letterSpacing: 0 },
@@ -376,16 +380,6 @@ export const size = {
   radioOuter: 16,
   radioInner: 8,
   radioChosen: 18, // Explain answers
-  peekMateMake: 125,
-  peekMateMakeHeight: 58,
-  peekMateMakeLeft: 479,
-  peekArti: 119,
-  peekArtiHeight: 63,
-  peekArtiLeft: 485,
-  peekArtiRuler: 134, // My projects · Arti with the ruler (homepage form): the art box, its ink about Mate's height
-  peekArtiRulerHeight: 131,
-  peekArtiRulerLeft: 472,
-  peekArtiRulerDrop: 13, // empty art below the shoes, so they stand on the card
   peekMateMove: 145,
   peekMateMoveHeight: 69,
   peekMateGoal: 81,
@@ -556,10 +550,6 @@ export const size = {
   newPasswordMotion: 157.7, // MOVA · Motion · revise on Set new password
   newPasswordMotionLeft: 295,
   newPasswordMotionTop: -92,
-  setupMateMoveIt: 145, // Flow A · CH02: Character peek · Mate · Move it, from the 864 set-up card's left edge
-  setupMateMoveItLeft: 535,
-  setupMateMake: 136, // Flow B · CH01: Character peek · Mate · Make
-  setupMateMakeLeft: 544,
   // Homepage v3 hero copy column, Figma y minus the 81 nav (11125:38739–38769)
   heroTitleTop: 129,
   heroLead: 520,
@@ -593,11 +583,36 @@ export const size = {
   templateCafeHeight: 228,
   templateTandem: 228, // Artifact / Tandem app icon / Version=2
   templateBringOwn: 280,
-  templateHello: 120, // MOVA · Motion · hello beside the title's second line
-  templateHelloGap: 24, // from the end of "yours."
-  templateHelloBaseline: 9, // the title's baseline, up from the bottom of its 40 px line
-  creditsMate: 120, // Credits & usage · balance Mate beside the title; any wider and the scroll area cuts its head
-  creditsMateGap: 18, // from the end of "usage"
+  edgePeekOwnWork: 98, // My projects · Bring your own work (11125:41239)
+  edgePeekPractice: 118.9, // My projects · Explore practice templates, Arti with the ruler (11125:41069)
+  edgePeekChoiceRight: 48,
+  edgePeekBrief: 102.5, // Brief panel · Mate with the flag (11125:41684)
+  edgePeekBriefRight: 40, // clear of the collapse arrow
+  edgePeekSetup: 89.9, // Flow B · CH01 · Bring existing work: Mate holding up a file (11125:41492)
+  edgePeekGuided: 100.9, // Flow A · CH02 · Set up a guided project: Mate holding a little map (11125:41362)
+  edgePeekSetupRight: 230, // clear of the Four-stage guide button
+  edgePeekTemplates: 90.4, // Practice templates · Opus on the Tandem card (11125:41603)
+  // 08 · Rare states · State card (12028:96411, 12028:96522): white card on the crew mosaic, art box on top
+  stateCard: 590,
+  stateCardPadTop: 56,
+  stateCardPadBottom: 48,
+  stateCardPadX: 64,
+  stateCardGap: 20,
+  stateCardBody: 460,
+  stateArt: [420, 250],
+  // Page not found art: the two 4s, the Opus-yellow o and Opus · Read standing on it, each [left, top, width, height] in the art box
+  stateDigitLeft: [-16, 299],
+  stateDigitTop: 40,
+  stateLetterO: [135, 90, 150, 150],
+  stateOpus: [152.1, -20, 122.5, 132.2], // the sticker export at 0.482 scale, white edge and shadow included
+  // Private project art: Arc assembly tile, Private project pill, Versa · Evidence with a question mark
+  stateTile: [74, 30, 200, 200],
+  statePill: [110, 113],
+  stateVersa: [221.8, 126, 110.7, 121.7], // the sticker export at 0.42 scale, white edge and shadow included
+  offlineBannerTop: 152, // Offline banner, from the page top (24 under the project toolbar)
+  offlineBannerTopDialog: 24, // over a dialog: near the window top, clear of the peeking crew
+  offlineDot: 10,
+  uploadRetry: 208, // Screenshot upload · Upload stopped: the Try again pill
   // Account · Credits & usage (11125:52489) and Plans (11125:52604)
   creditsGuide: 110, // MOVA · Motion · guide, 1121,104
   creditsGuideLeft: 1057,
@@ -911,17 +926,14 @@ export const peekArt = {
   matePeekDown: [273, 172, 154, 269],
   mateThinking: [272, 172, 153, 269],
   mateWink: [273, 173, 153, 269],
-  artiCompare: [268, 330, 261, 247],
+  artiCompare: [268, 330, 261, 317], // 2026-12-09: about 0.78 of the old size, it read too big on dialogs
   opusTips: [308, 233, 203, 293],
   opusTutorial: [360, 213, 183, 300],
   versaCritiqueSaved: [274, 250, 144, 269],
   versaCritiqueFailed: [259, 252, 145, 258],
-  mateCreditsLowOops: [245, 261, 252, 203],
-  mateCreditsPlanIt: [204, 260, 254, 188],
   matePlansLeadTheWay: [299, 330, 330, 271],
-  mateCreditsBalance: [323, 215, 207], // Credits & usage · balance: full Mate, arms out like a scale; the last number is the standing foot's row
   mateHello: [346, 292, 288], // Practice templates · hello: full Mate waving; the last number is the feet row
-  mateRevise: [350, 330, 328, 420], // R4 · Edit source / revision guidance: Mate stands on the card's top edge
+  mateRevise: [350, 330, 328, 311], // 2026-12-09: about 1.35 of the old size, it read too small · R4 · Edit source / revision guidance: Mate stands on the card's top edge
   versaTool: [307, 289, 285], // hover preview · Critique (v3: the lens pops once per loop)
   artiTool: [269, 272, 268], // hover preview · Compare (v3: the ruler stays in the hand)
   opusTool: [302, 330, 327], // hover preview · Tutorials
@@ -931,13 +943,54 @@ export const peekArt = {
 export const iconHover = { tint: '#15171812', fade: 150 } as const;
 /** Workspace panel peeks: a deeper die-cut shadow that stops at the card's top edge (pad: room for the blur above and beside). */
 export const peekPanelShadow = { filter: 'drop-shadow(0px 4px 10px #15171838)', pad: 16 } as const;
-export const peekPlace = {
-  dialog: { width: 132, right: 32 },
-  toast: { width: 120, right: 24 },
-  panel: { width: 108, right: 72 },
-  title: { width: 64, gap: 16 },
+/**
+ * Edge peeks (2026-12-09): @2x stickers in two layers of the same size, the body and its sparkles.
+ * [file width, file height, the row that sits on the card's top edge, sparkle centre x %, sparkle centre y %,
+ *  idle hop delay ms (peeks that share a page hop at different times)].
+ */
+export const edgePeek = {
+  mateOwnWork: [466, 349, 347, 93, 50, 0],
+  artiPracticeRuler: [384, 224, 203, 89, 41, 1500],
+  mateBriefFlag: [486, 332, 311, 11, 11, 0],
+  opusTemplatesFan: [430, 244, 213, 91, 18, 0],
+  mateUploadFile: [428, 346, 327, 92, 15, 0],
+  mateGuidedMap: [480, 302, 283, 78, 9, 0],
 } as const;
-export const peekTitleWidth = { mateCreditsPlanIt: 56, matePlansLeadTheWay: 70 } as const;
+/**
+ * Finish confetti (Flow A · CH08 · Reflect · Finished · confetti, 12310:44636): a small burst over Mate's head on the
+ * What I learned panel, then Finish goes on to My projects. box: the burst area [width, height], centred over Mate.
+ * Each piece: [shape, colour, end x, peak y (up is negative), land y, turn in degrees, delay ms].
+ */
+export const confetti = {
+  box: [120, 60],
+  duration: 1200,
+  dot: 7,
+  strip: [5, 11],
+  wave: [11, 6, 2],
+  pieces: [
+    ['dot', color.mateOrange, -46, -44, -18, 0, 0],
+    ['strip', color.artiBlue, -30, -56, -30, 140, 40],
+    ['dot', color.versaPink, -16, -60, -36, 0, 80],
+    ['wave', color.opusYellow, -38, -30, -6, -60, 30],
+    ['strip', color.mateOrange, 4, -64, -40, -120, 20],
+    ['dot', color.artiBlue, 18, -58, -30, 0, 60],
+    ['wave', color.versaPink, 30, -46, -20, 70, 0],
+    ['strip', color.opusYellow, 44, -36, -8, 160, 90],
+    ['dot', color.opusYellow, 52, -22, 4, 0, 50],
+    ['strip', color.versaPink, -54, -20, 6, -150, 70],
+    ['wave', color.artiBlue, 10, -40, -14, -40, 110],
+  ],
+} as const;
+/** Status notice · running: the indeterminate bar (height, slider width in %, one sweep in ms) and the card width. */
+export const statusRunning = { bar: 4, slider: 36, sweep: 900, width: 344 } as const;
+/** Peek sizes ×0.76 (2026-12-09): Adalyn found them big next to the new edge peeks; offsets from the card edge stay. */
+export const peekPlace = {
+  dialog: { width: 100, right: 32 },
+  toast: { width: 91, right: 24 },
+  panel: { width: 82, right: 72 },
+  title: { width: 49, gap: 16 },
+} as const;
+export const peekTitleWidth = { matePlansLeadTheWay: 53 } as const;
 
 
 
@@ -1349,7 +1402,7 @@ export const story = {
   crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], stickers: { versa: [28, 164, 252, 252], arti: [17, 134, 270, 265] }, mBase: [25, 342, 260, 168], ring: 72, actors: { mate: [123, 389, 180], opus: [451, 374, 196], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
   game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1011, 20], hint: { bottom: 20, size: 14, fade: 400 }, shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
   tools: { height: 720, title: 56, titleTop: 180, leadTop: 320, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
-  plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
+  plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 20], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
   faq: { title: 56, titleTop: 80, left: 640, top: 80, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
   /** Common questions, the last call and the crew on the footer: one 1211 page (12079:90155), the full footer under it. */
   cta: { height: 1301, title: 80, titleTop: 867, leadTop: 971, actionsTop: 1031, actionsGap: 14 },

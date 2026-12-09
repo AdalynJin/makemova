@@ -17,12 +17,15 @@ import { EditDropdown } from '@/components/EditDropdown';
 import { EditSourceDialog } from '@/components/EditSourceDialog';
 import { FeedbackPin } from '@/components/FeedbackPin';
 import { NextAction } from '@/components/NextAction';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { GuidanceDialog } from '@/components/GuidanceDialog';
 import { Icon } from '@/components/Icon';
 import { ProjectSummary } from '@/components/ProjectSummary';
 import { ReviewScreen } from '@/components/ReviewScreen';
 import { SavedRecord, type Record as CritRecord } from '@/components/SavedRecord';
 import { Peek } from '@/components/Peek';
+import { StateCard } from '@/components/StateCard';
+import { StatePage } from '@/components/StatePage';
 import { StatusNotice } from '@/components/StatusNotice';
 import { SavedVersionsDialog } from '@/components/SavedVersionsDialog';
 import { ScreenshotReady } from '@/components/ScreenshotReady';
@@ -43,7 +46,10 @@ import {
 } from '@/components/WorkspacePanels';
 import { useAuth } from '@/lib/auth';
 import { loadCritiques, requestCritique, type CritiquePin } from '@/lib/critique';
+import { loadReflection, saveReflection } from '@/lib/reflection';
 import { credits } from '@/lib/credits';
+import { useReducedMotion } from '@/lib/motion';
+import { isOffline } from '@/lib/online';
 import { supabase } from '@/lib/supabase';
 import { asset } from '@/lib/ui';
 import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
@@ -57,7 +63,7 @@ import {
   workPath,
   type Work,
 } from '@/lib/work';
-import { color, size } from '@/tokens';
+import { color, confetti, size, statusRunning } from '@/tokens';
 
 /** Inside Make: the tools on the work, the comparison, or the chosen version with Explain your choice. */
 type MakeView = 'work' | 'compare' | 'decision' | 'direction';
@@ -71,7 +77,7 @@ type Workspace = {
   example: boolean;
   versions: Version[];
 };
-type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; ws: Workspace };
+type Load = { status: 'loading' } | { status: 'error'; message: string } | { status: 'private' } | { status: 'ready'; ws: Workspace };
 
 /** Café screens, named as in the Figma version pickers (R5 · Choose current version 11125:60054). */
 const CAFE: Version[] = [
@@ -150,6 +156,43 @@ export default function ProjectWorkspace() {
   const [version, setVersion] = useState(1);
   const [hoverVersion, setHoverVersion] = useState<number | null>(null);
   const [panelOpen, setPanelOpen] = useState(true);
+  // The side panel floats over the work, so the page is made tall enough for its bottom (Revise grows past the
+  // artwork once a revision is in) and its last buttons can always be scrolled to.
+  const [panelBottom, setPanelBottom] = useState(0);
+  // Finish: a small confetti burst over Mate on What I learned, then on to My projects (straight away when motion is reduced).
+  const [celebrating, setCelebrating] = useState(false);
+  const reducedMotion = useReducedMotion();
+  // Reflect answers stay in the page until Finish saves them; a failed save keeps them and says why.
+  const [reflectChanged, setReflectChanged] = useState('');
+  const [reflectNext, setReflectNext] = useState('');
+  const [reflectError, setReflectError] = useState<string | null>(null);
+  const saving = useRef(false);
+  const finish = async () => {
+    if (celebrating || saving.current) return;
+    // Save first and wait: confetti and leaving start only once it's stored, so nothing competes with the burst.
+    if (load.status === 'ready' && !load.ws.example) {
+      saving.current = true;
+      setReflectError(null);
+      try {
+        await saveReflection(id, { takeaway, changed: reflectChanged, next: reflectNext });
+      } catch (e) {
+        setReflectError((e as Error).message);
+        setStep('reflect');
+        setPanelOpen(true);
+        return;
+      } finally {
+        saving.current = false;
+      }
+    }
+    if (reducedMotion || !panelOpen) {
+      router.replace('/projects');
+      return;
+    }
+    setCelebrating(true);
+    // The burst plays alone: no navigation while it runs, and My projects is fetched ahead so leaving is instant.
+    router.prefetch('/projects');
+    setTimeout(() => router.replace('/projects'), confetti.duration);
+  };
   const [editOpen, setEditOpen] = useState(false);
   // Fold-out panels open and close with Bencho Create menu's liquid motion (lib/liquidFold.tsx), from these triggers.
   const toolsTrigger = useLiquidTrigger();
@@ -191,6 +234,8 @@ export default function ProjectWorkspace() {
   const [uploadFor, setUploadFor] = useState<UploadFor>('version');
   const [addError, setAddError] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
+  // The upload failed because the browser went offline: the review dialog shows Upload stopped (08 · Rare states).
+  const [uploadStopped, setUploadStopped] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => () => releaseWork(work), [work]);
@@ -204,7 +249,8 @@ export default function ProjectWorkspace() {
       .eq('id', id)
       .maybeSingle();
     if (error) return setLoad({ status: 'error', message: error.message });
-    if (!data) return setLoad({ status: 'error', message: 'This project was not found.' });
+    // Row-level security hides other people's projects, so a missing row reads as private (08 · Rare states).
+    if (!data) return setLoad({ status: 'private' });
     const ctx = Array.isArray(data.project_contexts) ? data.project_contexts[0] : data.project_contexts;
     const rows = [...((data.artifact_versions ?? []) as { id: string; version_number: number; file_ref: string | null }[])].sort(
       (a, b) => a.version_number - b.version_number,
@@ -225,7 +271,12 @@ export default function ProjectWorkspace() {
       };
     });
     // Saved critiques come back as feedback pins on their versions.
-    const saved = await loadCritiques(id);
+    const [saved, reflection] = await Promise.all([loadCritiques(id), loadReflection(id)]);
+    if (reflection) {
+      setTakeaway(reflection.takeaway);
+      setReflectChanged(reflection.changed);
+      setReflectNext(reflection.next);
+    }
     const pins: Record<number, CritiquePin[]> = {};
     for (const v of versions) if (v.id && saved[v.id]) pins[v.number] = saved[v.id].pins;
     setAiPins(pins);
@@ -319,6 +370,7 @@ export default function ProjectWorkspace() {
     setEditOpen(false);
     setAddError(null);
     setReviewError(null);
+    setUploadStopped(false);
     if (purpose) setUploadFor(purpose);
     setDialog(d);
   }
@@ -331,6 +383,7 @@ export default function ProjectWorkspace() {
       if (typeof checked === 'string') return setAddError(checked);
       setAddError(null);
       setReviewError(null);
+      setUploadStopped(false);
       setWork(checked);
       setDialog(dialog === 'addShot' ? 'shotReady' : 'review');
     },
@@ -347,6 +400,7 @@ export default function ProjectWorkspace() {
     setDialog(null);
     setWork(null);
     setReviewError(null);
+    setUploadStopped(false);
   }
 
   /**
@@ -368,6 +422,7 @@ export default function ProjectWorkspace() {
     if (!session) return null;
     setBusy(true);
     setReviewError(null);
+    setUploadStopped(false);
     const path = workPath(session.user.id, id, work, next);
     const { error: uploadError } = await supabase.storage
       .from('artifacts')
@@ -378,7 +433,8 @@ export default function ProjectWorkspace() {
     if (uploadError || versionError) {
       if (!uploadError) await supabase.storage.from('artifacts').remove([path]);
       setBusy(false);
-      setReviewError(uploadErrorText(uploadError, 'Your screen could not be added. Check your connection, then try again.'));
+      if (isOffline()) setUploadStopped(true);
+      else setReviewError(uploadErrorText(uploadError, 'Your screen could not be added. Check your connection, then try again.'));
       return null;
     }
     const { data: signed } = await supabase.storage.from('artifacts').createSignedUrl(path, 60 * 60);
@@ -416,6 +472,21 @@ export default function ProjectWorkspace() {
 
   if (loading) return null;
   if (!session) return <Redirect href="/sign-in" />;
+
+  if (load.status === 'private') {
+    return (
+      <StatePage nav={<AppNav />}>
+        <StateCard
+          art="private"
+          title="This project is private."
+          body="Only the person who made it can open it. Ask them to share it, or start your own project."
+          primary={{ label: 'Go to My projects', onPress: () => router.replace('/projects') }}
+          secondary={{ label: 'Start a project', onPress: () => router.push('/projects/new') }}
+          note="Projects stay private to the person who made them."
+        />
+      </StatePage>
+    );
+  }
 
   if (load.status !== 'ready') {
     return (
@@ -482,7 +553,7 @@ export default function ProjectWorkspace() {
         go('reflect');
       },
     },
-    reflect: { label: 'Finish', finish: true, onPress: () => router.replace('/projects') },
+    reflect: { label: 'Finish', finish: true, onPress: finish },
   };
   const n = next[step];
 
@@ -547,6 +618,7 @@ export default function ProjectWorkspace() {
   return (
     <View className="flex-1 bg-paper">
       <AppNav variant="workspace" balance={balance} />
+      <OfflineBanner />
 
       {/* R8 · Compact workspace header */}
       <View
@@ -607,7 +679,7 @@ export default function ProjectWorkspace() {
             Narrower windows (laptops, tablets) see the whole frame scaled down rather than cut off. */}
         <Fit width={size.page} className="self-stretch">
           <View ref={workArea} className="p-24" style={{ width: size.page }}>
-            <View style={{ minHeight: step === 'reflect' ? size.reflectHeight : size.artworkHeight }}>
+            <View style={{ minHeight: Math.max(step === 'reflect' ? size.reflectHeight : size.artworkHeight, panelBottom) }}>
               {comparing ? (
                 <View style={{ marginLeft: size.compareModeLeft }}>
                   <CompareVersions
@@ -757,6 +829,7 @@ export default function ProjectWorkspace() {
 
               {!comparing && (hasScreen || step === 'brief') && (step !== 'reflect' || revisionSaved) && (
                 <View
+                  onLayout={(e) => setPanelBottom(e.nativeEvent.layout.y + e.nativeEvent.layout.height)}
                   style={[
                     { position: 'absolute' },
                     step === 'reflect'
@@ -866,7 +939,13 @@ export default function ProjectWorkspace() {
                         onTakeaway={setTakeaway}
                         onNotes={() => openDialog('notes')}
                         onBack={() => go('make')}
-                        onFinish={() => router.replace('/projects')}
+                        onFinish={finish}
+                        celebrate={celebrating}
+                        changed={reflectChanged}
+                        onChanged={setReflectChanged}
+                        next={reflectNext}
+                        onNext={setReflectNext}
+                        error={reflectError}
                       />
                     )}
                   </LiquidFold>
@@ -880,8 +959,12 @@ export default function ProjectWorkspace() {
       {critiqueToast && <CritiqueSaved onClose={() => setCritiqueToast(false)} />}
       {critiqueRun && (
         <View
-          className="w-critiqueToast"
-          style={{ position: 'absolute', right: size.critiqueToastRight, bottom: size.critiqueToastBottom, zIndex: 4 }}
+          className={critiqueRun.state === 'running' ? undefined : 'w-critiqueToast'}
+          style={[
+            { position: 'absolute', right: size.critiqueToastRight, bottom: size.critiqueToastBottom, zIndex: 4 },
+            // Running is a little wider so its cost line fits on one line.
+            critiqueRun.state === 'running' ? { width: statusRunning.width } : null,
+          ]}
         >
           {critiqueRun.state === 'running' ? (
             <StatusNotice state="running" actionLabel="Hide" onAction={() => setCritiqueRun(null)} />
@@ -936,11 +1019,13 @@ export default function ProjectWorkspace() {
         description={hasScreen ? 'This becomes your next saved version.' : undefined}
         busy={busy}
         error={reviewError}
+        stopped={uploadStopped}
         onClose={closeDialog}
         onReplace={chooseFile}
         onChooseAnother={() => {
           setWork(null);
           setReviewError(null);
+          setUploadStopped(false);
           setDialog('add');
         }}
         onAdd={addReviewed}
@@ -1033,10 +1118,12 @@ export default function ProjectWorkspace() {
         action={uploadFor === 'revision' ? 'Add revision' : 'Add screenshot'}
         busy={busy}
         error={reviewError}
+        stopped={uploadStopped}
         onClose={closeDialog}
         onChooseAnother={() => {
           setWork(null);
           setReviewError(null);
+          setUploadStopped(false);
           setDialog('addShot');
         }}
         onAdd={addReviewed}

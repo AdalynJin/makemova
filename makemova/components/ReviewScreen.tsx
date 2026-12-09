@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { DialogPage } from '@/components/DialogPage';
 import { FileChip } from '@/components/FileChip';
 import { ModalHeader } from '@/components/ModalHeader';
+import { ScreenshotUpload } from '@/components/ScreenshotUpload';
 import { describeWork, type Work } from '@/lib/work';
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   description?: string;
   busy?: boolean;
   error?: string | null;
+  /** The upload stopped because the browser went offline: show Upload stopped with Try again (08 · Rare states). */
+  stopped?: boolean;
   onClose: () => void;
   onReplace: () => void;
   onChooseAnother: () => void;
@@ -27,7 +30,7 @@ export function ReviewScreen({
   work,
   title = 'Review your first screen',
   description = 'This becomes your first saved attempt.',
-  busy, error, onClose, onReplace, onChooseAnother, onAdd }: Props) {
+  busy, error, stopped, onClose, onReplace, onChooseAnother, onAdd }: Props) {
   return (
     <DialogPage visible={!!work} onClose={busy ? () => {} : onClose} peek="versaCritiqueSaved">
       {work && (
@@ -49,6 +52,7 @@ export function ReviewScreen({
               />
             </View>
             <FileChip fileName={work.name} meta={describeWork(work)} onAction={busy ? undefined : onReplace} />
+            {stopped && <ScreenshotUpload state="stopped" onRetry={onAdd} />}
             {error && (
               <View className="rounded-12 bg-selected px-14 py-10">
                 <Text className="font-medium text-labelUi text-ink">{error}</Text>

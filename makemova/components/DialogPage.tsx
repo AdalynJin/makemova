@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Motion } from '@/components/Motion';
+import { OfflineBanner } from '@/components/OfflineBanner';
 import { Peek, type PeekName } from '@/components/Peek';
 import { dialogShadow, scrim } from '@/lib/ui';
 import { size } from '@/tokens';
@@ -69,6 +70,8 @@ export function DialogPage({
           {!peek && m && motion && <Motion name={motion} width={m.width} onCard style={{ position: 'absolute', left: m.left, top: m.top }} />}
           {extra}
         </View>
+        {/* Near the window top, so it never covers the crew peeking over a short dialog. */}
+        <OfflineBanner top={size.offlineBannerTopDialog} />
       </View>
     </Modal>
   );

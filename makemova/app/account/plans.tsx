@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
-import { IconHover } from '@/components/IconHover';
+import { BackLink } from '@/components/BackLink';
 import { Icon } from '@/components/Icon';
 import { Peek } from '@/components/Peek';
 import { useAuth } from '@/lib/auth';
@@ -65,16 +65,7 @@ export function PlansContent() {
       <AppNav />
       <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-48 pb-96 lg:px-64">
         <View className="w-full max-w-pageContent">
-          <Pressable accessibilityRole="link" onPress={() => router.push('/account/credits')} className="flex-row items-center gap-6 self-start">
-            {({ hovered }: { hovered?: boolean }) => (
-              <>
-                <IconHover on={!!hovered}>
-                  <Icon name="arrowLeft" size={size.iconSmall} />
-                </IconHover>
-                <Text className="font-medium text-caption text-secondaryText">Credits & usage</Text>
-              </>
-            )}
-          </Pressable>
+          <BackLink label="Credits & usage" onPress={() => router.push('/account/credits')} iconSize={size.iconSmall} textClassName="font-medium text-caption text-secondaryText" />
 
           <View className="mt-40 gap-8 self-start">
             <View className="self-start">

@@ -58,7 +58,7 @@ export default function Home() {
   if (storyFits) {
     return (
       <View className="flex-1 bg-paper">
-        <PublicNav variant="home" onSection={(id) => storyRef.current?.go(chapters[id])} onHome={() => storyRef.current?.go(0)} />
+        <PublicNav onSection={(id) => storyRef.current?.go(chapters[id])} onHome={() => storyRef.current?.go(0)} />
         <HomeStory ref={storyRef} onStart={start} onExample={example} onPlan={plan} />
       </View>
     );
@@ -66,7 +66,7 @@ export default function Home() {
 
   return (
     <View className="flex-1 bg-paper">
-      <PublicNav variant="home" onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
+      <PublicNav onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
       <ScrollView
         ref={scroll as never}
         className="flex-1"

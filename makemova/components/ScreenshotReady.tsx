@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { DialogPage } from '@/components/DialogPage';
 import { ModalHeader } from '@/components/ModalHeader';
+import { ScreenshotUpload } from '@/components/ScreenshotUpload';
 import { VersionPreview } from '@/components/VersionPreview';
 import type { Work } from '@/lib/work';
 import { size } from '@/tokens';
@@ -15,6 +16,8 @@ type Props = {
   action?: string;
   busy?: boolean;
   error?: string | null;
+  /** The upload stopped because the browser went offline: show Upload stopped with Try again (08 · Rare states). */
+  stopped?: boolean;
   onAdd: () => void;
   onChooseAnother: () => void;
   onClose: () => void;
@@ -31,6 +34,7 @@ export function ScreenshotReady({
   action = 'Add screenshot',
   busy,
   error,
+  stopped,
   onAdd,
   onChooseAnother,
   onClose,
@@ -56,6 +60,7 @@ export function ScreenshotReady({
             </Text>
             <Text className="font-regular text-bodySmall text-secondaryText">{next}</Text>
           </View>
+          {stopped && <ScreenshotUpload state="stopped" onRetry={onAdd} />}
           {error && (
             <View className="rounded-12 bg-selected px-14 py-10">
               <Text className="font-medium text-labelUi text-ink">{error}</Text>

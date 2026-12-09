@@ -6,7 +6,9 @@ import { ChooseAnswer, type Answer } from '@/components/ChooseAnswer';
 import { ChooseCritiqueFocus, type CritiqueFocus } from '@/components/ChooseCritiqueFocus';
 import { ConfirmCritique } from '@/components/ConfirmCritique';
 import { CritiqueRequest } from '@/components/CritiqueRequest';
-import { IconHover } from '@/components/IconHover';
+import { BackLink } from '@/components/BackLink';
+import { Confetti } from '@/components/Confetti';
+import { EdgePeek } from '@/components/EdgePeek';
 import { Icon } from '@/components/Icon';
 import { NotEnoughCredits } from '@/components/NotEnoughCredits';
 import { StarterChoices } from '@/components/StarterChoices';
@@ -16,7 +18,7 @@ import { ToolHoverPreview } from '@/components/ToolHoverPreview';
 import { TutorialsDialog } from '@/components/TutorialsDialog';
 import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
 import { cardShadow, toolsShadow } from '@/lib/ui';
-import { color, size } from '@/tokens';
+import { color, confetti, peekArt, peekPlace, size } from '@/tokens';
 
 const card = 'rounded-24 border border-border bg-white p-16';
 const surface = `gap-16 ${card}`;
@@ -45,7 +47,7 @@ export function BriefPanel({ title, audience, goal }: { title: string; audience:
   return (
     <View>
       <View className={`${surface} pb-64`} style={cardShadow}>
-        <Peek name="matePeekDown" place="panel" />
+        <EdgePeek name="mateBriefFlag" width={size.edgePeekBrief} right={size.edgePeekBriefRight} />
         <Text className="font-bold text-briefTitle text-ink">{title}</Text>
         <View className="gap-6">
           <Caps>AUDIENCE</Caps>
@@ -233,16 +235,7 @@ export function ExplainPanel({
   };
   return (
     <View className={surface} style={cardShadow}>
-      <Pressable accessibilityRole="link" onPress={onBack} className="flex-row items-center gap-6 self-start">
-        {({ hovered }: { hovered?: boolean }) => (
-          <>
-            <IconHover on={!!hovered}>
-              <Icon name="arrowLeft" size={size.iconXs} />
-            </IconHover>
-            <Text className="font-medium text-labelSmall text-secondaryText">Back to comparison</Text>
-          </>
-        )}
-      </Pressable>
+      <BackLink label="Back to comparison" onPress={onBack} iconSize={size.iconXs} textClassName="font-medium text-labelSmall text-secondaryText" />
       <Text className="font-bold text-heading text-ink">Explain your choice</Text>
       <View className="gap-8">
         <View className="flex-row justify-between">
@@ -514,6 +507,14 @@ const TAKEAWAYS: Answer[] = [
  * Prototype: What will you carry forward? → R4 · Dialog · Choose · Takeaway; Open crit notes → R6 · Saved record;
  * Back to workspace → Make; Finish → My projects.
  */
+/** The confetti box, centred over the panel Mate and sitting on top of its head. */
+const [mateW, , mateCut, mateBase] = peekArt.mateContent;
+const mateK = peekPlace.panel.width / mateBase;
+const confettiSpot = {
+  right: peekPlace.panel.right + (mateW * mateK) / 2 - confetti.box[0] / 2,
+  top: -mateCut * mateK - confetti.box[1],
+};
+
 export function ReflectPanel({
   example,
   takeaway,
@@ -521,17 +522,30 @@ export function ReflectPanel({
   onNotes,
   onBack,
   onFinish,
+  celebrate = false,
+  changed = '',
+  onChanged = () => {},
+  next = '',
+  onNext = () => {},
+  error = null,
 }: {
   example: boolean;
   takeaway: string | null;
   onTakeaway: (t: string) => void;
+  /** What changed? and Next check live with the page, so a failed save keeps them. */
+  changed?: string;
+  onChanged?: (v: string) => void;
+  next?: string;
+  onNext?: (v: string) => void;
+  /** Finish couldn't save: said here, and nothing the designer wrote is cleared. */
+  error?: string | null;
   onNotes: () => void;
   onBack: () => void;
   onFinish: () => void;
+  /** Finish was pressed: a small confetti burst over Mate before leaving. */
+  celebrate?: boolean;
 }) {
   const [choosing, setChoosing] = useState(false);
-  const [changed, setChanged] = useState('');
-  const [next, setNext] = useState('');
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder: string) => (
     <View className="gap-6">
       <Caps>{label}</Caps>
@@ -550,8 +564,9 @@ export function ReflectPanel({
     <View>
       <View className={`gap-10 ${card}`} style={cardShadow}>
         <Peek name="mateContent" place="panel" />
+        {celebrate && <Confetti style={confettiSpot} />}
         <Text className="font-bold text-heading text-ink">What I learned</Text>
-        {!example && field('WHAT CHANGED?', changed, setChanged, 'Name the one thing you changed.')}
+        {!example && field('WHAT CHANGED?', changed, onChanged, 'Name the one thing you changed.')}
         <View className="gap-8">
           <Text className="font-medium text-labelUi text-ink">What will you carry forward?</Text>
           <Pressable
@@ -564,20 +579,16 @@ export function ReflectPanel({
             </Text>
           </Pressable>
         </View>
-        {!example && field('NEXT CHECK', next, setNext, 'What will you check next, and with whom?')}
+        {!example && field('NEXT CHECK', next, onNext, 'What will you check next, and with whom?')}
         <Button label="Open crit notes" variant="quiet" size="sm" onPress={onNotes} />
         <View className="border-t border-border" />
         <Button label="Back to workspace" variant="quiet" size="md" onPress={onBack} />
-        <Pressable accessibilityRole="link" onPress={onFinish} className="flex-row items-center gap-6">
-          {({ hovered }: { hovered?: boolean }) => (
-            <>
-              <IconHover on={!!hovered}>
-                <Icon name="arrowLeft" size={size.iconXs} />
-              </IconHover>
-              <Text className="font-regular text-bodySmall text-secondaryText">Finish returns to My projects</Text>
-            </>
-          )}
-        </Pressable>
+        {error && (
+          <Text accessibilityLiveRegion="polite" className="font-regular text-caption text-ink">
+            ! {error}
+          </Text>
+        )}
+        <BackLink label="Finish returns to My projects" onPress={onFinish} iconSize={size.iconXs} textClassName="font-regular text-bodySmall text-secondaryText" />
       </View>
       <ChooseAnswer
         visible={choosing}
@@ -625,16 +636,7 @@ export function AddDirectionPanel({
 }) {
   return (
     <View className={surface} style={cardShadow}>
-      <Pressable accessibilityRole="button" onPress={onBack} className="flex-row items-center gap-6 self-start">
-        {({ hovered }: { hovered?: boolean }) => (
-          <>
-            <IconHover on={!!hovered}>
-              <Icon name="arrowLeft" size={size.iconSmall} />
-            </IconHover>
-            <Text className="font-regular text-labelSmall text-secondaryText">Back to Make</Text>
-          </>
-        )}
-      </Pressable>
+      <BackLink label="Back to Make" onPress={onBack} iconSize={size.iconSmall} textClassName="font-regular text-labelSmall text-secondaryText" role="button" />
       <Text className="font-bold text-briefTitle text-ink">Try another direction.</Text>
       <Text className="font-regular text-bodySmall text-secondaryText">
         To compare, you need a second version. Change one thing, keep the rest the same, then add it as v{next}.

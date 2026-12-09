@@ -5,7 +5,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
 import { CrewMosaic } from '@/components/CrewMosaic';
-import { TemplateHello } from '@/components/TemplateHello';
+import { EdgePeek } from '@/components/EdgePeek';
 import { useAuth } from '@/lib/auth';
 import { asset } from '@/lib/ui';
 import { opacity, size } from '@/tokens';
@@ -41,7 +41,11 @@ export default function Templates() {
   const { session, loading } = useAuth();
   if (loading) return <View className="flex-1 bg-paper" />;
   if (!session) return <Redirect href="/sign-in" />;
+  return <TemplatesContent />;
+}
 
+/** Shared view, also used by the local-only animation review. Auth stays in the route above. */
+export function TemplatesContent() {
   return (
     <View className="flex-1 bg-paper">
       <AppNav />
@@ -52,10 +56,7 @@ export default function Templates() {
             <Text className="font-semibold text-templateEyebrow text-ink">Practice templates</Text>
             <View>
               <Text className="font-bold text-pageTitle text-ink">A starting point.</Text>
-              <View className="self-start">
-                <Text className="font-bold text-pageTitle text-ink">Room to make it yours.</Text>
-                <TemplateHello />
-              </View>
+              <Text className="font-bold text-pageTitle text-ink">Room to make it yours.</Text>
             </View>
             <Text className="font-regular text-nav text-secondaryText">
               Pick an example and practise one design decision.
@@ -64,6 +65,9 @@ export default function Templates() {
             <View className="flex-row gap-24">
               {templates.map((t) => (
                 <View key={t.name} className="flex-1 gap-16 rounded-16 bg-white p-24">
+                  {t.name === 'Tandem' && (
+                    <EdgePeek name="opusTemplatesFan" width={size.edgePeekTemplates} right={size.edgePeekChoiceRight} />
+                  )}
                   <View className="h-templateArt items-center overflow-hidden rounded-12 bg-paper pt-16">
                     {t.art === 'cafe' ? (
                       <Image

@@ -10,11 +10,11 @@ import { ChoiceOption } from '@/components/ChoiceOption';
 import { Dropzone } from '@/components/Dropzone';
 import { FileChip } from '@/components/FileChip';
 import { GuidanceOptions } from '@/components/GuidanceOptions';
-import { IconHover } from '@/components/IconHover';
+import { BackLink } from '@/components/BackLink';
+import { EdgePeek } from '@/components/EdgePeek';
 import { Icon } from '@/components/Icon';
 import { QuickGuide } from '@/components/QuickGuide';
 import { ReviewScreen } from '@/components/ReviewScreen';
-import { Sticker } from '@/components/Sticker';
 import { UploadTips } from '@/components/UploadTips';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
@@ -57,6 +57,13 @@ const templateBriefs = {
 
 export default function NewProject() {
   const { session, loading } = useAuth();
+  if (loading) return null;
+  if (!session) return <Redirect href="/sign-in" />;
+  return <NewProjectContent userId={session.user.id} />;
+}
+
+/** Shared view, also used by the local-only animation review (which never saves). Auth stays in the route above. */
+export function NewProjectContent({ userId }: { userId: string | null }) {
   const { template } = useLocalSearchParams<{ template?: string }>();
   const preset = template === 'tandem' ? templateBriefs.tandem : null;
   const [name, setName] = useState<string>(preset?.name ?? '');
@@ -98,9 +105,6 @@ export default function NewProject() {
     takeFile(await pickWorkFile());
   }, [takeFile]);
 
-  if (loading) return null;
-  if (!session) return <Redirect href="/sign-in" />;
-
   const t = copy[start];
 
   function chooseAnother() {
@@ -119,7 +123,7 @@ export default function NewProject() {
   }
 
   async function create() {
-    if (!session) return;
+    if (!userId) return;
     if (!name.trim()) {
       setReviewing(false);
       setError(start === 'screen' ? 'Give your work a name to start.' : 'Give your project a name to start.');
@@ -139,7 +143,7 @@ export default function NewProject() {
     setReviewError(null);
     const { data, error: insertError } = await supabase
       .from('projects')
-      .insert({ title: name.trim(), owner_id: session.user.id, status: 'active', skill_focus: level })
+      .insert({ title: name.trim(), owner_id: userId, status: 'active', skill_focus: level })
       .select('id')
       .single();
     if (insertError || !data) return fail(insertError?.message ?? 'The project could not be saved.');
@@ -150,7 +154,7 @@ export default function NewProject() {
 
     if (start === 'screen' && work) {
       // Your work becomes version 1. If the upload fails, remove the half-made project so a retry starts clean.
-      const path = workPath(session.user.id, data.id, work);
+      const path = workPath(userId, data.id, work);
       const { error: uploadError } = await supabase.storage.from('artifacts').upload(path, work.file, { contentType: work.type, upsert: true });
       const { error: versionError } = uploadError
         ? { error: null }
@@ -174,16 +178,7 @@ export default function NewProject() {
         <CrewMosaic opacity={opacity.patternProjects} />
         <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-28 pb-96 lg:px-64">
           <View className="w-full max-w-setupContent gap-24">
-            <Pressable accessibilityRole="link" onPress={() => router.push('/projects')} className="flex-row items-center gap-6 self-start">
-              {({ hovered }: { hovered?: boolean }) => (
-                <>
-                  <IconHover on={!!hovered}>
-                    <Icon name="arrowLeft" size={size.iconXs} />
-                  </IconHover>
-                  <Text className="font-medium text-caption text-secondaryText">My projects</Text>
-                </>
-              )}
-            </Pressable>
+            <BackLink label="My projects" onPress={() => router.push('/projects')} iconSize={size.iconXs} textClassName="font-medium text-caption text-secondaryText" />
 
             <View className="flex-row items-end justify-between">
               <View className="gap-8">
@@ -196,17 +191,11 @@ export default function NewProject() {
             </View>
 
             <View className="gap-24 rounded-14 border border-border bg-white p-32" style={cardShadow}>
-              {/* Figma: Flow A · Mate · Move it; Flow B · Mate · Make. Feet on the card's top edge. */}
-              <Sticker
-                crew={start === 'screen' ? 'mateMake' : 'mateMoveIt'}
-                width={start === 'screen' ? size.setupMateMake : size.setupMateMoveIt}
-                // Measured from the card's right edge, so a narrower card keeps Mate clear of the guide button.
-                style={{
-                  position: 'absolute',
-                  right:
-                    size.setupContent - (start === 'screen' ? size.setupMateMakeLeft + size.setupMateMake : size.setupMateMoveItLeft + size.setupMateMoveIt),
-                  bottom: '100%',
-                }}
+              {/* Figma: Flow B · CH01 (Mate holds up a file) and Flow A · CH02 (Mate holds a little map), peeking over the card's top edge. */}
+              <EdgePeek
+                name={start === 'screen' ? 'mateUploadFile' : 'mateGuidedMap'}
+                width={start === 'screen' ? size.edgePeekSetup : size.edgePeekGuided}
+                right={size.edgePeekSetupRight}
               />
               <View className="gap-16">
                 <Text className="font-semibold text-cardTitle text-ink">{t.section}</Text>

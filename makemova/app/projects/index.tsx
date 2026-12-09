@@ -11,6 +11,7 @@ import { DeleteProjectConfirmation } from '@/components/DeleteProjectConfirmatio
 import { ProjectActions } from '@/components/ProjectActions';
 import { useAuth } from '@/lib/auth';
 import { deleteOnLeave, deleteProject, finishDeletes } from '@/lib/deletes';
+import { isOffline } from '@/lib/online';
 import { supabase } from '@/lib/supabase';
 import type { Project } from '@/lib/types';
 import { softShadow } from '@/lib/ui';
@@ -120,7 +121,13 @@ export default function Projects() {
         .order('created_at', { ascending: false });
       if (!active) return;
       if (error) {
-        setLoad({ status: 'error', message: error.message });
+        // Never show the raw system error (e.g. "TypeError: Failed to fetch"): say what happened in plain words.
+        setLoad({
+          status: 'error',
+          message: isOffline()
+            ? 'You’re offline. Your projects are safe. Reconnect, then try again.'
+            : 'Something went wrong on our side. Your projects are safe. Try again in a moment.',
+        });
         return;
       }
       const rows = (data ?? []).filter((p) => !hidden.includes(p.id));
