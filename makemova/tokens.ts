@@ -781,6 +781,8 @@ export const play = {
   lookReach: [8, 7],
   compareKeyStep: 5, // percent
   lensFly: 420,
+  cheerStep: 140, // ms between the helpers' hops when the MOVA word is whole
+  lensAuto: 350, // ms after arriving on Ask about one decision before the magnifier flies out by itself
   lensZoom: 1.8,
   findSlop: 28, // px around "Order pickup" that counts as found
   helloDelay: 1500, // after the title has settled
@@ -1122,7 +1124,7 @@ const storyInk = {
 } as const;
 
 export const story = {
-  stage: { width: 1440, height: 900, sideMargin: 96 },
+  stage: { width: 1440, height: 900, sideMargin: 96, content: [40, 780], maxScale: 1.15 }, // content: the band the pinned steps use, fitted to the window; pages scale with the width, up to maxScale
   /** Desktop only: the story needs this much room, else the stacked page shows (phones, tablets, short windows). */
   fits: { minWidth: breakpoint.lg, minScale: 0.6 },
   /**
@@ -1138,22 +1140,22 @@ export const story = {
   /** Inside a chapter's travel (0–1): outgoing board clears by .24, the next board .28–.48, role .30–.54, wash .56–.82, copy .84–1. */
   arrival: { board: [0.28, 0.2], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.84, 0.16], out: 0.24, copyOut: 0.22 },
   /** Shared café surface travel: starts at .06, lands by .54, and pushes 8% closer mid-way between the boards. */
-  surface: { start: 0.06, span: 0.48, zoom: 0.08, live: [0.035, 0.98], hero: 0.4 },
+  surface: { start: 0.06, span: 0.48, zoom: 0.08, live: [0.035, 0.98], hero: 0.4, handoff: [0.72, 0.22] }, // handoff: in the café project the travelling screen fades into the board's own versions preview
   /**
    * How a project works (Figma 12079:89334 – 89537): three 760-wide boards at their Figma size, copy 440 wide beside
    * them. boards: [left, top, width, height] on the stage, below the nav. Only these three steps are pinned.
    */
-  intro: { copyWidth: 440, boards: { 2: [616, 200, 760, 431], 3: [64, 200, 760, 462], 4: [616, 182, 760, 496] }, copyX: { 2: 64, 3: 896, 4: 64 } },
+  intro: { design: 760, designs: { 5: 680 }, copyWidth: 440, boards: { 2: [576, 200, 800, 454], 3: [64, 200, 800, 486], 4: [576, 182, 800, 522], 5: [64, 150, 680, 602] }, copyX: { 2: 64, 3: 912, 4: 64, 5: 816 } }, // boards drawn at 760, shown at 800 (2026-12-09); the café project (step 4) keeps its 680 board
   board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 20, copyLeave: 16, sceneEnter: 24, sceneLeave: 18 },
   /** Per introduction (by chapter): owner, wash and board colour, the owner's pose and the café screen inside the 960 × 600 board. */
   introduction: {
-    2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [0, 0, 0], card: [452, 92, 268, 171], image: [0, 0, 268, 171] }, // Mate is the Hooray sticker on the board (mateHooray)
+    2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [0, 0, 0], card: [452, 92, 268, 171], image: [0, 0, 268, 171] }, // Mate is the Lead the way sticker on the board (mateLead)
     3: { name: 'arti', wash: '#B5C7FF', board: color.softBlue, actor: [604, -47, 160], card: [40, 72, 448, 296], image: [14, 14, 420, 268] },
     4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [595, -114, 142], card: [40, 40, 400, 262], image: [9, 9, 382, 244] },
-    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [517, -43, 160], card: [0, 0, 0, 0], image: [0, 0, 0, 0] },
+    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [517, -43, 160], card: [216, 153, 403, 257], image: [0, 0, 403, 257] }, // card: the versions preview (versions.box + versions.image)
   },
   /** Which roles each chapter owns (only steps 2–4 move). */
-  owners: [[], [], [], ['arti'], ['versa'], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
+  owners: [[], [], [], ['arti'], [], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
   /**
    * Resting pose of every chapter: café surface card and its image box, the slab (pricing plane), and each role as
    * [x, y, width] of its 233 × 245 frame. `off` parks a role out of sight.
@@ -1177,7 +1179,18 @@ export const story = {
   /** Roles that stay between two chapters. */
   helpers: { leave: [0.1, 0.44] }, // leave: a role that stays between chapters moves over this share of the travel
   /** Final crew: 240 wide, equal spacing, visible shoe outlines on the footer top (y 750). */
-  footer: { centres: { mate: 213, opus: 507, versa: 958, arti: 1263 }, width: 160, top: 1211 }, // Crew line-up 12079:90204: shoes on the footer's top edge
+  /** Step background (2026-12-09): one flat crew shape per pinned chapter on the window's edge, in that step's soft colour; it slides in from that edge. */
+  edgeShapes: {
+    1: { kind: 'arch', tone: color.selected, at: { right: -40, bottom: -220 }, w: 300, h: 360 },
+    2: { kind: 'arch', tone: color.selected, at: { left: -300, bottom: -380 }, w: 520, h: 600 },
+    3: { kind: 'up', tone: color.softBlue, at: { right: -200, bottom: -304 }, w: 620, h: 540 },
+    4: { kind: 'down', tone: color.softPink, at: { left: -40, top: -260 }, w: 600, h: 520 },
+    5: { kind: 'circle', tone: color.guidance, at: { right: -280, bottom: -208 }, w: 620, h: 620 },
+  },
+  edgeTravel: 160,
+  /** A faint glow round each step's board in its crew colour, breathing slowly. */
+  glow: { 2: '#FF8A1F4D', 3: '#2F55FF29', 4: '#FF9CCB59', 5: '#FFE14D66' },
+  footer: { centres: { mate: 213, opus: 507, versa: 958, arti: 1263 }, width: 160, top: 1301, lift: 24, gather: 0.45, reach: 320, lean: 4, ms: 900, step: 260 }, // lift: shoes stand this far above the footer's edge; step: one stride (ms) while walking // gather: how far each role steps toward the pointer; reach: how far above the footer the pointer counts // Crew line-up 12079:90204: shoes on the footer's top edge
   /** Where each role's visible shoe outline sits in its 233 × 245 frame (artwork-aware, SVG meet mapping). */
   footBaselines: {
     mate: 225.29 + 18.37 / 2,
@@ -1202,12 +1215,12 @@ export const story = {
     body: 16,
   },
   pill: { gap: 16, padY: 16, padX: 27, size: 16, arrow: 22, arrowLine: 20, border: 1 },
-  value: { height: 580, title: 56, titleLeft: 64, titleTop: 168, top: 316, left: 64, width: 1312, gap: 32, pad: 33, h3: [20, 26], h3Gap: 8, p: [17, 25] },
-  hero: { height: 819 }, // 900 less the 81 nav
+  value: { title: 56, titleLeft: 64, titleTop: 250, top: 398, left: 64, width: 1312, gap: 32, pad: 33, h3: [20, 26], h3Gap: 8, p: [17, 25] },
+  hero: { height: 819 }, // at least one screen tall, the arch on its bottom edge // 900 less the 81 nav
   introCopy: { howTop: 60, how: 64, icon: 56, badgeNumber: 22, iconGap: 28, h3: [44, 44, -1.76], p: [18, 27], pGap: 20, asideGap: 72, asidePad: 24, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
-  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [555, -123, 182, 188] }, // mate: the Hooray sticker (12086:89392), feet on the board's top-right edge
+  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [446, -307, 356, 356] }, // mate: Mate · Lead the way (30 moods, 11125:56660), feet on the board's top-right edge
   critique: { box: [500, 96, 224, 232], pad: 18, radius: 20, title: 16, gap: 13, badge: 22, badgeNumber: 11, head: 14, p: [14, 20], pGap: 14, chip: 11, chipPad: [8, 12], chipGap: 14, caption: [40, 404, 14] },
-  compare: { chips: [464, 56, 102], buttonSize: 13, buttonPad: [9, 16], lesson: [464, 150, 256], lessonPad: [10, 14], lessonSize: 14, lessonDot: 12, box: [40, 318, 680, 138], boxPad: 24, boxRadius: 22, title: 15, dot: 16, answer: [18, 27], answerGap: 16 },
+  compare: { chips: [464, 56, 102], buttonSize: 13, buttonPad: [9, 16], lesson: [464, 150, 256], lessonPad: [10, 14], lessonSize: 14, lessonDot: 12, box: [40, 318, 680, 138], boxPad: 24, boxRadius: 22, title: 15, dot: 16, answer: [18, 27], answerGap: 16, versa: [494, -193, 285, 223] }, // versa: Versa · Weigh up (30 moods, 11125:58224), feet on the board's top-right edge
   /** Tonal shapes inside a board, each in its owner's own shape (m arch, a triangle up, v triangle down, o circle): [shape, left and top as a share of the board, width, height, colour, opacity, ring stroke]. */
   boardShapes: {
     2: [['arch', 0.684, 0.58, 300, 340, color.mateOrange, 0.12, 0], ['arch', -0.066, 0.696, 170, 190, color.mateOrange, 0.16, 0], ['ring', 0.434, -0.139, 150, 150, color.mateOrange, 0.12, 26]],
@@ -1223,14 +1236,14 @@ export const story = {
   decided: { cards: [[16, -26, -4], [457, 542, 3.5]], width: 254, pop: [450, 520, 380], pad: [14, 16], radius: 16, dot: 8, tag: 12, h: [16, 22], who: 12, gap: 8, shadow: '0px 8px 24px #1112171A' },
   versions: { box: [40, 100, 600, 444], pad: 21, radius: 25, title: 13, thumbs: [21, 53, 133], thumbGap: 11, thumb: { height: 114, pad: [7, 9], radius: 12, border: 2, size: 11, tag: 10, img: [115, 74], imgGap: 6 }, image: [176, 53, 403, 257], imageRadius: 12, saved: [176, 320, 391], savedSize: 12, savedP: [12, 18], savedGap: 7 },
   /** Look inside the café project (12079:89639): a 932 page, Opus board on the left, copy on the right. */
-  cafe: { height: 932, board: [64, 164, 680, 602], copy: [816, 331, 560], title: [64, 64], lead: [18, 27], leadGap: 16, buttonGap: 40 },
-  crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], ring: 72, actors: { mate: [123, 389, 180], opus: [464, 401, 170], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
+  cafe: { lead: [18, 27], buttonGap: 40 }, // the café project is step 4 of the pinned story now
+  crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], mBase: [25, 342, 260, 220], ring: 72, actors: { mate: [123, 389, 180], opus: [464, 401, 170], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
   game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1035, 20], shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
   tools: { height: 720, title: 56, titleTop: 180, leadTop: 260, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
   plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
   faq: { title: 56, titleTop: 80, left: 640, top: 80, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
   /** Common questions, the last call and the crew on the footer: one 1211 page (12079:90155), the full footer under it. */
-  cta: { height: 1211, title: 80, titleTop: 777, leadTop: 881, actionsTop: 941, actionsGap: 14 },
+  cta: { height: 1301, title: 80, titleTop: 867, leadTop: 971, actionsTop: 1031, actionsGap: 14 },
   card: { radius: 24, imageRadius: 12 },
   /** Stacked page (phones, tablets, short windows): each section rises in as it scrolls into view, visuals slide from their side. */
   reveal: { rise: 32, side: 48, ms: 700, threshold: 0.12, ease: 'cubic-bezier(0.16, 1, 0.3, 1)' },

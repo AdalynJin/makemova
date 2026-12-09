@@ -39,8 +39,9 @@ import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, play, s
 /**
  * Homepage (web, desktop), as the approved Figma strip Homepage v4 (12079:89218, 2026-12-08):
  * - every section is its 1440 Figma frame, scaled down to fit a smaller window and centred on a wider one;
- * - only How a project works is pinned: one 1440 × 900 stage scrubbed by scroll, where the café screen travels
- *   between the three steps and Arti and Versa arrive from the nearest edge; everything else scrolls normally.
+ * - Get help and How a project works' four steps are pinned (2026-12-09): one 1440 × 900 stage scrubbed by scroll,
+ *   where the café screen travels between the steps and lands in the café project (step 4). Each step brings one
+ *   flat crew shape in from the window's edge and a soft breathing glow in its colour round the board.
  * Kept from the existing homepage: the hero title's TechText hover and drag (HeroTitle), Mate's eyes, arm and
  * hellos (HeroMate's behaviour, here for every role), each role's own act (CrewLayers), the jelly compare line
  * (ImageCompare) with Versa following it, the Crew mosaic tile, the real Buttons and their routes.
@@ -48,14 +49,22 @@ import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, play, s
 
 type Introduction = { name: ActorName; wash: string; board: string; actor: Pose; card: number[]; image: number[] };
 const INTRO = S.introduction as unknown as Record<number, Introduction>;
-const INTRO_KEYS = [2, 3, 4];
+const INTRO_KEYS = [2, 3, 4, 5];
 type BoardShape = readonly ['arch' | 'circle' | 'ring' | 'up' | 'down', number, number, number, number, string, number, number];
 const SHAPES = S.boardShapes as unknown as Record<number, readonly BoardShape[] | undefined>;
 /** Footer section links jump to their chapter. */
 const FOOTER_TO = { how: 2, example: 5, plans: 9, faq: 10 } as const;
-/** Only How a project works is pinned (2026-12-08): steps 1–3 are chapters 2–4. Every other section scrolls as a plain page. */
-const FIRST = 2;
-const LAST = 4;
+/** Pinned (2026-12-09): Get help only where you need it, then How a project works' four steps (chapters 1–5). Every other section scrolls as a plain page. */
+const FIRST = 1;
+const LAST = 5;
+type EdgeShape = {
+  kind: 'arch' | 'up' | 'down' | 'circle';
+  tone: string;
+  at: Partial<Record<'left' | 'right' | 'top' | 'bottom', number>>;
+  w: number;
+  h: number;
+};
+const EDGE = S.edgeShapes as unknown as Record<number, EdgeShape>;
 const STAGE_W = S.stage.width;
 const STAGE_H = S.stage.height;
 const [FRAME_W, FRAME_H] = S.actor.frame;
@@ -139,74 +148,84 @@ type ActorHandle = { glassOut: (out: boolean) => void; greet: () => void; look: 
  * moves the frame; this keeps HeroMate's behaviour: eyes and arm follow the pointer, hover waves, press hops,
  * and it says hi every few seconds while it stands still on screen.
  */
-const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; frameRef: (el: HTMLDivElement | null) => void }>(
-  function StoryActor({ name, reduced, frameRef }, ref) {
-    const look = useRef(new Animated.ValueXY()).current;
-    const aim = useRef(new Animated.Value(0)).current;
-    const box = useRef<HTMLDivElement | null>(null);
-    const [turn, setTurn] = useState(0);
-    const [hop, setHop] = useState(0);
-    const [idle, setIdle] = useState(false);
-    const [glassOut, setGlassOut] = useState(false);
-    const glide = useGlide([0, 0, 0], ([x, y, arm]) => {
-      look.setValue({ x, y });
-      aim.setValue(arm);
-    });
-    const wave = () => setTurn((t) => t + 1);
-    useEvery(play.hiEvery, wave, idle && !reduced, play.helloDelay);
-    const [vw, vh] = crewLayers[name].view;
-    const k = Math.min(FRAME_W / vw, FRAME_H / vh);
-    const art = { w: vw * k, h: vh * k };
+const StoryActor = forwardRef<ActorHandle, { name: ActorName; reduced: boolean; frameRef: (el: HTMLDivElement | null) => void }>(function StoryActor(
+  { name, reduced, frameRef },
+  ref,
+) {
+  const look = useRef(new Animated.ValueXY()).current;
+  const aim = useRef(new Animated.Value(0)).current;
+  const box = useRef<HTMLDivElement | null>(null);
+  const [turn, setTurn] = useState(0);
+  const [hop, setHop] = useState(0);
+  const [idle, setIdle] = useState(false);
+  const [glassOut, setGlassOut] = useState(false);
+  const glide = useGlide([0, 0, 0], ([x, y, arm]) => {
+    look.setValue({ x, y });
+    aim.setValue(arm);
+  });
+  const wave = () => setTurn((t) => t + 1);
+  useEvery(play.hiEvery, wave, idle && !reduced, play.helloDelay);
+  const [vw, vh] = crewLayers[name].view;
+  const k = Math.min(FRAME_W / vw, FRAME_H / vh);
+  const art = { w: vw * k, h: vh * k };
 
-    useImperativeHandle(ref, () => ({
-      greet: () => {
-        wave();
-        setHop((h) => h + 1);
-      },
-      idle: (on) => setIdle(on),
-      glassOut: (out) => setGlassOut((was) => (was === out ? was : out)),
-      rest: () => glide.to([0, 0, 0]),
-      look: (cx, cy) => {
-        if (reduced || !box.current) return;
-        const m = box.current.getBoundingClientRect();
-        if (!m.width) return;
-        const scale = m.width / vw;
-        const dx = cx - (m.left + m.width * S.eyes.face[0]);
-        const dy = cy - (m.top + m.height * S.eyes.face[1]);
-        const d = Math.hypot(dx, dy) || 1;
-        const reach = Math.min(1, d / play.lookDistance);
-        const arm = name === 'mate' ? Math.max(-1, Math.min(1, dx / play.aimReach)) * play.aimHero : 0;
-        glide.to([
-          ((play.lookBase[0] + (dx / d) * play.lookReach[0]) * reach) / Math.max(1, scale),
-          ((play.lookBase[1] + (dy / d) * play.lookReach[1]) * reach) / Math.max(1, scale),
-          arm,
-        ]);
-      },
-    }));
+  useImperativeHandle(ref, () => ({
+    greet: () => {
+      wave();
+      setHop((h) => h + 1);
+    },
+    idle: (on) => setIdle(on),
+    glassOut: (out) => setGlassOut((was) => (was === out ? was : out)),
+    rest: () => glide.to([0, 0, 0]),
+    look: (cx, cy) => {
+      if (reduced || !box.current) return;
+      const m = box.current.getBoundingClientRect();
+      if (!m.width) return;
+      const scale = m.width / vw;
+      const dx = cx - (m.left + m.width * S.eyes.face[0]);
+      const dy = cy - (m.top + m.height * S.eyes.face[1]);
+      const d = Math.hypot(dx, dy) || 1;
+      const reach = Math.min(1, d / play.lookDistance);
+      const arm = name === 'mate' ? Math.max(-1, Math.min(1, dx / play.aimReach)) * play.aimHero : 0;
+      glide.to([
+        ((play.lookBase[0] + (dx / d) * play.lookReach[0]) * reach) / Math.max(1, scale),
+        ((play.lookBase[1] + (dy / d) * play.lookReach[1]) * reach) / Math.max(1, scale),
+        arm,
+      ]);
+    },
+  }));
 
-    return (
-      <div
-        ref={frameRef}
-        data-hs-actor={name}
-        style={{ position: 'absolute', left: 0, top: 0, width: FRAME_W, height: FRAME_H, transformOrigin: 'top left', willChange: 'transform', visibility: 'hidden' }}
-      >
-        <div ref={box} style={abs((FRAME_W - art.w) / 2, (FRAME_H - art.h) / 2, { width: art.w, height: art.h, pointerEvents: 'none' })}>
-          <CrewLayers crew={name} width={art.w} height={art.h} look={look} aim={aim} turn={turn} hop={hop} glassOut={glassOut} />
-        </div>
-        <button
-          type="button"
-          aria-label={`Say hi to ${name[0].toUpperCase()}${name.slice(1)}`}
-          onClick={() => {
-            wave();
-            setHop((h) => h + 1);
-          }}
-          onPointerEnter={wave}
-          style={{ position: 'absolute', inset: 0, borderRadius: '45%', pointerEvents: 'auto' }}
-        />
+  return (
+    <div
+      ref={frameRef}
+      data-hs-actor={name}
+      style={{
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: FRAME_W,
+        height: FRAME_H,
+        transformOrigin: 'top left',
+        willChange: 'transform',
+        visibility: 'hidden',
+      }}
+    >
+      <div ref={box} style={abs((FRAME_W - art.w) / 2, (FRAME_H - art.h) / 2, { width: art.w, height: art.h, pointerEvents: 'none' })}>
+        <CrewLayers crew={name} width={art.w} height={art.h} look={look} aim={aim} turn={turn} hop={hop} glassOut={glassOut} />
       </div>
-    );
-  },
-);
+      <button
+        type="button"
+        aria-label={`Say hi to ${name[0].toUpperCase()}${name.slice(1)}`}
+        onClick={() => {
+          wave();
+          setHop((h) => h + 1);
+        }}
+        onPointerEnter={wave}
+        style={{ position: 'absolute', inset: 0, borderRadius: '45%', pointerEvents: 'auto' }}
+      />
+    </div>
+  );
+});
 
 /* ── The story ───────────────────────────────────────────── */
 
@@ -217,10 +236,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const actorFrames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
   const actors = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
   const jelly = useRef<ImageCompareHandle>(null);
+  const helpers = useRef<CrewHandle>(null);
   const [scene, setScene] = useState(FIRST);
   const [version, setVersion] = useState(3);
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
-  const [waves, setWaves] = useState<Partial<Record<ActorName, number>>>({});
   const [compareBox, setCompareBox] = useState<[number, number]>([616, 393]);
   const chosen = useRef(false);
 
@@ -253,10 +272,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const scenes = INDEXES.map((i) => q(`scene-${i}`));
     const boards: Record<number, HTMLElement> = {};
     const copies: Record<number, HTMLElement> = {};
+    const inners: Record<number, HTMLElement> = {};
     INTRO_KEYS.forEach((i) => {
       boards[i] = q(`board-${i}`);
       copies[i] = q(`copy-${i}`);
+      inners[i] = q(`inner-${i}`);
     });
+    const edges = qa('[data-hs-edge]');
     const surface = q('surface');
     const imageBox = q('image');
     const pin = q('pin');
@@ -275,6 +297,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const compareWrap = () => el.querySelector<HTMLElement>('[data-hs="compare"]');
 
     let scale = 1;
+    let pageScale = 1;
+    let autoPinned = false;
     let unit = 1;
     let progress = FIRST;
     let desired = FIRST;
@@ -314,18 +338,25 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
     const layout = () => {
       const h = scroller.clientHeight;
-      // The page keeps its 1440 frame: scaled down to fit a smaller window, never past 1, centred on a wider one.
-      scale = Math.min(scroller.clientWidth / STAGE_W, h / STAGE_H, 1);
+      // Every section keeps its 1440 frame, centred, scaled with the window's width (a little past 1 on big screens).
+      // The pinned steps also fit their used band to the window's height.
+      pageScale = Math.min(scroller.clientWidth / STAGE_W, S.stage.maxScale);
+      const [c0, c1] = S.stage.content;
+      scale = Math.min(pageScale, h / (c1 - c0));
       const left = (scroller.clientWidth - STAGE_W * scale) / 2;
       sticky.style.height = px(h);
-      stage.style.transform = `translate(${left}px,${(h - STAGE_H * scale) / 2}px) scale(${scale})`;
-      el.style.setProperty('--hs-left', px(left));
-      el.style.setProperty('--hs-scale', String(scale));
+      stage.style.transform = `translate(${left}px,${h / 2 - ((c0 + c1) / 2) * scale}px) scale(${scale})`;
+      el.style.setProperty('--hs-left', px((scroller.clientWidth - STAGE_W * pageScale) / 2));
+      el.style.setProperty('--hs-scale', String(pageScale));
+      el.style.setProperty('--hs-vh', px(h));
       INTRO_KEYS.forEach((i) => {
         const l = introLayout(i);
         introLayouts[i] = l;
         rect(boards[i], [l.board.x, l.board.y, l.board.w, l.board.h]);
         rect(copies[i], [l.copy.x, l.copy.y, l.copy.w, l.copy.h]);
+        inners[i].style.width = px(l.board.w / l.scale);
+        inners[i].style.height = px(l.board.h / l.scale);
+        inners[i].style.transform = `scale(${l.scale})`;
       });
       const compare = poseOf(4).image;
       setCompareBox((c) => (Math.abs(c[0] - compare[2]) < 0.5 && Math.abs(c[1] - compare[3]) < 0.5 ? c : [compare[2], compare[3]]));
@@ -340,11 +371,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const original = S.models[k] as unknown as Model;
       const p: Model = { card: [...original.card], image: [...original.image], slab: [...original.slab] };
       const d = INTRO[k];
+      if (!d) {
+        ACTORS.forEach((name) => (p[name] = [...(S.off as unknown as Pose)] as Pose));
+        return p;
+      }
       const l = introLayouts[k] ?? introLayout(k);
-      p.card = d.card.map((v, n) => v + (n === 0 ? l.ox : n === 1 ? l.oy : 0));
-      p.image = [...d.image];
+      p.card = d.card.map((v, n) => v * l.scale + (n === 0 ? l.ox : n === 1 ? l.oy : 0));
+      p.image = d.image.map((v) => v * l.scale);
       ACTORS.forEach((name) => (p[name] = [...((original[name] as Pose | undefined) ?? (S.off as unknown as Pose))] as Pose));
-      if (owners[k].includes(d.name)) p[d.name] = [l.ox + d.actor[0], l.oy + d.actor[1], d.actor[2]];
+      if (owners[k].includes(d.name)) p[d.name] = [l.ox + d.actor[0] * l.scale, l.oy + d.actor[1] * l.scale, d.actor[2] * l.scale];
       return p;
     };
 
@@ -382,7 +417,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         if (INTRO[j]) {
           const amount = boardOpacity(travel, source);
           boards[j].style.opacity = String(amount);
-          boards[j].style.transform = `translateY(${source ? -S.board.leave * (1 - amount) : S.board.enter * (1 - amount)}px) scale(${S.board.scaleFrom + (1 - S.board.scaleFrom) * amount})`;
+          boards[j].style.transform =
+            `translateY(${source ? -S.board.leave * (1 - amount) : S.board.enter * (1 - amount)}px) scale(${S.board.scaleFrom + (1 - S.board.scaleFrom) * amount})`;
           copies[j].style.opacity = String(readable);
           copies[j].style.transform = `translateY(${source ? -S.board.copyLeave * (1 - readable) : S.board.copyEnter * (1 - readable)}px)`;
         } else {
@@ -399,6 +435,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         s.setAttribute('aria-hidden', String(!enabled));
       });
 
+      // Each step's crew shape comes in from its own window edge as the step arrives and slides back out as it leaves.
+      edges.forEach((e) => {
+        const j = Number(e.dataset.hsEdge);
+        const on = j === i ? 1 - smooth(travel / S.arrival.out) : j === i + 1 ? arrive.board : 0;
+        const [dx, dy] = (e.dataset.hsFrom ?? '0,0').split(',').map(Number);
+        e.style.opacity = String(on);
+        e.style.visibility = on > 0.001 ? 'visible' : 'hidden';
+        e.style.transform = `translate(${dx * (1 - on) * S.edgeTravel}px,${dy * (1 - on) * S.edgeTravel}px)`;
+      });
+
       // The shared café screen arrives with the board, before the role's colour spreads and the copy shows.
       const move = smooth((travel - S.surface.start) / S.surface.span);
       let c = box(a.card, b.card, move);
@@ -410,6 +456,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       }
       rect(surface, c);
       rect(imageBox, im);
+      // On Get help the café screen is not there yet: it fades in as it flies to step 1.
+      // In the café project (step 4) it lands on the versions preview, then gives way to the board's own screen.
+      const fade =
+        i === FIRST
+          ? smooth((travel - S.surface.start) / S.surface.span)
+          : i === LAST - 1
+            ? 1 - smooth((travel - S.surface.handoff[0]) / S.surface.handoff[1])
+            : 1;
+      surface.style.opacity = String(fade);
+      surface.style.visibility = fade > 0.001 ? 'visible' : 'hidden';
       const cw = compareWrap();
       if (cw) cw.style.transform = `scale(${im[2] / Math.max(1, Number(cw.dataset.w))})`;
       if (state === 3) {
@@ -470,7 +526,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       });
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
-      surface.style.pointerEvents = canUse ? 'auto' : 'none';
+      surface.style.pointerEvents = canUse && fade > 0.5 ? 'auto' : 'none';
       pin.tabIndex = state === 3 && canUse ? 0 : -1;
 
       if (state === 2 && travel === 0 && !pointed) {
@@ -479,11 +535,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         actors.current.mate?.look(r.left + r.width / 2, r.top + r.height / 2);
       }
       if (state !== 2) pointed = false;
+      // Arriving on Ask about one decision, Arti's magnifier flies out by itself and settles on "Order pickup".
+      if (state === 3 && (travel === 0 || travel === 1) && !autoPinned) {
+        autoPinned = true;
+        setTimeout(() => currentScene === 3 && pinOn(), play.lensAuto);
+      }
+      if (state !== 3) autoPinned = false;
 
       el.dataset.scene = String(state);
       el.dataset.progress = progress.toFixed(4);
       el.dataset.transition = travel.toFixed(4);
-
     };
 
     const tick = () => {
@@ -702,6 +763,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       b.setAttribute('aria-pressed', String(placed));
       b.setAttribute('aria-label', placed ? `Letter ${b.dataset.hsLetter} placed. Click to reset` : `Place letter ${b.dataset.hsLetter}`);
       slots[i].style.opacity = placed ? String(S.game.placedSlot) : '1';
+      const solved = letters.every((l) => l.dataset.placed === '1');
+      if (solved && !game.classList.contains('hs-solved')) {
+        // The word is whole: the letters give a little shake and the four helpers come alive.
+        setTimeout(() => {
+          game.classList.add('hs-solved');
+          helpers.current?.cheer();
+        }, S.misc.snapMs);
+      } else if (!solved) game.classList.remove('hs-solved');
     };
     let letterDrag: { b: HTMLButtonElement; x: number; y: number; left: number; top: number; moved: boolean; placed: boolean } | null = null;
     const letterOff: (() => void)[] = letters.map((b) => {
@@ -723,8 +792,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const moveLetter = (e: PointerEvent) => {
         if (!letterDrag || letterDrag.b !== b) return;
         const d = letterDrag;
-        const dx = (e.clientX - d.x) / scale;
-        const dy = (e.clientY - d.y) / scale;
+        const dx = (e.clientX - d.x) / pageScale;
+        const dy = (e.clientY - d.y) / pageScale;
         if (Math.hypot(dx, dy) > S.word.dragStart) d.moved = true;
         if (d.moved) {
           b.style.left = px(d.left + dx);
@@ -785,10 +854,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     resizeObserver.observe(scroller);
 
     // Page sections after the story play their small entrance (the tool taps) once they are mostly on screen.
-    const pageSeen = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.target.classList.toggle('hs-on', e.isIntersecting)),
-      { root: scroller, threshold: 0.3 },
-    );
+    const pageSeen = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('hs-on', e.isIntersecting)), {
+      root: scroller,
+      threshold: 0.3,
+    });
     el.querySelectorAll('[data-hs-page]').forEach((p) => pageSeen.observe(p));
 
     layout();
@@ -847,38 +916,43 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     '--hs-tool-step': `${S.tools.clickStep}ms`,
     '--hs-left': '0px',
     '--hs-scale': '1',
+    '--hs-vh': '0px',
   } as CSSProperties;
 
   const copyP: CSSProperties = { fontSize: S.introCopy.p[0], lineHeight: px(S.introCopy.p[1]), color: S.ink.text, marginTop: S.introCopy.pGap };
-  const stepCopy = (step: 1 | 2 | 3, title: string, body: string, note: string, noteBody: string, how?: boolean) => (
+  const stepCopy = (step: 1 | 2 | 3 | 4, title: ReactNode, body: string, note: string, noteBody: string, how?: boolean, action?: ReactNode) => (
     <>
       {/* The section title, full size above the boards, as in Figma (How a project works, 11125:38863). */}
-      {how && <h2 style={h2(0, S.introCopy.howTop - S.intro.boards[2][1], { whiteSpace: 'nowrap', fontSize: S.introCopy.how, lineHeight: px(S.introCopy.how) })}>How a project works</h2>}
+      {how && (
+        <h2 style={h2(0, S.introCopy.howTop - S.intro.boards[2][1], { whiteSpace: 'nowrap', fontSize: S.introCopy.how, lineHeight: px(S.introCopy.how) })}>
+          How a project works
+        </h2>
+      )}
       <div>
-        {step === 1 ? (
-          // Step 1: a solid Mate arch with the number in the middle (the open arch hid the 1).
+        {step === 1 || step === 4 ? (
+          // Step 1: a solid Mate arch with the number in the middle (the open arch hid the 1). Step 4: Opus's circle.
           <div
             role="img"
-            aria-label="Step 1"
+            aria-label={`Step ${step}`}
             style={{
               width: S.introCopy.icon,
               height: S.introCopy.icon,
               marginBottom: S.introCopy.iconGap,
-              background: color.mateOrange,
-              borderRadius: `${S.introCopy.icon / 2}px ${S.introCopy.icon / 2}px 0 0`,
+              background: step === 1 ? color.mateOrange : color.opusYellow,
+              borderRadius: step === 1 ? `${S.introCopy.icon / 2}px ${S.introCopy.icon / 2}px 0 0` : '50%',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontFamily: fontFamily.bold,
               fontSize: S.introCopy.badgeNumber,
-              paddingTop: S.introCopy.badgeNumber / 4,
+              paddingTop: step === 1 ? S.introCopy.badgeNumber / 4 : 0,
             }}
           >
-            1
+            {step}
           </div>
         ) : (
           <Image
-            source={[asset.step2, asset.step3][step - 2]}
+            source={[asset.step2, asset.step3][step - 2 ? 1 : 0]}
             accessibilityLabel={`Step ${step}`}
             style={{ width: S.introCopy.icon, height: S.introCopy.icon, marginBottom: S.introCopy.iconGap }}
             contentFit="contain"
@@ -886,10 +960,12 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         )}
         <h3 style={{ fontSize: S.introCopy.h3[0], lineHeight: px(S.introCopy.h3[1]), letterSpacing: S.introCopy.h3[2], whiteSpace: 'nowrap' }}>{title}</h3>
         <p style={copyP}>{body}</p>
-        <aside style={{ borderTop: `1px solid ${S.ink.ruleSoft}`, marginTop: S.introCopy.asideGap, paddingTop: S.introCopy.asidePad }}>
-          <b>{note}</b>
-          <p style={{ ...copyP, fontSize: S.introCopy.asideP[0], lineHeight: px(S.introCopy.asideP[1]), marginTop: S.introCopy.asidePGap }}>{noteBody}</p>
-        </aside>
+        {action ?? (
+          <aside style={{ borderTop: `1px solid ${S.ink.ruleSoft}`, marginTop: S.introCopy.asideGap, paddingTop: S.introCopy.asidePad }}>
+            <b>{note}</b>
+            <p style={{ ...copyP, fontSize: S.introCopy.asideP[0], lineHeight: px(S.introCopy.asideP[1]), marginTop: S.introCopy.asidePGap }}>{noteBody}</p>
+          </aside>
+        )}
       </div>
     </>
   );
@@ -903,6 +979,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         borderRadius: S.board.radius,
         transformOrigin: 'center',
         boxShadow: S.shadow.board,
+        ...({ '--hs-shadow': S.shadow.board, '--hs-glow': S.glow[i as 2 | 3 | 4 | 5] } as CSSProperties),
         border: `${S.board.edge}px solid ${S.shadow.boardEdge}`,
         background: INTRO[i].board,
         willChange: 'transform,opacity',
@@ -930,7 +1007,12 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           ))}
         </div>
       )}
-      <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
+      <div
+        data-hs={at ? undefined : `inner-${i}`}
+        style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', transformOrigin: 'top left' }}
+      >
+        {children}
+      </div>
     </div>
   );
   const copy = (i: number, children: ReactNode) => (
@@ -943,19 +1025,34 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     </div>
   );
   /** A plain section: its 1440-wide Figma frame at the page's scale, centred in the window, scrolling like a normal page. */
-  const page = (i: number, height: number, children: ReactNode, options: { dark?: boolean; pattern?: boolean } = {}) => (
+  const page = (i: number, height: number, children: ReactNode, options: { dark?: boolean; pattern?: boolean; fill?: boolean } = {}) => (
     <section
       key={i}
       data-hs-page={i}
       aria-label={LABELS[i]}
-      style={{ position: 'relative', height: `calc(${height}px * var(--hs-scale))`, overflow: 'hidden', background: options.dark ? color.ink : color.paper }}
+      style={{
+        position: 'relative',
+        height: options.fill ? `max(calc(${height}px * var(--hs-scale)), var(--hs-vh))` : `calc(${height}px * var(--hs-scale))`,
+        overflow: 'hidden',
+        background: options.dark ? color.ink : color.paper,
+      }}
     >
       {options.pattern && (
         <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
-          <Mosaic height={height} />
+          <Mosaic height={height * 2} />
         </div>
       )}
-      <div style={{ position: 'absolute', left: 'var(--hs-left)', top: 0, width: STAGE_W, height, transform: 'scale(var(--hs-scale))', transformOrigin: 'top left' }}>
+      <div
+        style={{
+          position: 'absolute',
+          left: 'var(--hs-left)',
+          // A section taller than its frame (the hero on a tall window) keeps the frame on its bottom edge, so the arch meets it.
+          ...(options.fill ? { bottom: 0, transformOrigin: 'bottom left' } : { top: 0, transformOrigin: 'top left' }),
+          width: STAGE_W,
+          height,
+          transform: 'scale(var(--hs-scale))',
+        }}
+      >
         {children}
       </div>
     </section>
@@ -968,10 +1065,19 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       <div
         key={name}
         aria-hidden
-        style={{ position: 'absolute', left: x, top: y, width: FRAME_W, height: FRAME_H, transform: `scale(${w / FRAME_W})`, transformOrigin: 'top left', pointerEvents: 'none' }}
+        style={{
+          position: 'absolute',
+          left: x,
+          top: y,
+          width: FRAME_W,
+          height: FRAME_H,
+          transform: `scale(${w / FRAME_W})`,
+          transformOrigin: 'top left',
+          pointerEvents: 'none',
+        }}
       >
         <div style={abs((FRAME_W - vw * k) / 2, (FRAME_H - vh * k) / 2)}>
-          <CrewLayers crew={name} width={vw * k} height={vh * k} turn={waves[name] ?? 0} />
+          <CrewLayers crew={name} width={vw * k} height={vh * k} />
         </div>
       </div>
     );
@@ -1021,17 +1127,31 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const cost = (label: string) => (
     <b
       className="hs-tool-cost"
-      style={{ fontSize: S.tools.tag, color: color.ink, background: color.white, borderRadius: 999, padding: `${S.tools.tagPad[0]}px ${S.tools.tagPad[1]}px`, marginLeft: 'auto', whiteSpace: 'nowrap' }}
+      style={{
+        fontSize: S.tools.tag,
+        color: color.ink,
+        background: color.white,
+        borderRadius: 999,
+        padding: `${S.tools.tagPad[0]}px ${S.tools.tagPad[1]}px`,
+        marginLeft: 'auto',
+        whiteSpace: 'nowrap',
+      }}
     >
       {label}
     </b>
   );
-  const sectionTitle = (left: number, top: number, sizeOf: number, extra: CSSProperties = {}) => h2(left, top, { fontSize: sizeOf, lineHeight: px(sizeOf), ...extra });
+  const sectionTitle = (left: number, top: number, sizeOf: number, extra: CSSProperties = {}) =>
+    h2(left, top, { fontSize: sizeOf, lineHeight: px(sizeOf), ...extra });
   const V = S.versions;
   const C3 = S.compare;
 
   return (
-    <div ref={root} className="hs" aria-label="Homepage" style={{ ...vars, flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', fontSize: S.type.body }}>
+    <div
+      ref={root}
+      className="hs"
+      aria-label="Homepage"
+      style={{ ...vars, flex: 1, overflowY: 'auto', overflowX: 'hidden', position: 'relative', fontSize: S.type.body }}
+    >
       {page(
         0,
         S.hero.height,
@@ -1054,45 +1174,74 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             <HeroMate />
           </div>
         </>,
-        { pattern: true },
+        { pattern: true, fill: true },
       )}
 
-      {page(
-        1,
-        S.value.height,
-        <>
-          <h2 style={sectionTitle(S.value.titleLeft, S.value.titleTop, S.value.title)}>
-            Get help only
-            <br />
-            where you need it
-          </h2>
-          <div style={abs(S.value.left, S.value.top, { width: S.value.width, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: S.value.gap })}>
-            {[
-              ['Follow a clear project path', 'Brief → Make → Revise → Reflect'],
-              ['Get feedback on your screen', 'Add a screenshot and choose one decision to work on.'],
-              ['Keep every version', 'Save each attempt and one useful takeaway.'],
-            ].map(([title, body]) => (
-              <article key={title} style={{ borderTop: `${border.chosen}px solid ${color.mateOrange}`, paddingTop: S.value.pad }}>
-                <h3 style={{ fontSize: S.value.h3[0], lineHeight: px(S.value.h3[1]), marginBottom: S.value.h3Gap, color: color.ink }}>{title}</h3>
-                <p style={{ fontSize: S.value.p[0], lineHeight: px(S.value.p[1]), color: color.secondaryText }}>{body}</p>
-              </article>
-            ))}
-          </div>
-        </>,
-      )}
-
-      {/* How a project works: the only pinned part. One café screen travels between the three steps. */}
+      {/* Get help, then How a project works: the pinned part. One café screen travels between the three steps. */}
       <div data-hs="story" style={{ position: 'relative' }}>
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
+          {/* One flat crew shape per step on the window's edge, in that step's soft colour only (design system: pattern at the edges, space for the work). */}
+          {Object.entries(EDGE).map(([j, e]) => {
+            const from = [e.at.left !== undefined ? -1 : e.at.right !== undefined ? 1 : 0, e.at.top !== undefined ? -1 : e.at.bottom !== undefined ? 1 : 0];
+            return (
+              <div
+                key={j}
+                aria-hidden
+                data-hs-edge={j}
+                data-hs-from={from.join(',')}
+                style={{
+                  position: 'absolute',
+                  ...Object.fromEntries(Object.entries(e.at).map(([k, v]) => [k, `calc(${v}px * var(--hs-scale))`])),
+                  width: `calc(${e.w}px * var(--hs-scale))`,
+                  height: `calc(${e.h}px * var(--hs-scale))`,
+                  background: e.tone,
+                  borderRadius:
+                    e.kind === 'circle' ? '50%' : e.kind === 'arch' ? `calc(${e.w / 2}px * var(--hs-scale)) calc(${e.w / 2}px * var(--hs-scale)) 0 0` : 0,
+                  clipPath: e.kind === 'up' ? 'polygon(50% 0, 100% 100%, 0 100%)' : e.kind === 'down' ? 'polygon(0 0, 100% 0, 50% 100%)' : undefined,
+                  visibility: 'hidden',
+                  pointerEvents: 'none',
+                }}
+              />
+            );
+          })}
           <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate' }}>
+            {chapter(
+              1,
+              <>
+                <h2 style={sectionTitle(S.value.titleLeft, S.value.titleTop, S.value.title)}>
+                  Get help only
+                  <br />
+                  where you need it
+                </h2>
+                <div style={abs(S.value.left, S.value.top, { width: S.value.width, display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: S.value.gap })}>
+                  {[
+                    ['Follow a clear project path', 'Brief → Make → Revise → Reflect'],
+                    ['Get feedback on your screen', 'Add a screenshot and choose one decision to work on.'],
+                    ['Keep every version', 'Save each attempt and one useful takeaway.'],
+                  ].map(([title, body]) => (
+                    <article key={title} style={{ borderTop: `${border.chosen}px solid ${color.mateOrange}`, paddingTop: S.value.pad }}>
+                      <h3 style={{ fontSize: S.value.h3[0], lineHeight: px(S.value.h3[1]), marginBottom: S.value.h3Gap, color: color.ink }}>{title}</h3>
+                      <p style={{ fontSize: S.value.p[0], lineHeight: px(S.value.p[1]), color: color.secondaryText }}>{body}</p>
+                    </article>
+                  ))}
+                </div>
+              </>,
+            )}
+
             {chapter(
               2,
               <>
                 {board(
                   2,
                   <>
-                    <div style={white(abs(S.brief.box[0], S.brief.box[1], { width: S.brief.box[2], height: S.brief.box[3], padding: S.brief.pad, boxSizing: 'border-box' }))}>
-                      <b style={{ display: 'block', fontSize: S.brief.eyebrow, letterSpacing: S.type.eyebrow.letterSpacing, marginBottom: S.brief.eyebrowGap }}>THE BRIEF</b>
+                    <div
+                      style={white(
+                        abs(S.brief.box[0], S.brief.box[1], { width: S.brief.box[2], height: S.brief.box[3], padding: S.brief.pad, boxSizing: 'border-box' }),
+                      )}
+                    >
+                      <b style={{ display: 'block', fontSize: S.brief.eyebrow, letterSpacing: S.type.eyebrow.letterSpacing, marginBottom: S.brief.eyebrowGap }}>
+                        THE BRIEF
+                      </b>
                       <h4 style={{ fontSize: S.brief.h4[0], lineHeight: px(S.brief.h4[1]) }}>Make pickup the first thing students see.</h4>
                       <p style={{ fontSize: S.brief.p[0], lineHeight: px(S.brief.p[1]), marginTop: S.brief.pGap }}>
                         Students order between classes. Pickup has to be obvious, and the menu still easy to find.
@@ -1113,16 +1262,28 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       </>,
                     )}
                     <b style={abs(S.brief.caption[0], S.brief.caption[1], { fontSize: S.brief.caption[2] })}>Your screen and goal stay side by side</b>
-                    {/* Mate · Hooray: the short-legged sticker cheering on the board's top-right edge. */}
-                    <Image
-                      source={asset.mateHooray}
-                      accessibilityLabel="Mate cheering"
-                      style={abs(S.brief.mate[0], S.brief.mate[1], { width: S.brief.mate[2], height: S.brief.mate[3] }) as object}
-                      contentFit="contain"
-                    />
+                    {/* Mate · Lead the way (30 moods): flag up, feet on the board's top-right edge. */}
+                    <div className="hs-hooray" style={abs(S.brief.mate[0], S.brief.mate[1], { width: S.brief.mate[2], height: S.brief.mate[3] })}>
+                      <Image
+                        source={asset.mateLead}
+                        accessibilityLabel="Mate leading the way with a flag"
+                        style={{ width: '100%', height: '100%' }}
+                        contentFit="contain"
+                      />
+                    </div>
                   </>,
                 )}
-                {copy(2, stepCopy(1, 'Bring your work', 'Start the café brief or bring your own screen.', 'Know your next step', 'A brief, a stage goal, and one practical task.', true))}
+                {copy(
+                  2,
+                  stepCopy(
+                    1,
+                    'Bring your work',
+                    'Start the café brief or bring your own screen.',
+                    'Know your next step',
+                    'A brief, a stage goal, and one practical task.',
+                    true,
+                  ),
+                )}
               </>,
             )}
 
@@ -1138,7 +1299,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     <b style={abs(S.critique.caption[0], S.critique.caption[1], { fontSize: S.critique.caption[2] })}>Feedback is pinned to what is visible</b>
                   </>,
                 )}
-                {copy(3, stepCopy(2, 'Ask about one decision', 'Feedback points to your screen and explains one principle.', 'Understand the feedback', 'See which part of your screen to change and why.'))}
+                {copy(
+                  3,
+                  stepCopy(
+                    2,
+                    'Ask about one decision',
+                    'Feedback points to your screen and explains one principle.',
+                    'Understand the feedback',
+                    'See which part of your screen to change and why.',
+                  ),
+                )}
               </>,
             )}
 
@@ -1178,7 +1348,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                         fontSize: C3.lessonSize,
                       })}
                     >
-                      <span style={{ width: C3.lessonDot, height: C3.lessonDot, borderRadius: 999, background: color.opusYellow, flex: 'none', marginTop: space[4] }} />
+                      <span
+                        style={{
+                          width: C3.lessonDot,
+                          height: C3.lessonDot,
+                          borderRadius: 999,
+                          background: color.opusYellow,
+                          flex: 'none',
+                          marginTop: space[4],
+                        }}
+                      />
                       Lesson saved · Make the main button stand out
                     </div>
                     <div
@@ -1193,17 +1372,164 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     >
                       <VersaAnswer on={scene === 4} reduced={reduced} />
                     </div>
+                    {/* Versa · Weigh up (30 moods): one version in each hand, feet on the board's top-right edge. */}
+                    <div className="hs-hooray" style={abs(S.compare.versa[0], S.compare.versa[1], { width: S.compare.versa[2], height: S.compare.versa[3] })}>
+                      <Image
+                        source={asset.versaWeighUp}
+                        accessibilityLabel="Versa weighing up two versions"
+                        style={{ width: '100%', height: '100%' }}
+                        contentFit="contain"
+                      />
+                    </div>
                   </>,
                 )}
-                {copy(4, stepCopy(3, 'Compare, revise, reflect', 'Compare two directions, save your pick and why.', 'See how you improved', 'Save the version you chose and one lesson for next time.'))}
+                {copy(
+                  4,
+                  stepCopy(
+                    3,
+                    'Compare, revise, reflect',
+                    'Compare two directions, save your pick and why.',
+                    'See how you improved',
+                    'Save the version you chose and one lesson for next time.',
+                  ),
+                )}
+              </>,
+            )}
+
+            {chapter(
+              5,
+              <>
+                {board(
+                  5,
+                  <>
+                    <div
+                      style={abs(V.box[0], V.box[1], {
+                        width: V.box[2],
+                        height: V.box[3],
+                        padding: V.pad,
+                        boxSizing: 'border-box',
+                        borderRadius: V.radius,
+                        background: color.white,
+                      })}
+                    >
+                      <b style={{ fontSize: V.title }}>Versions</b>
+                      <div style={abs(V.thumbs[0], V.thumbs[1], { width: V.thumbs[2], display: 'grid', gap: V.thumbGap })}>
+                        {[1, 2, 3].map((v) => {
+                          const T = V.thumb;
+                          return (
+                            <button
+                              key={v}
+                              type="button"
+                              className="hs-thumb"
+                              data-selected={version === v || undefined}
+                              aria-pressed={version === v}
+                              aria-label={`View version ${v}`}
+                              onClick={() => setVersion(v)}
+                              style={{
+                                background: color.paper,
+                                padding: `${T.pad[0]}px ${T.pad[1]}px`,
+                                borderRadius: T.radius,
+                                border: `${T.border}px solid transparent`,
+                                fontSize: T.size,
+                                height: T.height,
+                                boxSizing: 'border-box',
+                                textAlign: 'left',
+                              }}
+                            >
+                              <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                                <b>v{v}</b>
+                                <span style={{ fontSize: T.tag, color: S.ink.thumbText }}>{['Original', 'Alternative', 'Saved revision'][v - 1]}</span>
+                              </span>
+                              <Image
+                                source={CAFE[v]}
+                                style={{ width: T.img[0], height: T.img[1], marginTop: T.imgGap, borderRadius: T.radius / 2 }}
+                                contentFit="cover"
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <div style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
+                        <Image
+                          source={CAFE[version]}
+                          accessibilityLabel={`Café project screen, version ${version}`}
+                          style={{ width: '100%', height: '100%' }}
+                          contentFit="cover"
+                        />
+                      </div>
+                      <div style={abs(V.saved[0], V.saved[1], { width: V.saved[2], fontSize: V.savedSize })} aria-live="polite">
+                        <b>{VERSION_NOTES[version][0]}</b>
+                        <p style={{ fontSize: V.savedP[0], lineHeight: px(V.savedP[1]), marginTop: V.savedGap }}>{VERSION_NOTES[version][1]}</p>
+                      </div>
+                    </div>
+                    {/* What was decided, which version, who helped: two cards pop out like bubbles over the board's edges. */}
+                    {DECIDED.map(([label, tone, title, who], n) => {
+                      const D = S.decided;
+                      const [x, y, tilt] = D.cards[n];
+                      return (
+                        <div
+                          key={label}
+                          className="hs-decided"
+                          style={abs(x, y, {
+                            width: D.width,
+                            padding: `${D.pad[0]}px ${D.pad[1]}px`,
+                            boxSizing: 'border-box',
+                            borderRadius: D.radius,
+                            boxShadow: D.shadow,
+                            background: color.white,
+                            rotate: `${tilt}deg`,
+                            ...({ '--hs-deal': `${D.pop[0] + n * D.pop[2]}ms`, '--hs-deal-ms': `${D.pop[1]}ms` } as CSSProperties),
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: D.gap,
+                            zIndex: 2,
+                          })}
+                        >
+                          <b style={{ display: 'flex', alignItems: 'center', gap: space[6], fontSize: D.tag, color: color.secondaryText }}>
+                            <span style={{ width: D.dot, height: D.dot, borderRadius: 999, background: tone }} />
+                            {label}
+                          </b>
+                          <b style={{ fontSize: D.h[0], lineHeight: px(D.h[1]) }}>{title}</b>
+                          <span style={{ fontSize: D.who, color: color.secondaryText }}>{who}</span>
+                        </div>
+                      );
+                    })}
+                  </>,
+                )}
+                {copy(
+                  5,
+                  stepCopy(
+                    4,
+                    <>
+                      Look inside the
+                      <br />
+                      café project
+                    </>,
+                    'Bring one screen and a goal. Every version stays saved.',
+                    '',
+                    '',
+                    false,
+                    <div style={{ display: 'flex', marginTop: S.cafe.buttonGap }}>
+                      <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+                    </div>,
+                  ),
+                )}
               </>,
             )}
 
             {/* One café screen travels between the steps; the text around it stays real. */}
-            <div data-hs="surface" style={{ position: 'absolute', zIndex: 5, background: color.white, borderRadius: S.card.radius, willChange: 'left,top,width,height' }}>
+            <div
+              data-hs="surface"
+              style={{ position: 'absolute', zIndex: 5, background: color.white, borderRadius: S.card.radius, willChange: 'left,top,width,height' }}
+            >
               <div data-hs="image" style={{ position: 'absolute', borderRadius: S.card.imageRadius, overflow: 'hidden', touchAction: 'pan-y' }}>
                 <div data-hs="base" style={{ position: 'absolute', inset: 0, transition: `opacity ${play.settle}ms ease-out` }}>
-                  <Image source={CAFE[scene === 2 ? 1 : scene === 3 ? 2 : 3]} accessibilityLabel="Café project screen" style={{ width: '100%', height: '100%' }} contentFit="cover" />
+                  <Image
+                    source={CAFE[scene <= 2 ? 1 : scene === 3 ? 2 : 3]}
+                    accessibilityLabel="Café project screen"
+                    style={{ width: '100%', height: '100%' }}
+                    contentFit="cover"
+                  />
                 </div>
                 {/* "Order pickup" keeps its full strength while the rest dims, and the blue ring draws round it. */}
                 <div data-hs="keep" style={{ position: 'absolute', overflow: 'hidden', display: scene === 3 ? 'block' : 'none' }}>
@@ -1293,7 +1619,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             <div
               data-hs="glass"
               aria-hidden
-              style={{ position: 'absolute', left: 0, top: 0, zIndex: 9, visibility: 'hidden', pointerEvents: 'none', transformOrigin: 'center', ...stickerShadow }}
+              style={{
+                position: 'absolute',
+                left: 0,
+                top: 0,
+                zIndex: 9,
+                visibility: 'hidden',
+                pointerEvents: 'none',
+                transformOrigin: 'center',
+                ...stickerShadow,
+              }}
             >
               <div data-hs-glass-art="" style={{ position: 'absolute' }}>
                 <Image source={asset.lens.back} style={{ width: '100%', height: '100%' }} contentFit="fill" />
@@ -1303,7 +1638,13 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   <Image source={asset.cafe2} style={{ width: '100%', height: '100%' }} contentFit="cover" />
                   <div
                     data-hs="glass-ring"
-                    style={{ position: 'absolute', boxSizing: 'border-box', border: `${border.focus}px solid ${color.artiBlue}`, borderRadius: 999, opacity: 0 }}
+                    style={{
+                      position: 'absolute',
+                      boxSizing: 'border-box',
+                      border: `${border.focus}px solid ${color.artiBlue}`,
+                      borderRadius: 999,
+                      opacity: 0,
+                    }}
                   />
                 </div>
               </div>
@@ -1319,107 +1660,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       </div>
 
       {page(
-        5,
-        S.cafe.height,
-        <>
-          {board(
-            5,
-            <>
-              <div style={abs(V.box[0], V.box[1], { width: V.box[2], height: V.box[3], padding: V.pad, boxSizing: 'border-box', borderRadius: V.radius, background: color.white })}>
-                <b style={{ fontSize: V.title }}>Versions</b>
-                <div style={abs(V.thumbs[0], V.thumbs[1], { width: V.thumbs[2], display: 'grid', gap: V.thumbGap })}>
-                  {[1, 2, 3].map((v) => {
-                    const T = V.thumb;
-                    return (
-                      <button
-                        key={v}
-                        type="button"
-                        className="hs-thumb"
-                        data-selected={version === v || undefined}
-                        aria-pressed={version === v}
-                        aria-label={`View version ${v}`}
-                        onClick={() => setVersion(v)}
-                        style={{
-                          background: color.paper,
-                          padding: `${T.pad[0]}px ${T.pad[1]}px`,
-                          borderRadius: T.radius,
-                          border: `${T.border}px solid transparent`,
-                          fontSize: T.size,
-                          height: T.height,
-                          boxSizing: 'border-box',
-                          textAlign: 'left',
-                        }}
-                      >
-                        <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                          <b>v{v}</b>
-                          <span style={{ fontSize: T.tag, color: S.ink.thumbText }}>{['Original', 'Alternative', 'Saved revision'][v - 1]}</span>
-                        </span>
-                        <Image source={CAFE[v]} style={{ width: T.img[0], height: T.img[1], marginTop: T.imgGap, borderRadius: T.radius / 2 }} contentFit="cover" />
-                      </button>
-                    );
-                  })}
-                </div>
-                <div style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
-                  <Image source={CAFE[version]} accessibilityLabel={`Café project screen, version ${version}`} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-                </div>
-                <div style={abs(V.saved[0], V.saved[1], { width: V.saved[2], fontSize: V.savedSize })} aria-live="polite">
-                  <b>{VERSION_NOTES[version][0]}</b>
-                  <p style={{ fontSize: V.savedP[0], lineHeight: px(V.savedP[1]), marginTop: V.savedGap }}>{VERSION_NOTES[version][1]}</p>
-                </div>
-              </div>
-              {/* What was decided, which version, who helped: two cards pop out like bubbles over the board's edges. */}
-              {DECIDED.map(([label, tone, title, who], n) => {
-                const D = S.decided;
-                const [x, y, tilt] = D.cards[n];
-                return (
-                  <div
-                    key={label}
-                    className="hs-decided"
-                    style={abs(x, y, {
-                      width: D.width,
-                      padding: `${D.pad[0]}px ${D.pad[1]}px`,
-                      boxSizing: 'border-box',
-                      borderRadius: D.radius,
-                      boxShadow: D.shadow,
-                      background: color.white,
-                      rotate: `${tilt}deg`,
-                      ...({ '--hs-deal': `${D.pop[0] + n * D.pop[2]}ms`, '--hs-deal-ms': `${D.pop[1]}ms` } as CSSProperties),
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: D.gap,
-                      zIndex: 2,
-                    })}
-                  >
-                    <b style={{ display: 'flex', alignItems: 'center', gap: space[6], fontSize: D.tag, color: color.secondaryText }}>
-                      <span style={{ width: D.dot, height: D.dot, borderRadius: 999, background: tone }} />
-                      {label}
-                    </b>
-                    <b style={{ fontSize: D.h[0], lineHeight: px(D.h[1]) }}>{title}</b>
-                    <span style={{ fontSize: D.who, color: color.secondaryText }}>{who}</span>
-                  </div>
-                );
-              })}
-              {still('opus', INTRO[5].actor)}
-            </>,
-            S.cafe.board,
-          )}
-          <div style={abs(S.cafe.copy[0], S.cafe.copy[1], { width: S.cafe.copy[2] })}>
-            <h2 style={{ fontSize: S.cafe.title[0], lineHeight: px(S.cafe.title[1]), letterSpacing: S.type.h2.letterSpacing }}>
-              Look inside the
-              <br />
-              café project
-            </h2>
-            <p style={{ fontSize: S.cafe.lead[0], lineHeight: px(S.cafe.lead[1]), color: S.ink.lead, marginTop: S.cafe.leadGap }}>
-              Bring one screen and a goal. Every version stays saved.
-            </p>
-            <div style={{ display: 'flex', marginTop: S.cafe.buttonGap }}>
-              <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
-            </div>
-          </div>
-        </>,
-      )}
-
-      {page(
         6,
         S.crew.height,
         <>
@@ -1432,7 +1672,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                   key={name}
                   type="button"
                   aria-label={`${title}, ${job}. ${body} Say hi.`}
-                  onClick={() => setWaves((w) => ({ ...w, [name]: (w[name] ?? 0) + 1 }))}
+                  onClick={() => helpers.current?.greet(name)}
                   style={{
                     position: 'relative',
                     width: C.card[0],
@@ -1463,9 +1703,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                         pointerEvents: 'none',
                       })}
                     />
+                  ) : name === 'mate' ? (
+                    // Mate stands on an m (its own letter), not an O.
+                    <Image
+                      source={asset.mateMBase}
+                      style={abs(C.mBase[0], C.mBase[1], { width: C.mBase[2], height: C.mBase[3], pointerEvents: 'none' }) as object}
+                      contentFit="fill"
+                    />
                   ) : (
                     <Image
-                      source={{ mate: asset.crewShapeMate, versa: asset.crewShapeVersa, arti: asset.crewShapeArti }[name]}
+                      source={{ versa: asset.crewShapeVersa, arti: asset.crewShapeArti }[name]}
                       style={abs(C.pedestal[0], C.pedestal[1], { width: C.pedestal[2], height: C.shape[name], pointerEvents: 'none' }) as object}
                       contentFit="fill"
                     />
@@ -1474,7 +1721,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               );
             })}
           </div>
-          {ACTORS.map((name) => still(name, S.crew.actors[name]))}
+          <LiveCrew ref={helpers} reduced={reduced} height={S.crew.height} poses={S.crew.actors as unknown as Record<ActorName, Pose>} />
           {/* MOVA: drag (or click) the coloured letters into the grey word. */}
           <div data-hs="game" style={white(abs(S.game.left, S.game.top, { width: S.game.width, height: S.game.height, boxShadow: S.game.shadow }))}>
             {(['m', 'o', 'v', 'a'] as const).map((l) => (
@@ -1492,7 +1739,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 aria-label={`Place letter ${l}`}
                 style={{ position: 'absolute', '--hs-pop': `${S.game.pop[0] + n * S.game.pop[1]}ms` } as CSSProperties}
               >
-                <Image source={asset.letter[l]} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' } as object} contentFit="fill" />
+                <Image
+                  source={asset.letter[l]}
+                  style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' } as object}
+                  contentFit="fill"
+                />
               </button>
             ))}
           </div>
@@ -1517,11 +1768,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               <article
                 key={title as string}
                 className="hs-tool"
-                style={{ display: 'flex', alignItems: 'center', gap: S.tools.rowGap, borderTop: `1px solid ${S.ink.rule}`, padding: `${S.tools.rowPad}px 0`, '--hs-row': n } as CSSProperties}
+                style={
+                  {
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: S.tools.rowGap,
+                    borderTop: `1px solid ${S.ink.rule}`,
+                    padding: `${S.tools.rowPad}px 0`,
+                    '--hs-row': n,
+                  } as CSSProperties
+                }
               >
                 {/* Each row is tapped in turn as the section shows: the icon presses, a ring spreads, the cost pops in. */}
                 <span className="hs-tool-icon" style={{ position: 'relative', display: 'block', width: S.tools.icon, height: S.tools.icon, flexShrink: 0 }}>
-                  <span className="hs-tool-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }} />
+                  <span
+                    className="hs-tool-ring"
+                    style={{ position: 'absolute', inset: 0, borderRadius: 999, border: `${S.tools.ring}px solid ${color.ink}` }}
+                  />
                   <Image source={icon as number} style={{ width: S.tools.icon, height: S.tools.icon }} contentFit="contain" />
                 </span>
                 <div>
@@ -1548,9 +1811,33 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <div style={abs(S.plans.left, S.plans.top, { display: 'flex', gap: S.plans.gap })}>
             {(
               [
-                ['Free Preview', asset.planFree, '$0', '', 'Try the first stages', ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'], 'Create free account'],
-                ['Project Pass', asset.planPass, '$19', 'one-time', 'One guided project', ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'], 'Get Project Pass'],
-                ['Studio', asset.planStudio, '$12', '/ month', 'Ongoing practice', ['400 credits each month', '2 active projects', 'History and decisions across projects'], 'Choose Studio'],
+                [
+                  'Free Preview',
+                  asset.planFree,
+                  '$0',
+                  '',
+                  'Try the first stages',
+                  ['1 included critique', 'Project setup and first-stage guidance', 'Continue with a Project Pass'],
+                  'Create free account',
+                ],
+                [
+                  'Project Pass',
+                  asset.planPass,
+                  '$19',
+                  'one-time',
+                  'One guided project',
+                  ['4 included critiques', 'All stages, revisions and reflection', 'Extra use priced before you start'],
+                  'Get Project Pass',
+                ],
+                [
+                  'Studio',
+                  asset.planStudio,
+                  '$12',
+                  '/ month',
+                  'Ongoing practice',
+                  ['400 credits each month', '2 active projects', 'History and decisions across projects'],
+                  'Choose Studio',
+                ],
               ] as const
             ).map(([name, icon, price, per, blurb, items, action]) => {
               const P = S.plans;
@@ -1571,7 +1858,17 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     padding: P.pad,
                   }}
                 >
-                  <b style={{ display: 'flex', alignItems: 'center', gap: P.iconGap, minHeight: P.heading[2], lineHeight: px(P.heading[1]), fontSize: P.heading[0], whiteSpace: 'nowrap' }}>
+                  <b
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: P.iconGap,
+                      minHeight: P.heading[2],
+                      lineHeight: px(P.heading[1]),
+                      fontSize: P.heading[0],
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
                     <Image source={icon} style={{ width: P.icon[0], height: P.icon[1] }} contentFit="contain" />
                     {name}
                     {featured && (
@@ -1643,7 +1940,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     type="button"
                     aria-expanded={shown}
                     onClick={() => setFaqOpen(shown ? null : i)}
-                    style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: space[16], textAlign: 'left', cursor: 'pointer' }}
+                    style={{
+                      display: 'flex',
+                      width: '100%',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: space[16],
+                      textAlign: 'left',
+                      cursor: 'pointer',
+                    }}
                   >
                     <h3 style={{ fontSize: S.faq.h3, fontFamily: fontFamily.bold }}>{qn}</h3>
                     <Image
@@ -1667,7 +1972,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
           </div>
           {/* The four crew stand on the footer, shoes on its top edge. */}
-          {Object.entries(footerLayout()).map(([name, pose]) => still(name as ActorName, pose))}
+          <LiveCrew reduced={reduced} height={S.cta.height} poses={footerLayout()} gather />
         </>,
       )}
       <div style={{ background: color.ink }}>
@@ -1675,6 +1980,102 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <Footer onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
         </div>
       </div>
+    </div>
+  );
+});
+
+type CrewHandle = { greet: (name: ActorName) => void; cheer: () => void };
+
+/**
+ * The crew standing still on a section (the helper cards, the footer), alive as on the old homepage: eyes follow the
+ * pointer, hover waves, press hops, and every few seconds someone says hi. `gather`: when the pointer comes down near
+ * the bottom edge they shuffle toward it and bunch up, leaning its way, then walk back. `cheer` (the MOVA word is
+ * whole): everyone hops in turn and keeps bobbing.
+ */
+const LiveCrew = forwardRef<CrewHandle, { reduced: boolean; height: number; poses: Record<ActorName, Pose>; gather?: boolean }>(function LiveCrew(
+  { reduced, height, poses, gather },
+  ref,
+) {
+  const F = S.footer;
+  const area = useRef<HTMLDivElement>(null);
+  const frames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
+  const handles = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
+
+  useImperativeHandle(ref, () => ({
+    greet: (name) => handles.current[name]?.greet(),
+    cheer: () =>
+      ACTORS.forEach((name, n) =>
+        setTimeout(() => {
+          handles.current[name]?.greet();
+          if (!reduced) frames.current[name]?.firstElementChild?.classList.add('hs-bob');
+        }, n * play.cheerStep),
+      ),
+  }));
+
+  useEffect(() => {
+    const shifts: Partial<Record<ActorName, number>> = {};
+    const stops: Partial<Record<ActorName, number>> = {};
+    const place = (name: ActorName, shift: number) => {
+      const f = frames.current[name];
+      if (!f) return;
+      const [x, y, w] = poses[name];
+      const lean = Math.max(-F.lean, Math.min(F.lean, shift / (F.width / 2)));
+      f.style.transform = `translate(${x + shift}px,${y}px) scale(${w / FRAME_W}) rotate(${lean}deg)`;
+      // Walk there: waddle while the frame moves, then stand still.
+      if (reduced || Math.abs((shifts[name] ?? 0) - shift) < 1) return;
+      shifts[name] = shift;
+      const body = f.firstElementChild as HTMLElement | null;
+      body?.classList.add('hs-walk');
+      clearTimeout(stops[name]);
+      stops[name] = window.setTimeout(() => body?.classList.remove('hs-walk'), F.ms);
+    };
+    ACTORS.forEach((name) => {
+      const f = frames.current[name];
+      if (!f) return;
+      f.style.visibility = 'visible';
+      f.style.transition = reduced ? 'none' : `transform ${F.ms}ms cubic-bezier(.45,.05,.4,1)`;
+      f.style.setProperty('--hs-step', `${F.step}ms`);
+      place(name, 0);
+      handles.current[name]?.idle(true);
+    });
+    let frame = 0;
+    const onMove = (e: PointerEvent) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const box = area.current?.getBoundingClientRect();
+        if (!box || box.bottom < 0 || box.top > window.innerHeight) return;
+        ACTORS.forEach((name) => handles.current[name]?.look(e.clientX, e.clientY));
+        if (!gather || reduced) return;
+        const k = box.width / STAGE_W;
+        const near = e.clientY > box.bottom - F.reach * k && e.clientY < box.bottom + F.reach * k && e.clientX > box.left && e.clientX < box.right;
+        const at = (e.clientX - box.left) / k;
+        ACTORS.forEach((name) => place(name, near ? (at - poses[name][0] - poses[name][2] / 2) * F.gather : 0));
+      });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', onMove);
+    };
+    // poses come from tokens and never change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced, gather]);
+
+  return (
+    <div ref={area} style={{ position: 'absolute', left: 0, top: 0, width: STAGE_W, height, pointerEvents: 'none' }}>
+      {ACTORS.map((name) => (
+        <StoryActor
+          key={name}
+          name={name}
+          reduced={reduced}
+          ref={(h) => {
+            handles.current[name] = h;
+          }}
+          frameRef={(f) => {
+            frames.current[name] = f;
+          }}
+        />
+      ))}
     </div>
   );
 });
@@ -1731,9 +2132,17 @@ function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
         <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.versaPink, flex: 'none' }} />
         Versa · comparing v2 and v3
       </b>
-      <p aria-label={VERSA_WORDS.join(' ')} style={{ fontSize: C.answer[0], lineHeight: px(C.answer[1]), fontFamily: fontFamily.medium, color: color.ink, marginTop: C.answerGap }}>
+      <p
+        aria-label={VERSA_WORDS.join(' ')}
+        style={{ fontSize: C.answer[0], lineHeight: px(C.answer[1]), fontFamily: fontFamily.medium, color: color.ink, marginTop: C.answerGap }}
+      >
         <span aria-hidden>{VERSA_WORDS.slice(0, words).join(' ')}</span>
-        {!done && <span aria-hidden className="hs-caret" style={{ color: color.artiBlue }}> |</span>}
+        {!done && (
+          <span aria-hidden className="hs-caret" style={{ color: color.artiBlue }}>
+            {' '}
+            |
+          </span>
+        )}
       </p>
     </>
   );
@@ -1769,9 +2178,21 @@ function Critique({ on, reduced }: { on: boolean; reduced: boolean }) {
     <div
       role="group"
       aria-label={CHAT_SUMMARY}
-      style={{ boxSizing: 'border-box', width: '100%', minHeight: C.box[3], padding: C.pad, borderRadius: C.radius, background: color.white, color: color.ink, display: 'flex', flexDirection: 'column' }}
+      style={{
+        boxSizing: 'border-box',
+        width: '100%',
+        minHeight: C.box[3],
+        padding: C.pad,
+        borderRadius: C.radius,
+        background: color.white,
+        color: color.ink,
+        display: 'flex',
+        flexDirection: 'column',
+      }}
     >
-      <b aria-hidden style={{ fontSize: C.title }}>Does pickup stand out?</b>
+      <b aria-hidden style={{ fontSize: C.title }}>
+        Does pickup stand out?
+      </b>
       <div aria-hidden style={{ display: 'flex', alignItems: 'center', gap: space[8], marginTop: C.gap }}>
         <span
           style={{
@@ -1793,7 +2214,12 @@ function Critique({ on, reduced }: { on: boolean; reduced: boolean }) {
       </div>
       <p aria-hidden style={{ fontSize: C.p[0], lineHeight: px(C.p[1]), marginTop: C.pGap, minHeight: C.p[1] * 4 }}>
         {ANSWER_WORDS.slice(0, words).join(' ')}
-        {!done && <span className="hs-caret" style={{ color: color.artiBlue }}> |</span>}
+        {!done && (
+          <span className="hs-caret" style={{ color: color.artiBlue }}>
+            {' '}
+            |
+          </span>
+        )}
       </p>
       <span
         aria-hidden
@@ -1826,7 +2252,12 @@ function Mosaic({ height }: { height: number }) {
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++)
       tiles.push(
-        <Image key={`${r}-${c}`} source={asset.crewMosaicTile} style={{ position: 'absolute', left: c * tile, top: r * tile, width: tile, height: tile }} contentFit="fill" />,
+        <Image
+          key={`${r}-${c}`}
+          source={asset.crewMosaicTile}
+          style={{ position: 'absolute', left: c * tile, top: r * tile, width: tile, height: tile }}
+          contentFit="fill"
+        />,
       );
   return <>{tiles}</>;
 }

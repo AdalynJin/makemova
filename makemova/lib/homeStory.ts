@@ -30,7 +30,8 @@ export function introLayout(index: number) {
   const side: 'right' | 'left' = x > L.copyX[index as 2 | 3 | 4] ? 'right' : 'left';
   const board = { x, y, w, h };
   const copy = { x: L.copyX[index as 2 | 3 | 4], y, w: L.copyWidth, h };
-  return { side, board, copy, scale: 1, ox: x, oy: y };
+  const design = (L.designs as Record<number, number>)[index] ?? L.design;
+  return { side, board, copy, scale: w / design, ox: x, oy: y };
 }
 
 export const actorParticipates = (name: ActorName, from: number, to: number) =>
@@ -48,7 +49,7 @@ export function footerLayout(): Record<ActorName, Pose> {
   const F = S.footer;
   const frameW = S.actor.frame[0];
   return Object.fromEntries(
-    ACTORS.map((name) => [name, [F.centres[name] - F.width / 2, F.top - (F.width * S.footBaselines[name]) / frameW, F.width]]),
+    ACTORS.map((name) => [name, [F.centres[name] - F.width / 2, F.top - F.lift - (F.width * S.footBaselines[name]) / frameW, F.width]]),
   ) as Record<ActorName, Pose>;
 }
 

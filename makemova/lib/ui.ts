@@ -64,7 +64,9 @@ export const asset = {
   mateUploadGuide: require('@/assets/figma/crew-v3/mate-upload-guide.png'), // Figma: Screenshot upload · Mate · Orient (v3)
   heroPreview: require('@/assets/figma/home/workspace-preview.png'),
   tagArch: require('@/assets/figma/home/tag-arch.svg'),
-  mateHooray: require('@/assets/figma/home/mate-hooray.svg'), // Mate · Hooray sticker, short legs (12086:89392)
+  mateLead: require('@/assets/figma/home/mate-lead-the-way.svg'), // Mate · Lead the way (30 moods, 11125:56660), step 1
+  versaWeighUp: require('@/assets/figma/home/versa-weigh-up.svg'), // Versa · Weigh up (30 moods, 11125:58224), step 3
+  mateMBase: require('@/assets/figma/home/mate-m-base.svg'), // the ink m Mate stands on in its helper card (12126:112)
   heroMarker: require('@/assets/figma/home/marker.svg'),
   tagTriangle: require('@/assets/figma/home/tag-triangle.svg'),
   versionsPreview: require('@/assets/figma/home/versions-preview.png'),
