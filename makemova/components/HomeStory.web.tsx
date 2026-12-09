@@ -1937,7 +1937,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     // Versa · critique with the magnifier, Arti · compare with the ruler: the same stickers as on the steps.
                     <div
                       data-hs-sticker=""
-                      className="hs-hooray"
+                      className="hs-hooray hs-sway"
                       onAnimationEnd={endHop}
                       style={abs(C.stickers[name][0], C.stickers[name][1], {
                         width: C.stickers[name][2],
@@ -2472,7 +2472,7 @@ const LiveCrew = forwardRef<
               <button
                 type="button"
                 aria-label={`Say hi to ${name === 'versa' ? 'Versa' : 'Arti'}`}
-                className="hs-hooray"
+                className="hs-hooray hs-sway"
                 ref={(b) => {
                   handles.current[name] = b && {
                     greet: () => !reduced && hopEl(b),
