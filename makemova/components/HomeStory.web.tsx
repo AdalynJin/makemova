@@ -1755,7 +1755,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         8,
         S.tools.height,
         <>
-          <h2 style={sectionTitle(space[64], S.tools.titleTop, S.tools.title, { whiteSpace: 'nowrap' })}>What each tool costs</h2>
+          <h2 style={sectionTitle(space[64], S.tools.titleTop, S.tools.title, { whiteSpace: 'nowrap' })}>
+            What each
+            <br />
+            tool costs
+          </h2>
           <p style={lead(space[64], S.tools.leadTop, { whiteSpace: 'nowrap', fontSize: S.cafe.lead[0], lineHeight: px(S.cafe.lead[1]) })}>
             You always see the cost before you run something new.
           </p>

@@ -157,6 +157,8 @@
 .hs .hs-plan:hover { outline: var(--hs-plan-focus) solid var(--hs-yellow); outline-offset: var(--hs-plan-gap); }
 .hs .hs-thumb[data-selected] { border-color: var(--hs-ink); }
 .hs .hs-letter { touch-action: none; transition: left var(--hs-snap), top var(--hs-snap); }
+/* MOVA letters: no blue focus frame; a focused letter lifts instead. */
+.hs .hs-letter:focus-visible { outline: none; filter: var(--hs-lift); }
 .hs .hs-letter[data-dragging] { transition: none; z-index: 5; cursor: grabbing; filter: var(--hs-lift); }
 .hs .hs-dots { display: inline-flex; }
 .hs .hs-dots i { border-radius: 999px; background: var(--hs-signal); animation: hs-dot 1s ease-in-out infinite; }

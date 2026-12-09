@@ -1152,7 +1152,7 @@ export const story = {
     2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [0, 0, 0], card: [452, 92, 268, 171], image: [0, 0, 268, 171] }, // Mate is the Lead the way sticker on the board (mateLead)
     3: { name: 'arti', wash: '#B5C7FF', board: color.softBlue, actor: [604, -47, 160], card: [40, 72, 448, 296], image: [14, 14, 420, 268] },
     4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [595, -114, 142], card: [40, 40, 400, 262], image: [9, 9, 382, 244] },
-    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [517, -43, 160], card: [216, 153, 403, 257], image: [0, 0, 403, 257] }, // card: the versions preview (versions.box + versions.image)
+    5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [509, -59, 176], card: [216, 153, 403, 257], image: [0, 0, 403, 257] }, // card: the versions preview (versions.box + versions.image)
   },
   /** Which roles each chapter owns (only steps 2–4 move). */
   owners: [[], [], [], ['arti'], [], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
@@ -1218,9 +1218,9 @@ export const story = {
   value: { title: 56, titleLeft: 64, titleTop: 250, top: 398, left: 64, width: 1312, gap: 32, pad: 33, h3: [20, 26], h3Gap: 8, p: [17, 25] },
   hero: { height: 819 }, // at least one screen tall, the arch on its bottom edge // 900 less the 81 nav
   introCopy: { howTop: 60, how: 64, icon: 56, badgeNumber: 22, iconGap: 28, h3: [44, 44, -1.76], p: [18, 27], pGap: 20, asideGap: 72, asidePad: 24, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
-  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [446, -307, 356, 356] }, // mate: Mate · Lead the way (30 moods, 11125:56660), feet on the board's top-right edge
+  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [479, -250, 289, 289] }, // mate: Mate · Lead the way (30 moods, 11125:56660), feet on the board's top-right edge
   critique: { box: [500, 96, 224, 232], pad: 18, radius: 20, title: 16, gap: 13, badge: 22, badgeNumber: 11, head: 14, p: [14, 20], pGap: 14, chip: 11, chipPad: [8, 12], chipGap: 14, caption: [40, 404, 14] },
-  compare: { chips: [464, 56, 102], buttonSize: 13, buttonPad: [9, 16], lesson: [464, 150, 256], lessonPad: [10, 14], lessonSize: 14, lessonDot: 12, box: [40, 318, 680, 138], boxPad: 24, boxRadius: 22, title: 15, dot: 16, answer: [18, 27], answerGap: 16, versa: [494, -193, 285, 223] }, // versa: Versa · Weigh up (30 moods, 11125:58224), feet on the board's top-right edge
+  compare: { chips: [464, 56, 102], buttonSize: 13, buttonPad: [9, 16], lesson: [464, 150, 256], lessonPad: [10, 14], lessonSize: 14, lessonDot: 12, box: [40, 318, 680, 138], boxPad: 24, boxRadius: 22, title: 15, dot: 16, answer: [18, 27], answerGap: 16, versa: [511, -169, 250, 196] }, // versa: Versa · Weigh up (30 moods, 11125:58224), feet on the board's top-right edge
   /** Tonal shapes inside a board, each in its owner's own shape (m arch, a triangle up, v triangle down, o circle): [shape, left and top as a share of the board, width, height, colour, opacity, ring stroke]. */
   boardShapes: {
     2: [['arch', 0.684, 0.58, 300, 340, color.mateOrange, 0.12, 0], ['arch', -0.066, 0.696, 170, 190, color.mateOrange, 0.16, 0], ['ring', 0.434, -0.139, 150, 150, color.mateOrange, 0.12, 26]],
@@ -1239,7 +1239,7 @@ export const story = {
   cafe: { lead: [18, 27], buttonGap: 40 }, // the café project is step 4 of the pinned story now
   crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], mBase: [25, 342, 260, 220], ring: 72, actors: { mate: [123, 389, 180], opus: [464, 401, 170], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
   game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1035, 20], shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
-  tools: { height: 720, title: 56, titleTop: 180, leadTop: 260, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
+  tools: { height: 720, title: 56, titleTop: 180, leadTop: 320, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
   plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
   faq: { title: 56, titleTop: 80, left: 640, top: 80, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },
   /** Common questions, the last call and the crew on the footer: one 1211 page (12079:90155), the full footer under it. */
