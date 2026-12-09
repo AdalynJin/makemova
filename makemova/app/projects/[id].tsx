@@ -919,7 +919,7 @@ export default function ProjectWorkspace() {
         visible={dialog === 'sourceGuide'}
         title="Edit in your design tool."
         description="Make the change in your source file, then return here to add the updated screenshot."
-        motion="revise"
+        peek="mateRevise"
         onClose={closeDialog}
       />
       <AddScreenDialog
@@ -976,7 +976,7 @@ export default function ProjectWorkspace() {
       <GuidanceDialog
         visible={dialog === 'revisionTips'}
         title="Make one useful change"
-        motion="revise"
+        peek="mateRevise"
         description="Edit your source file, then add an updated screen."
         sections={[{ body: 'Save it as a new version so your earlier attempts remain available.', tone: 'guidance' }]}
         action="Back to revision"

@@ -3,6 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
+import { IconHover } from '@/components/IconHover';
 import { Icon } from '@/components/Icon';
 import { Peek } from '@/components/Peek';
 import { useAuth } from '@/lib/auth';
@@ -64,13 +65,15 @@ export function PlansContent() {
       <AppNav />
       <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-48 pb-96 lg:px-64">
         <View className="w-full max-w-pageContent">
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => router.push('/account/credits')}
-            className="flex-row items-center gap-6 self-start"
-          >
-            <Icon name="arrowLeft" size={size.iconSmall} />
-            <Text className="font-medium text-caption text-secondaryText">Credits & usage</Text>
+          <Pressable accessibilityRole="link" onPress={() => router.push('/account/credits')} className="flex-row items-center gap-6 self-start">
+            {({ hovered }: { hovered?: boolean }) => (
+              <>
+                <IconHover on={!!hovered}>
+                  <Icon name="arrowLeft" size={size.iconSmall} />
+                </IconHover>
+                <Text className="font-medium text-caption text-secondaryText">Credits & usage</Text>
+              </>
+            )}
           </Pressable>
 
           <View className="mt-40 gap-8 self-start">
@@ -88,12 +91,7 @@ export function PlansContent() {
             {plans.map((p) => {
               const current = p.name === credits.plan;
               return (
-                <View
-                  key={p.name}
-                  className={`flex-1 gap-20 rounded-20 border p-24 ${
-                    current ? 'border-mateOrange bg-selected' : 'border-border bg-white'
-                  }`}
-                >
+                <View key={p.name} className={`flex-1 gap-20 rounded-20 border p-24 ${current ? 'border-mateOrange bg-selected' : 'border-border bg-white'}`}>
                   <View className="flex-row items-center justify-between">
                     <Text className="font-bold text-h4 text-ink">{p.name}</Text>
                     {current && (
@@ -118,11 +116,7 @@ export function PlansContent() {
                       </View>
                     ))}
                   </View>
-                  <Button
-                    label={current ? 'Current plan' : p.action}
-                    variant={p.name === 'Project Pass' && !current ? 'primary' : 'secondary'}
-                    full
-                  />
+                  <Button label={current ? 'Current plan' : p.action} variant={p.name === 'Project Pass' && !current ? 'primary' : 'secondary'} full />
                 </View>
               );
             })}
@@ -130,9 +124,7 @@ export function PlansContent() {
 
           <View className="mt-40 gap-6 py-16">
             <Text className="font-bold text-h4 text-ink">Some tools need Project Pass or Studio</Text>
-            <Text className="font-regular text-nav text-secondaryText">
-              Deeper AI tools use credits. Manual compare and notes stay free.
-            </Text>
+            <Text className="font-regular text-nav text-secondaryText">Deeper AI tools use credits. Manual compare and notes stay free.</Text>
           </View>
         </View>
       </ScrollView>

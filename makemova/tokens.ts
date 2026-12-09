@@ -579,6 +579,7 @@ export const size = {
   // Flow B · CH01 · Bring existing work (11125:41492) and its dialogs
   dialog: 560, // R4 · Dialog · Review screen (11125:60453), R6 · Upload tips (11125:60036)
   dialogClose: 32,
+  iconHover: 40, // Icon button · hover state: the circle behind ✕ and ←, and the close button's hit area
   reviewPreviewHeight: 350, // Review screen · Preview (11125:60456)
   fileThumb: 36, // R4/File chip · Thumb
   motionBrief: 99, // MOVA · Motion · brief, Frame=01 (11125:62759), exported with its flag
@@ -640,6 +641,7 @@ export const size = {
   toolPreviewMotionHeight: 93.2,
   toolPreviewMotionLeft: 235,
   toolPreviewMotionTop: -23.6,
+  toolPreviewCrew: [120, 285.5, 69.6], // v2 hover crew: height, centre x and feet y in the preview card (the old motion's feet and centre)
   critiqueFocusValue: 176,
   // Compare versions · Selection only (11125:41951): A and B columns drawn at 560 / 644 scale
   compareMode: 1144,
@@ -752,8 +754,6 @@ export const puzzleLetters = {
 
 /** Homepage motion: durations in ms, distances in px or SVG units, curves as cubic-bezier. */
 export const play = {
-  peekBreath: 1300, // Gentle face motion; props remain fixed on the card edge.
-  peekBreathScale: 1.018,
   handoffSettle: 300, // stacked page: place the hero → Get help Mate once the page has laid out
   aiThink: 1200, // Ask chapter: Arti looks before the answer writes itself
   aiWord: 45, // per word while the note writes itself
@@ -889,6 +889,7 @@ export const shadow = {
  * flat, which sits on the edge it peeks over. Placement (push checklist 2026-12-09): dialogs 0.55 at the card's
  * top-right, 32 from the right; toasts 0.5 on the toast's top edge; side panels 0.45, 72 from the right.
  */
+// v2 (2026-12-08): a 4th number is the old file width; the art keeps that scale in the wider canvas.
 export const peekArt = {
   mateCreateAccount: [267, 243, 153],
   mateForgotPassword: [305, 221, 187],
@@ -897,28 +898,36 @@ export const peekArt = {
   mateResetEmailSent: [319, 236, 153],
   mateSignupEmailSent: [317, 207, 173],
   mateWelcomeBack: [330, 196, 170],
-  mateDialogAdd: [344, 236, 210],
+  mateDialogAdd: [360, 239, 219, 344],
   mateDialogCareful: [292, 225, 191],
   mateDialogFind: [296, 179, 153],
-  mateDialogGuide: [329, 247, 221],
-  mateDialogNotes: [319, 243, 153],
-  mateDialogSaved: [319, 230, 153],
-  mateDialogTips: [319, 243, 153],
+  mateDialogGuide: [360, 246, 226, 329],
+  mateDialogNotes: [319, 330, 241, 319],
+  mateDialogSaved: [319, 227, 153, 319],
+  mateDialogTips: [319, 330, 241, 319],
   mateDialogVersions: [319, 241, 153],
-  mateContent: [269, 179, 153],
-  matePeekDown: [269, 179, 153],
-  mateThinking: [269, 179, 153],
-  mateWink: [269, 179, 153],
-  artiCompare: [247, 234, 197],
-  opusTips: [293, 233, 199],
-  opusTutorial: [300, 218, 184],
-  versaCritiqueSaved: [269, 229, 146],
-  versaCritiqueFailed: [258, 229, 146],
-  mateCreditsLowOops: [203, 222, 213],
-  mateCreditsPlanIt: [188, 256, 245],
-  matePlansLeadTheWay: [271, 323, 314],
+  mateContent: [274, 172, 152, 269],
+  matePeekDown: [273, 172, 154, 269],
+  mateThinking: [272, 172, 153, 269],
+  mateWink: [273, 173, 153, 269],
+  artiCompare: [268, 330, 261, 247],
+  opusTips: [308, 233, 203, 293],
+  opusTutorial: [360, 213, 183, 300],
+  versaCritiqueSaved: [274, 250, 144, 269],
+  versaCritiqueFailed: [259, 252, 145, 258],
+  mateCreditsLowOops: [245, 261, 252, 203],
+  mateCreditsPlanIt: [204, 260, 254, 188],
+  matePlansLeadTheWay: [299, 330, 330, 271],
+  mateRevise: [350, 330, 328, 420], // R4 · Edit source / revision guidance: Mate stands on the card's top edge
+  versaTool: [318, 303, 287], // hover preview · Critique
+  artiTool: [276, 330, 317], // hover preview · Compare
+  opusTool: [302, 330, 327], // hover preview · Tutorials
 } as const;
 /** Figma slots: the artwork width stays consistent despite different WebP canvas sizes. */
+/** Icon button · hover state (Figma 4. Components): ink at 7% behind the icon, fading in over 150 ms. */
+export const iconHover = { tint: '#15171812', fade: 150 } as const;
+/** Workspace panel peeks: a deeper die-cut shadow that stops at the card's top edge (pad: room for the blur above and beside). */
+export const peekPanelShadow = { filter: 'drop-shadow(0px 4px 10px #15171838)', pad: 16 } as const;
 export const peekPlace = {
   dialog: { width: 132, right: 32 },
   toast: { width: 120, right: 24 },
@@ -926,12 +935,6 @@ export const peekPlace = {
   title: { width: 64, gap: 16 },
 } as const;
 export const peekTitleWidth = { mateCreditsPlanIt: 56, matePlansLeadTheWay: 70 } as const;
-/** Corrected Figma body/prop geometry; cuts stay on the card while mouths clear the props. */
-export const peekLayerArt = {
-  artiCompare: { frame: [240, 204, 154], bodyTop: -48, bodyHeight: 202, propHeight: 250 },
-  versaCritiqueSaved: { frame: [240, 168, 118], bodyTop: -16, bodyHeight: 134, propHeight: 250 },
-  versaCritiqueFailed: { frame: [240, 168, 118], bodyTop: -16, bodyHeight: 134, propHeight: 250 },
-} as const;
 
 
 
@@ -968,49 +971,56 @@ export const feedbackPinArt = {
  * `color` above; these are only the email sizes in px.
  */
 export const email = {
-  width: 600, // table width; 100% on phones
-  gutter: 16, // phone side gutter
+  // Figma Week 11 "Team 6 · Product emails" (11777:60), Dec 8 letter format. Phone values apply under 632 px.
+  width: 600, // peach tray; the white card sits 12 in (8 on phone)
+  card: 576, // card width, and the width of the header and crew PNGs
+  cardPhone: 325, // phone PNG width (tray 341 at a 375 screen)
   canvasTop: 48,
   canvasBottom: 56,
-  headerGap: 24, // wordmark → card
-  wordmark: { width: 143, height: 25 }, // 140 px geometric wordmark + its 1.5 px white edge for dark mode
-  mate: { width: 76, height: 80 }, // Sticker v3 · Mate · Orient export incl. its die-cut edge (64 px body)
-  accent: 4, // bar on top of the card
-  band: { width: 598, height: 40 }, // pattern band · Crew mosaic at the bottom of the card, full inner width
-  cardRadius: 16,
+  canvasTopPhone: 24,
+  canvasBottomPhone: 32,
+  gutter: 16, // phone side gutter
+  trayRadius: 32,
+  trayInset: 12, // card inset from the tray's sides (and top, when there are no stickers)
+  trayInsetPhone: 8,
+  crewTop: 65, // part of the crew PNG that sits on the tray, above the card's edge
+  crewTopPhone: 40,
+  header: 152, // pattern header PNG height, wordmark inside
+  headerPhone: 108,
+  cardRadius: 24,
   cardPadding: 40,
-  cardPaddingPhone: 24,
-  gap: 24, // between card blocks
-  headingGap: 8,
-  bodyGap: 12,
-  panelPadding: 20,
-  panelRadius: 12,
-  panelGap: 14,
-  stepGap: 12, // step number → text
+  cardPaddingPhone: 22,
+  titleGap: 24, // title → greeting
+  lineGap: 12, // greeting → line, button → note
+  blockGap: 28, // between body blocks
+  signOffGap: 32,
+  stepPadding: 8, // above and below each step
   stepNumber: 24,
-  pillPaddingY: 4,
-  pillPaddingX: 10,
-  pillGap: 8,
-  dot: 8,
-  dotGap: 6, // current-stage dot → label
-  labelGap: 2, // panel label → value, step name → note
+  stepGap: 12, // number → text
+  panelPadding: 20,
+  panelRadius: 20,
+  panelGap: 2, // label → value
   buttonPaddingY: 14,
   buttonPaddingX: 28,
-  buttonRadius: 100, // pill, as R4 Button
-  footerTop: 24,
-  footerSide: 8,
-  footerGap: 6,
-  linkGap: 16,
-  eyebrow: { size: 13, lineHeight: 20 }, // Medium, grey
-  headline: { size: 28, lineHeight: 36 }, // Bold
-  headlinePhone: { size: 24, lineHeight: 32 },
-  body: { size: 16, lineHeight: 26 },
-  label: { size: 12, lineHeight: 16 }, // panel labels, Medium, grey
-  value: { size: 15, lineHeight: 22 }, // panel values, Semibold
-  stepNote: { size: 14, lineHeight: 20 },
-  button: { size: 16, lineHeight: 20 }, // Semibold, white
-  small: { size: 13, lineHeight: 20 }, // notes and footer
-  fontStack: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+  buttonRadius: 100, // pill
+  footerTop: 20,
+  footerBottom: 28,
+  footerSide: 40,
+  footerSidePhone: 22,
+  footerGap: 8,
+  linkGap: 8,
+  marker: { x: 7, y: 71, height: 68 }, // highlight: px past the words on each side; vertical position and height in %
+  title: { size: 36, lineHeight: 44, tracking: -0.54 }, // Bold
+  titlePhone: { size: 28, lineHeight: 34, tracking: -0.42 },
+  body: { size: 17, lineHeight: 26 },
+  bodyPhone: { size: 16, lineHeight: 24 },
+  step: { size: 16, lineHeight: 24 },
+  stepLabel: { size: 12, lineHeight: 16 }, // Bold, in the number circle
+  label: { size: 13, lineHeight: 18 }, // panel label, Medium, grey
+  value: { size: 15, lineHeight: 22 }, // panel value
+  button: { size: 16, lineHeight: 20 }, // Bold, Ink on Mate orange
+  small: { size: 13, lineHeight: 20 }, // notes and footer, grey
+  fontStack: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
 } as const;
 
 /**

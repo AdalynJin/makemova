@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
+import { IconHover } from '@/components/IconHover';
 import { Icon } from '@/components/Icon';
 import { Peek } from '@/components/Peek';
 import { hoverShadow } from '@/lib/ui';
@@ -28,9 +29,14 @@ export function CritiqueSaved({ onClose }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Dismiss"
         onPress={onClose}
-        className="h-dialogClose w-dialogClose items-center justify-center rounded-pill"
+        className="items-center justify-center rounded-pill"
+        style={{ width: size.iconHover, height: size.iconHover, margin: (size.dialogClose - size.iconHover) / 2 }}
       >
-        <Icon name="x" size={size.iconSmall} />
+        {({ hovered }: { hovered?: boolean }) => (
+          <IconHover on={!!hovered}>
+            <Icon name="x" size={size.iconSmall} />
+          </IconHover>
+        )}
       </Pressable>
     </View>
   );

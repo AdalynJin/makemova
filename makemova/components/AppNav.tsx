@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { IconHover } from '@/components/IconHover';
 import { Icon } from '@/components/Icon';
 import { Logo } from '@/components/Logo';
 import { QuickGuide } from '@/components/QuickGuide';
@@ -38,8 +39,16 @@ export function AppNav({ variant = 'projects', balance = credits.remaining }: Pr
           onPress={() => router.push('/projects')}
           className="h-controlSmall flex-row items-center gap-4 rounded-pill bg-paper px-12"
         >
-          {variant === 'workspace' && <Icon name="arrowLeft" size={size.iconXs} />}
-          <Text className="font-medium text-labelUi text-ink">My projects</Text>
+          {({ hovered }: { hovered?: boolean }) => (
+            <>
+              {variant === 'workspace' && (
+                <IconHover on={!!hovered}>
+                  <Icon name="arrowLeft" size={size.iconXs} />
+                </IconHover>
+              )}
+              <Text className="font-medium text-labelUi text-ink">My projects</Text>
+            </>
+          )}
         </Pressable>
       </View>
       <View className="flex-row items-center gap-24">
@@ -64,9 +73,7 @@ export function AppNav({ variant = 'projects', balance = credits.remaining }: Pr
           }}
           className="h-avatar w-avatar items-center justify-center rounded-pill bg-border"
         >
-          <Text className="font-semibold text-labelSmall text-ink">
-            {initials(meta?.display_name, session?.user.email)}
-          </Text>
+          <Text className="font-semibold text-labelSmall text-ink">{initials(meta?.display_name, session?.user.email)}</Text>
         </Pressable>
       </View>
       <QuickGuide visible={guide} onClose={() => setGuide(false)} />

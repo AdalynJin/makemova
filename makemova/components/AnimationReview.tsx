@@ -11,6 +11,7 @@ import { DialogPage } from '@/components/DialogPage';
 import { ModalHeader } from '@/components/ModalHeader';
 import { Peek, type PeekName } from '@/components/Peek';
 import { QuickGuide } from '@/components/QuickGuide';
+import { ToolHoverPreview } from '@/components/ToolHoverPreview';
 import { peekArt, size } from '@/tokens';
 
 /** Local-only visual review. Never grants a session, sends email, or changes an account. */
@@ -41,10 +42,18 @@ export function AnimationReview() {
         <ScrollView contentContainerClassName="gap-48 px-32 pt-48 pb-64">
           <Text className="font-bold text-title text-ink">Figma animation review</Text>
           <Text className="font-regular text-body text-secondaryText">Bodies meet the top edge. Props may overlap the card, with mouths visible above them.</Text>
+          <Text className="font-bold text-heading text-ink">Tool hover previews</Text>
+          <View className="gap-64 pt-64">
+            {(['critique', 'compare', 'tutorials'] as const).map((t) => (
+              <View key={t} style={{ height: size.toolPreviewHeight + size.toolPreviewTopCritique, marginLeft: -size.toolPreviewLeft }}>
+                <ToolHoverPreview tool={t} />
+              </View>
+            ))}
+          </View>
           <View className="flex-row flex-wrap gap-40 pt-64">
             {names.map(name => (
               <View key={name} className="mb-96 gap-16 rounded-24 border border-border bg-white p-24" style={{ width: size.dialogSmall }}>
-                <Peek name={name} place={name.includes('Critique') ? 'toast' : 'dialog'} />
+                <Peek name={name} place={name.includes('Critique') ? 'toast' : ['mateContent', 'matePeekDown', 'mateThinking', 'mateWink'].includes(name) ? 'panel' : 'dialog'} />
                 <Text className="font-semibold text-cardTitle text-ink">{name}</Text>
                 <Text className="font-regular text-body text-secondaryText">Top edge alignment preview</Text>
                 <Button label="Open dialog" size="sm" variant="secondary" onPress={() => setDialog(name)} />

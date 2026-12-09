@@ -6,6 +6,7 @@ import { ChooseAnswer, type Answer } from '@/components/ChooseAnswer';
 import { ChooseCritiqueFocus, type CritiqueFocus } from '@/components/ChooseCritiqueFocus';
 import { ConfirmCritique } from '@/components/ConfirmCritique';
 import { CritiqueRequest } from '@/components/CritiqueRequest';
+import { IconHover } from '@/components/IconHover';
 import { Icon } from '@/components/Icon';
 import { NotEnoughCredits } from '@/components/NotEnoughCredits';
 import { StarterChoices } from '@/components/StarterChoices';
@@ -111,11 +112,7 @@ export function MakePanel({
       <View className="gap-12">
         {(['critique', 'compare', 'tutorials'] as const).map((tool) => (
           <View key={tool} ref={tool === 'critique' ? critiqueTrigger.ref : undefined}>
-            <MovaToolCard
-              tool={tool}
-              onPress={() => press(tool)}
-              onHover={(on) => setHovered((cur) => (on ? tool : cur === tool ? null : cur))}
-            />
+            <MovaToolCard tool={tool} onPress={() => press(tool)} onHover={(on) => setHovered((cur) => (on ? tool : cur === tool ? null : cur))} />
           </View>
         ))}
         {/* unfolds in place, from its own top edge: grown from the Critique card it would sweep over Compare */}
@@ -172,11 +169,7 @@ export const CAFE_EXPLAIN: Record<number, { goal: string; evidence: string; trad
     evidence: 'Both buttons are filled the same way.',
     tradeOff: 'Pickup may not stand out as the first step.',
   },
-  2: {
-    goal: 'Pickup is the first thing students see.',
-    evidence: 'Only “Order pickup” is a filled button.',
-    tradeOff: 'The menu may be harder to find.',
-  },
+  2: { goal: 'Pickup is the first thing students see.', evidence: 'Only “Order pickup” is a filled button.', tradeOff: 'The menu may be harder to find.' },
   3: {
     goal: 'Pickup is the first thing students see.',
     evidence: 'Only “Order pickup · 5 min” is a filled button.',
@@ -241,8 +234,14 @@ export function ExplainPanel({
   return (
     <View className={surface} style={cardShadow}>
       <Pressable accessibilityRole="link" onPress={onBack} className="flex-row items-center gap-6 self-start">
-        <Icon name="arrowLeft" size={size.iconXs} />
-        <Text className="font-medium text-labelSmall text-secondaryText">Back to comparison</Text>
+        {({ hovered }: { hovered?: boolean }) => (
+          <>
+            <IconHover on={!!hovered}>
+              <Icon name="arrowLeft" size={size.iconXs} />
+            </IconHover>
+            <Text className="font-medium text-labelSmall text-secondaryText">Back to comparison</Text>
+          </>
+        )}
       </Pressable>
       <Text className="font-bold text-heading text-ink">Explain your choice</Text>
       <View className="gap-8">
@@ -354,9 +353,7 @@ export function ExplainYourChoice({
         onPress={() => setAsking(key)}
         className="flex-row items-center gap-12 rounded-12 border border-border bg-white px-12 py-14"
       >
-        <Text className={`flex-1 text-bodyUi ${decision[key] ? 'font-medium text-ink' : 'font-regular text-secondaryText'}`}>
-          {decision[key] ?? empty}
-        </Text>
+        <Text className={`flex-1 text-bodyUi ${decision[key] ? 'font-medium text-ink' : 'font-regular text-secondaryText'}`}>{decision[key] ?? empty}</Text>
         <Icon name="chevronDown" />
       </Pressable>
     </View>
@@ -374,9 +371,7 @@ export function ExplainYourChoice({
           <Icon name="arrowRight" size={size.icon} />
         </Pressable>
       </View>
-      <Text className="font-regular text-bodySmall text-secondaryText">
-        Explain why you would keep this direction. Your own words matter most.
-      </Text>
+      <Text className="font-regular text-bodySmall text-secondaryText">Explain why you would keep this direction. Your own words matter most.</Text>
       <View className="gap-6">
         <Text className="font-medium text-labelUi text-ink">Your reason</Text>
         <TextInput
@@ -403,13 +398,7 @@ export function ExplainYourChoice({
           <Button label="Next: Revise" size="md" full arrow onPress={onNext} />
         </View>
       ) : (
-        <Button
-          label="Save decision"
-          size="md"
-          full
-          disabled={!decision.reason.trim()}
-          onPress={() => onDecision({ ...decision, saved: true })}
-        />
+        <Button label="Save decision" size="md" full disabled={!decision.reason.trim()} onPress={() => onDecision({ ...decision, saved: true })} />
       )}
       {asking && (
         <StarterChoices
@@ -456,9 +445,7 @@ export function RevisePanel({
   onTips: () => void;
   onWhy: () => void;
 }) {
-  const [note, setNote] = useState(
-    example ? 'Pickup stays filled. Menu is now an outlined button so it is easier to find.' : '',
-  );
+  const [note, setNote] = useState(example ? 'Pickup stays filled. Menu is now an outlined button so it is easier to find.' : '');
   return (
     <View className={surface} style={cardShadow}>
       {/* Mate thinks until a revision is uploaded, then winks. */}
@@ -480,11 +467,7 @@ export function RevisePanel({
       </View>
       <View className="gap-12">
         <Numbered n={2} label="Upload revision" />
-        <Pressable
-          accessibilityRole="button"
-          onPress={onUpload}
-          className="flex-row items-center gap-12 rounded-10 bg-paper px-12 py-10"
-        >
+        <Pressable accessibilityRole="button" onPress={onUpload} className="flex-row items-center gap-12 rounded-10 bg-paper px-12 py-10">
           <View className="h-fileIcon w-fileIcon items-center justify-center rounded-6 bg-border">
             <Icon name="image" size={size.iconXs} />
           </View>
@@ -586,8 +569,14 @@ export function ReflectPanel({
         <View className="border-t border-border" />
         <Button label="Back to workspace" variant="quiet" size="md" onPress={onBack} />
         <Pressable accessibilityRole="link" onPress={onFinish} className="flex-row items-center gap-6">
-          <Icon name="arrowLeft" size={size.iconXs} />
-          <Text className="font-regular text-bodySmall text-secondaryText">Finish returns to My projects</Text>
+          {({ hovered }: { hovered?: boolean }) => (
+            <>
+              <IconHover on={!!hovered}>
+                <Icon name="arrowLeft" size={size.iconXs} />
+              </IconHover>
+              <Text className="font-regular text-bodySmall text-secondaryText">Finish returns to My projects</Text>
+            </>
+          )}
         </Pressable>
       </View>
       <ChooseAnswer
@@ -596,7 +585,10 @@ export function ReflectPanel({
         peek="mateDialogNotes"
         description="Choose a lesson, or say you are not ready to conclude yet."
         options={TAKEAWAYS}
-        value={Math.max(0, TAKEAWAYS.findIndex((t) => t.body === takeaway))}
+        value={Math.max(
+          0,
+          TAKEAWAYS.findIndex((t) => t.body === takeaway),
+        )}
         onClose={() => setChoosing(false)}
         onUse={(i) => {
           onTakeaway(TAKEAWAYS[i].body);
@@ -634,8 +626,14 @@ export function AddDirectionPanel({
   return (
     <View className={surface} style={cardShadow}>
       <Pressable accessibilityRole="button" onPress={onBack} className="flex-row items-center gap-6 self-start">
-        <Icon name="arrowLeft" size={size.iconSmall} />
-        <Text className="font-regular text-labelSmall text-secondaryText">Back to Make</Text>
+        {({ hovered }: { hovered?: boolean }) => (
+          <>
+            <IconHover on={!!hovered}>
+              <Icon name="arrowLeft" size={size.iconSmall} />
+            </IconHover>
+            <Text className="font-regular text-labelSmall text-secondaryText">Back to Make</Text>
+          </>
+        )}
       </Pressable>
       <Text className="font-bold text-briefTitle text-ink">Try another direction.</Text>
       <Text className="font-regular text-bodySmall text-secondaryText">

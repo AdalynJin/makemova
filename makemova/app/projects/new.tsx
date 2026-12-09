@@ -10,6 +10,7 @@ import { ChoiceOption } from '@/components/ChoiceOption';
 import { Dropzone } from '@/components/Dropzone';
 import { FileChip } from '@/components/FileChip';
 import { GuidanceOptions } from '@/components/GuidanceOptions';
+import { IconHover } from '@/components/IconHover';
 import { Icon } from '@/components/Icon';
 import { QuickGuide } from '@/components/QuickGuide';
 import { ReviewScreen } from '@/components/ReviewScreen';
@@ -17,16 +18,7 @@ import { Sticker } from '@/components/Sticker';
 import { UploadTips } from '@/components/UploadTips';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import {
-  WORK_UNAVAILABLE,
-  checkWork,
-  describeWork,
-  pickWorkFile,
-  releaseWork,
-  uploadErrorText,
-  workPath,
-  type Work,
-} from '@/lib/work';
+import { WORK_UNAVAILABLE, checkWork, describeWork, pickWorkFile, releaseWork, uploadErrorText, workPath, type Work } from '@/lib/work';
 import { cardShadow } from '@/lib/ui';
 import { opacity, size } from '@/tokens';
 
@@ -60,11 +52,7 @@ const copy = {
 
 /** Shared · Explore practice templates → Tandem. Flow C is not built yet, so its brief pre-fills Flow A set-up. */
 const templateBriefs = {
-  tandem: {
-    name: 'Tandem app icon',
-    audience: 'People scanning a busy home screen',
-    goal: 'Keep the icon clear at small sizes',
-  },
+  tandem: { name: 'Tandem app icon', audience: 'People scanning a busy home screen', goal: 'Keep the icon clear at small sizes' },
 } as const;
 
 export default function NewProject() {
@@ -155,20 +143,15 @@ export default function NewProject() {
       .select('id')
       .single();
     if (insertError || !data) return fail(insertError?.message ?? 'The project could not be saved.');
-    const { error: contextError } = await supabase.from('project_contexts').insert({
-      project_id: data.id,
-      goal: goal.trim() || null,
-      audience: audience.trim() || null,
-      brief_source: start === 'brief' ? 'guided' : 'own_work',
-    });
+    const { error: contextError } = await supabase
+      .from('project_contexts')
+      .insert({ project_id: data.id, goal: goal.trim() || null, audience: audience.trim() || null, brief_source: start === 'brief' ? 'guided' : 'own_work' });
     if (contextError) return fail(contextError.message);
 
     if (start === 'screen' && work) {
       // Your work becomes version 1. If the upload fails, remove the half-made project so a retry starts clean.
       const path = workPath(session.user.id, data.id, work);
-      const { error: uploadError } = await supabase.storage
-        .from('artifacts')
-        .upload(path, work.file, { contentType: work.type, upsert: true });
+      const { error: uploadError } = await supabase.storage.from('artifacts').upload(path, work.file, { contentType: work.type, upsert: true });
       const { error: versionError } = uploadError
         ? { error: null }
         : await supabase.from('artifact_versions').insert({ project_id: data.id, file_ref: path, version_number: 1 });
@@ -191,13 +174,15 @@ export default function NewProject() {
         <CrewMosaic opacity={opacity.patternProjects} />
         <ScrollView className="flex-1" contentContainerClassName="items-center px-32 pt-28 pb-96 lg:px-64">
           <View className="w-full max-w-setupContent gap-24">
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => router.push('/projects')}
-              className="flex-row items-center gap-6 self-start"
-            >
-              <Icon name="arrowLeft" size={size.iconXs} />
-              <Text className="font-medium text-caption text-secondaryText">My projects</Text>
+            <Pressable accessibilityRole="link" onPress={() => router.push('/projects')} className="flex-row items-center gap-6 self-start">
+              {({ hovered }: { hovered?: boolean }) => (
+                <>
+                  <IconHover on={!!hovered}>
+                    <Icon name="arrowLeft" size={size.iconXs} />
+                  </IconHover>
+                  <Text className="font-medium text-caption text-secondaryText">My projects</Text>
+                </>
+              )}
             </Pressable>
 
             <View className="flex-row items-end justify-between">
@@ -219,8 +204,7 @@ export default function NewProject() {
                 style={{
                   position: 'absolute',
                   right:
-                    size.setupContent -
-                    (start === 'screen' ? size.setupMateMakeLeft + size.setupMateMake : size.setupMateMoveItLeft + size.setupMateMoveIt),
+                    size.setupContent - (start === 'screen' ? size.setupMateMakeLeft + size.setupMateMake : size.setupMateMoveItLeft + size.setupMateMoveIt),
                   bottom: '100%',
                 }}
               />
@@ -231,20 +215,10 @@ export default function NewProject() {
                     <AuthField label={t.nameLabel} value={name} onChangeText={setName} placeholder="Crumb bakery website" />
                   </View>
                   <View className="flex-1">
-                    <AuthField
-                      label="Who is it for?"
-                      value={audience}
-                      onChangeText={setAudience}
-                      placeholder="Hiring managers who skim in two minutes"
-                    />
+                    <AuthField label="Who is it for?" value={audience} onChangeText={setAudience} placeholder="Hiring managers who skim in two minutes" />
                   </View>
                 </View>
-                <AuthField
-                  label="What do you want to improve?"
-                  value={goal}
-                  onChangeText={setGoal}
-                  placeholder="Make my case studies easy to find"
-                />
+                <AuthField label="What do you want to improve?" value={goal} onChangeText={setGoal} placeholder="Make my case studies easy to find" />
               </View>
 
               <View className="gap-16">
@@ -262,9 +236,7 @@ export default function NewProject() {
               <View className="gap-16">
                 <View className="min-h-controlSmall flex-row items-center justify-between">
                   <Text className="font-semibold text-cardTitle text-ink">3 · Starting point</Text>
-                  {start === 'screen' && (
-                    <Button label="Upload tips" variant="quiet" size="sm" onPress={() => setTipsOpen(true)} />
-                  )}
+                  {start === 'screen' && <Button label="Upload tips" variant="quiet" size="sm" onPress={() => setTipsOpen(true)} />}
                 </View>
                 <View className="flex-row gap-12">
                   <ChoiceOption
@@ -273,12 +245,7 @@ export default function NewProject() {
                     selected={start === 'brief'}
                     onPress={() => setStart('brief')}
                   />
-                  <ChoiceOption
-                    label={t.screenTitle}
-                    hint={t.screenHint}
-                    selected={start === 'screen'}
-                    onPress={() => setStart('screen')}
-                  />
+                  <ChoiceOption label={t.screenTitle} hint={t.screenHint} selected={start === 'screen'} onPress={() => setStart('screen')} />
                 </View>
                 {start === 'screen' &&
                   (work ? (
@@ -304,13 +271,7 @@ export default function NewProject() {
                   )}
                 </View>
                 <Button label="Cancel" variant="quiet" size="md" onPress={() => router.push('/projects')} />
-                <Button
-                  label={t.start}
-                  arrow
-                  size="md"
-                  busy={busy && !reviewing}
-                  onPress={start === 'screen' ? continueWithWork : create}
-                />
+                <Button label={t.start} arrow size="md" busy={busy && !reviewing} onPress={start === 'screen' ? continueWithWork : create} />
               </View>
             </View>
           </View>

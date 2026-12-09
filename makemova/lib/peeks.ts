@@ -27,11 +27,9 @@ export const peekSource = {
   mateCreditsLowOops: require('@/assets/animations/mate-credits-low-oops.webp'),
   mateCreditsPlanIt: require('@/assets/animations/mate-credits-plan-it.webp'),
   matePlansLeadTheWay: require('@/assets/animations/mate-plans-lead-the-way.webp'),
+  mateRevise: require('@/assets/animations/mate-revise.webp'),
+  versaTool: require('@/assets/animations/versa-tool.webp'),
+  artiTool: require('@/assets/animations/arti-tool.webp'),
+  opusTool: require('@/assets/animations/opus-tool.webp'),
 } as const;
 
-/** Exact Figma layers: keep the prop fixed while the lifted face breathes above it. */
-export const peekLayerSource = {
-  artiCompare: { body: require('@/assets/animations/arti-body-lifted.svg'), prop: require('@/assets/animations/arti-prop-lifted.svg') },
-  versaCritiqueSaved: { body: require('@/assets/animations/versa-saved-body-lifted.svg'), prop: require('@/assets/animations/versa-saved-prop-lifted.svg') },
-  versaCritiqueFailed: { body: require('@/assets/animations/versa-failed-body-lifted.svg'), prop: require('@/assets/animations/versa-failed-prop-lifted.svg') },
-} as const;

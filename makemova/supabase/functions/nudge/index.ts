@@ -15,7 +15,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 
-import { html, type Stage, stageRows, stages, subject, text } from './template.ts';
+import { html, type Stage, stages, subject, text } from './template.ts';
 
 const APP_URL = (Deno.env.get('APP_URL') ?? 'https://makemova.design').replace(/\/$/, '');
 const FUNCTION_URL = `${Deno.env.get('SUPABASE_URL')}/functions/v1/nudge`;
@@ -54,7 +54,9 @@ async function send(due: Due, apiKey: string, from: string) {
     name: due.display_name?.trim() || 'there',
     project: due.title,
     stage: due.stage,
+    step: stages[due.stage].step,
     lead: stages[due.stage].lead,
+    preheader: stages[due.stage].preheader,
     next: stages[due.stage].next,
     url: `${APP_URL}/projects/${due.project_id}`,
     unsubscribe: unsubscribeUrl,
@@ -71,7 +73,7 @@ async function send(due: Due, apiKey: string, from: string) {
       from,
       to: [due.email],
       subject: fill(subject, values, false),
-      html: fill(html.replace('{{stagerow}}', stageRows[due.stage]), values, true),
+      html: fill(html, values, true),
       text: fill(text, values, false),
       headers: {
         'List-Unsubscribe': `<${unsubscribeUrl}>`,
