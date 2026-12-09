@@ -220,5 +220,7 @@
   .hs .hs-dots i, .hs .hs-caret, .hs .hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
   .hs .hs-tool-cost { opacity: 1; }
 }
-/* Scroll guide: the bubble pops when it says something new. */
-.hs .hs-guide-bubble.hs-hop { animation: hs-bubble 0.4s ease-out both; }
+/* Scroll guide: "Keep scrolling" floats gently over Mate's head. */
+.hs .hs-guide-float { animation: hs-float 1.8s ease-in-out infinite; }
+@keyframes hs-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 calc(var(--hs-nudge) * -2); } }
+@media (prefers-reduced-motion: reduce) { .hs .hs-guide-float { animation: none; } }

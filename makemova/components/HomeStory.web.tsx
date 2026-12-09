@@ -383,7 +383,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const compare = poseOf(4).image;
       setCompareBox((c) => (Math.abs(c[0] - compare[2]) < 0.5 && Math.abs(c[1] - compare[3]) < 0.5 ? c : [compare[2], compare[3]]));
       layoutWord();
-      unit = scrollUnit(window.innerHeight, h);
+      unit = scrollUnit(h);
       story.style.height = px(unit * (LAST - FIRST) + h);
       desired = toChapter(scroller.scrollTop);
       handoff = handoffOf();
@@ -603,12 +603,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const guide = q('guide');
     const guideArt = q('guide-art');
     const guideBubble = q('guide-bubble');
-    const guideNow = q('guide-now');
-    const guideNextLabel = q('guide-next');
     const lead = q('lead-mate');
     const Gd = S.guide;
     let guideAt = -1;
-    let guideTimer: ReturnType<typeof setTimeout> | undefined;
     const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[] };
     const measureGuide = () => {
       const b = scroller.getBoundingClientRect();
@@ -660,13 +657,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         const target = next <= LAST || pages.includes(next) ? next : pages.find((k) => k > next);
         guideNext.current = () =>
           target === undefined ? scroller.scrollTo({ top: room, behavior: 'smooth' }) : goRef.current(target);
-        guideNow.textContent = next > at ? 'Keep scrolling ↓' : 'You made it';
-        guideNextLabel.textContent = next > at ? `Next · ${LABELS[next].toLowerCase().replace(/^./, (c) => c.toUpperCase())}` : LABELS[at];
-        // The next section's name shows for a moment after each change; then the bubble is just "Keep scrolling".
-        guideNextLabel.style.display = 'block';
-        clearTimeout(guideTimer);
-        guideTimer = setTimeout(() => next > at && (guideNextLabel.style.display = 'none'), play.guideNext);
-        hopEl(guideBubble);
       }
     }
     const setHandoff = () => {
@@ -687,16 +677,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const requestRender = () => {
       if (!raf) raf = requestAnimationFrame(tick);
     };
-    // When the scroll stops between two steps, glide on to the nearest whole step so nothing is left half drawn.
+    // When the scroll stops mid-way between two steps, glide on to the next whole step in the direction you were
+    // scrolling, so nothing is left half drawn and nothing pulls you back. Inside a step's hold it stays where it is.
     let snapTimer = 0;
+    let lastTop = scroller.scrollTop;
+    let heading = 1;
     const snap = () => {
       const top = scroller.scrollTop;
       if (holdInput || letterHeld() || top <= story.offsetTop || top >= topOf(LAST)) return;
       const at = toChapter(top);
-      const near = Math.round(at);
-      if (Math.abs(at - near) > S.snapSlack) go(near);
+      const phase = chapterPhase(at - Math.floor(at));
+      if (phase <= S.snapSlack || phase >= 1 - S.snapSlack) return;
+      go(heading > 0 ? Math.floor(at) + 1 : Math.floor(at));
     };
     const onScroll = () => {
+      const top = scroller.scrollTop;
+      if (top !== lastTop) heading = top > lastTop ? 1 : -1;
+      lastTop = top;
       setHandoff();
       desired = toChapter(scroller.scrollTop);
       requestRender();
@@ -1019,7 +1016,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
 
     return () => {
       cancelAnimationFrame(raf);
-      clearTimeout(guideTimer);
       resizeObserver.disconnect();
       scroller.removeEventListener('scroll', onScroll);
       clearTimeout(snapTimer);
@@ -2266,31 +2262,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           willChange: 'transform',
         }}
       >
-        <div
+        {/* Just a short line floating over Mate's head, no box (user, 2026-12-09). */}
+        <b
           data-hs="guide-bubble"
-          aria-live="polite"
-          onAnimationEnd={endHop}
-          className="hs-guide-bubble"
+          className="hs-guide-float"
           style={{
             position: 'absolute',
             right: 0,
             bottom: `calc(100% + ${S.guide.gap}px)`,
-            width: 'max-content',
-            maxWidth: S.guide.bubble.width,
-            padding: `${S.guide.bubble.pad[0]}px ${S.guide.bubble.pad[1]}px`,
-            borderRadius: S.guide.bubble.radius,
-            border: `1px solid ${color.ink}`,
-            background: color.white,
+            whiteSpace: 'nowrap',
+            fontSize: S.guide.bubble.size,
+            fontFamily: fontFamily.bold,
             color: color.ink,
-            transformOrigin: '80% 100%',
-            textAlign: 'right',
+            textShadow: `0 0 ${S.guide.halo}px ${color.paper}, 0 0 ${S.guide.halo}px ${color.paper}`,
           }}
         >
-          <b data-hs="guide-now" style={{ display: 'block', fontSize: S.guide.bubble.size, fontFamily: fontFamily.bold }}>
-            Keep scrolling
-          </b>
-          <span data-hs="guide-next" style={{ display: 'block', fontSize: S.guide.bubble.small, color: color.secondaryText }} />
-        </div>
+          Keep scrolling ↓
+        </b>
         <button
           type="button"
           data-hs="guide-art"

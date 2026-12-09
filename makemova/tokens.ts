@@ -748,7 +748,6 @@ export const puzzleLetters = {
 
 /** Homepage motion: durations in ms, distances in px or SVG units, curves as cubic-bezier. */
 export const play = {
-  guideNext: 3500, // scroll guide: how long the bubble names the next section after you reach a new one
   handoffSettle: 300, // stacked page: place the hero → Get help Mate once the page has laid out
   aiThink: 1200, // Ask chapter: Arti looks before the answer writes itself
   aiWord: 45, // per word while the note writes itself
@@ -1132,11 +1131,17 @@ export const story = {
    * slightly shorter holds (2026-12-08), so the reading plateau is about 1.35 screens instead of 1.95.
    * Travel keeps the study's exact scroll distance (legacy): (vh × 24 − stage) / 11 × 0.86, stretched by 1 / active.
    */
-  holds: { start: 0.28, end: 0.85 },
+  holds: { start: 0.15, end: 0.9 },
   legacy: { screens: 24, active: 0.86 },
+  /**
+   * 2026-12-09 (user: moving between steps took many wheel turns and half scrolls jerked back): each step is now
+   * `step` windows of scroll instead of about 3.5, with shorter holds (above), and a scroll that stops mid-way
+   * glides on in the direction you were scrolling, never back.
+   */
+  step: 1.15,
   chapters: 11,
   follow: 0.12, // scrub smoothing per frame
-  snapAfter: 160, // ms with no scrolling before the story glides to the nearest whole step
+  snapAfter: 220, // ms with no scrolling before the story glides on to the next whole step, in the direction you scrolled
   snapSlack: 0.02, // closer than this to a whole step counts as on it
   settle: 0.00025,
   /** Inside a chapter's travel (0–1): outgoing board clears by .24, the next board .28–.48, role .30–.54, wash .56–.82, copy .84–1. */
@@ -1206,7 +1211,7 @@ export const story = {
    * art: sticker px; right/top/bottom: px from the scroll area's edges; fly: share of the 2 → 3 travel it flies over;
    * fadeAt: share of a window before the last section where it hands over to the crew on the footer.
    */
-  guide: { art: 72, right: 6, top: 76, bottom: 16, fly: 0.4, fadeAt: 0.5, gap: 2, bubble: { size: 12, small: 11, pad: [6, 10], radius: 14, width: 150 }, layer: 5 }, // top leaves room for the bubble over Mate's head
+  guide: { art: 72, right: 6, top: 76, bottom: 16, fly: 0.4, fadeAt: 0.5, gap: 2, halo: 6, bubble: { size: 13 }, layer: 5 }, // top leaves room for the line over Mate's head
   landing: { tablet: [150, 48, 56], desktop: [170, 96, 24] }, // [art width, right inset, top inset] below xl (phones zoom the 768 page), xl up
   /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */
   confetti: { count: 28, piece: [8, 14], spread: 700 },
