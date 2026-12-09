@@ -7,16 +7,15 @@ import { ChooseCritiqueFocus, type CritiqueFocus } from '@/components/ChooseCrit
 import { ConfirmCritique } from '@/components/ConfirmCritique';
 import { CritiqueRequest } from '@/components/CritiqueRequest';
 import { Icon } from '@/components/Icon';
-import { Motion } from '@/components/Motion';
 import { NotEnoughCredits } from '@/components/NotEnoughCredits';
 import { StarterChoices } from '@/components/StarterChoices';
-import { Sticker } from '@/components/Sticker';
+import { Peek } from '@/components/Peek';
 import { MovaToolCard, type Tool } from '@/components/MovaToolCard';
 import { ToolHoverPreview } from '@/components/ToolHoverPreview';
 import { TutorialsDialog } from '@/components/TutorialsDialog';
 import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
 import { cardShadow, toolsShadow } from '@/lib/ui';
-import { color, size, space } from '@/tokens';
+import { color, size } from '@/tokens';
 
 const card = 'rounded-24 border border-border bg-white p-16';
 const surface = `gap-16 ${card}`;
@@ -44,8 +43,8 @@ function Caps({ children }: { children: string }) {
 export function BriefPanel({ title, audience, goal }: { title: string; audience: string; goal: string }) {
   return (
     <View>
-      <Sticker crew="mateSetTheGoal" width={size.peekMateGoal} style={{ position: 'absolute', left: size.peekGoalLeft, bottom: '100%' }} />
       <View className={`${surface} pb-64`} style={cardShadow}>
+        <Peek name="matePeekDown" place="panel" />
         <Text className="font-bold text-briefTitle text-ink">{title}</Text>
         <View className="gap-6">
           <Caps>AUDIENCE</Caps>
@@ -462,7 +461,8 @@ export function RevisePanel({
   );
   return (
     <View className={surface} style={cardShadow}>
-      <Motion name="revise" width={size.motionRevise} onCard style={{ position: 'absolute', right: space[14], top: 0 }} />
+      {/* Mate thinks until a revision is uploaded, then winks. */}
+      <Peek name={file ? 'mateWink' : 'mateThinking'} place="panel" />
       {/* Figma: Rail heading, 96 right padding so the motion never covers the lead. */}
       <View className="gap-10 pr-96">
         <Text className="font-bold text-heading text-ink">Revise one thing</Text>
@@ -565,13 +565,8 @@ export function ReflectPanel({
   );
   return (
     <View>
-      <Motion
-        name="reflect"
-        onCard
-        width={size.motionReflect}
-        style={{ position: 'absolute', left: size.reflectMotionLeft, top: size.reflectMotionTop, zIndex: 1 }}
-      />
       <View className={`gap-10 ${card}`} style={cardShadow}>
+        <Peek name="mateContent" place="panel" />
         <Text className="font-bold text-heading text-ink">What I learned</Text>
         {!example && field('WHAT CHANGED?', changed, setChanged, 'Name the one thing you changed.')}
         <View className="gap-8">
@@ -598,6 +593,7 @@ export function ReflectPanel({
       <ChooseAnswer
         visible={choosing}
         title="What will you carry forward?"
+        peek="mateDialogNotes"
         description="Choose a lesson, or say you are not ready to conclude yet."
         options={TAKEAWAYS}
         value={Math.max(0, TAKEAWAYS.findIndex((t) => t.body === takeaway))}

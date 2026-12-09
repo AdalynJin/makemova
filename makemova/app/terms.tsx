@@ -9,6 +9,7 @@ export default function Terms() {
       title={['How Makemova works', 'with you']}
       lead="The short version: bring your work, keep it yours, and use the AI as a second opinion."
       inShort={termsInShort}
+      peek="terms"
       sections={terms}
     />
   );

@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View, type ScrollViewInstance } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 
 import { CrewMosaic } from '@/components/CrewMosaic';
 import { Footer } from '@/components/Footer';
 import { PublicNav } from '@/components/PublicNav';
 import { LEGAL_UPDATED, type LegalPoint, type LegalSection } from '@/lib/legal';
 import { alpha, asset, legalCardShadow } from '@/lib/ui';
-import { color, opacity, radius, size, space } from '@/tokens';
+import { breakpoint, color, opacity, radius, size, space } from '@/tokens';
 
 type Props = {
   /** The pill above the title, e.g. "Privacy policy". */
@@ -19,6 +19,8 @@ type Props = {
   /** Three "In short" points: Mate, Versa and Arti marks. */
   inShort: LegalPoint[];
   sections: LegalSection[];
+  /** Which Mate peeks over the In short card: the lock (privacy) or the pencil (terms). */
+  peek: 'privacy' | 'terms';
 };
 
 const WEB = Platform.OS === 'web';
@@ -63,13 +65,16 @@ function Mark({ mark }: { mark: LegalPoint['mark'] }) {
 /**
  * Figma: CH00e · Privacy and CH00f · Terms v2 (Refined 12000:80358, 12002:81860).
  * Hero on the crew mosaic fading to paper: eyebrow pill, two-line title with the second line on the yellow mark,
- * lead and date; the "In short" card with Mate standing on it. Below: "On this page" and the numbered sections.
+ * lead and date; the "In short" card with Mate peeking over its top edge. Below: "On this page" and the numbered sections.
  */
-export function LegalPage({ eyebrow, title, lead, inShort, sections }: Props) {
+export function LegalPage({ eyebrow, title, lead, inShort, sections, peek }: Props) {
   const scroll = useRef<ScrollViewInstance>(null);
   const body = useRef(0);
   const tops = useRef<number[]>([]);
   const [active, setActive] = useState(0);
+  // Wide screens: "On this page" stays put on the left while the sections scroll past it.
+  const { width } = useWindowDimensions();
+  const pinned = WEB && width >= breakpoint.xl;
 
   const onScroll = (y: number) => {
     const at = y - body.current + space[120];
@@ -81,8 +86,6 @@ export function LegalPage({ eyebrow, title, lead, inShort, sections }: Props) {
   };
   const jump = (i: number) => scroll.current?.scrollTo({ y: body.current + (tops.current[i] ?? 0), animated: true });
 
-  const [mateLeft, mateTop, mateW, mateH] = size.legalMate;
-  const [artLeft, artTop, artW, artH] = size.legalMateRender;
   const [bleed, markTop, markHeight] = size.legalHighlight;
   const fade = WEB
     ? ({ backgroundImage: `linear-gradient(to bottom, ${alpha(color.paper, 0)}, ${color.paper})` } as object)
@@ -135,14 +138,13 @@ export function LegalPage({ eyebrow, title, lead, inShort, sections }: Props) {
                 </View>
               ))}
             </View>
-            <View pointerEvents="none" style={{ position: 'absolute', left: mateLeft, top: mateTop, width: mateW, height: mateH }}>
-              <Image
-                accessibilityLabel=""
-                source={asset.mateOrientLegal}
-                style={{ position: 'absolute', left: artLeft, top: artTop, width: artW, height: artH }}
-                contentFit="fill"
-              />
-            </View>
+            {/* Figma (Privacy 12145:84425, Terms 12149:84425): Mate alone peeks over the card's top edge, holding the page's prop. */}
+            <Image
+              accessibilityLabel=""
+              source={peek === 'privacy' ? asset.peekMatePrivacy : asset.peekMateTerms}
+              style={{ position: 'absolute', left: size.legalPeek[0], top: size.legalPeek[1], width: size.legalPeek[2], height: size.legalPeek[3] }}
+              contentFit="contain"
+            />
           </View>
         </View>
 
@@ -151,7 +153,7 @@ export function LegalPage({ eyebrow, title, lead, inShort, sections }: Props) {
           onLayout={(e) => (body.current = e.nativeEvent.layout.y)}
           className="gap-40 bg-paper px-32 pb-64 pt-40 lg:px-64 xl:flex-row xl:gap-0"
         >
-          <View className="gap-14 xl:w-legalToc">
+          <View className="gap-14 xl:w-legalToc" style={pinned ? ({ position: 'sticky', top: space[40], alignSelf: 'flex-start' } as object) : undefined}>
             <Text className="font-medium text-labelUi text-secondaryText">On this page</Text>
             <View className="gap-12 self-start border-l border-border pl-14">
               {sections.map(({ heading }, i) => (

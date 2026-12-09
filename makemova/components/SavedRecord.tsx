@@ -21,7 +21,7 @@ export function SavedRecord({ visible, record, onSummary, onClose }: Props) {
   ];
   const quote = `“I chose ${record.version} because ${lower(record.reason)} You can tell: ${lower(record.evidence)} The trade-off is that ${lower(record.tradeOff)}”`;
   return (
-    <DialogPage visible={visible} onClose={onClose} width="w-dialogRecord" radius="rounded-10" motion="guide">
+    <DialogPage visible={visible} onClose={onClose} width="w-dialogRecord" radius="rounded-10" peek="mateDialogSaved">
       <View className="gap-16 p-24">
         <ModalHeader title={`Crit notes · ${record.version}`} description="Your reasons, ready for crit" onClose={onClose} />
         {rows.map(([label, body]) => (

@@ -29,7 +29,7 @@ export function ReviewScreen({
   description = 'This becomes your first saved attempt.',
   busy, error, onClose, onReplace, onChooseAnother, onAdd }: Props) {
   return (
-    <DialogPage visible={!!work} onClose={busy ? () => {} : onClose}>
+    <DialogPage visible={!!work} onClose={busy ? () => {} : onClose} peek="versaCritiqueSaved">
       {work && (
         <>
           <View className="px-24 pb-16 pt-24">

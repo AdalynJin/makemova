@@ -13,7 +13,7 @@ type Props = { visible: boolean; cost: number; balance: number; onPlans: () => v
  */
 export function NotEnoughCredits({ visible, cost, balance, onPlans, onClose }: Props) {
   return (
-    <DialogPage visible={visible} onClose={onClose} width="w-dialogSmall">
+    <DialogPage visible={visible} onClose={onClose} width="w-dialogSmall" peek="mateCreditsLowOops">
       <View className="gap-16 p-24">
         <ModalHeader title={`This critique needs ${cost} credits.`} onClose={onClose} />
         <View className="rounded-16 bg-critique px-16 py-12">

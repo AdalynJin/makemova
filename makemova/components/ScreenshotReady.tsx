@@ -37,7 +37,7 @@ export function ScreenshotReady({
 }: Props) {
   const close = busy ? () => {} : onClose;
   return (
-    <DialogPage visible={!!work} onClose={close} width="w-dialogSmall" motion={null}>
+    <DialogPage visible={!!work} onClose={close} width="w-dialogSmall" motion={null} peek="versaCritiqueSaved">
       {work && (
         <View className="gap-16 p-24">
           <ModalHeader title="Review screenshot" onClose={close} />

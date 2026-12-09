@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { DialogPage, type DialogMotion } from '@/components/DialogPage';
+import type { PeekName } from '@/components/Peek';
 import { ModalHeader } from '@/components/ModalHeader';
 
 export type GuidanceSection = { label?: string; body: string; tone?: 'paper' | 'guidance' };
@@ -13,6 +14,8 @@ type Props = {
   sections?: GuidanceSection[];
   action?: string;
   motion?: DialogMotion | null;
+  /** A crew peek animation over the card's top-right edge, in place of the motion. */
+  peek?: PeekName | null;
   onClose: () => void;
 };
 
@@ -21,9 +24,9 @@ type Props = {
  * Guidelines · On demand (11125:61115, 60771), R6 · Decision guidance (60237), R6 · Revision guidance (60274),
  * B / C · Edit source guidance (60547), Flow B · Version history (60559), R6 · Saved decision (60284).
  */
-export function GuidanceDialog({ visible, title, description, sections = [], action = 'Back to work', motion = null, onClose }: Props) {
+export function GuidanceDialog({ visible, title, description, sections = [], action = 'Back to work', motion = null, peek = null, onClose }: Props) {
   return (
-    <DialogPage visible={visible} onClose={onClose} width="w-dialogSmall" radius="rounded-10" motion={motion}>
+    <DialogPage visible={visible} onClose={onClose} width="w-dialogSmall" radius="rounded-10" motion={motion} peek={peek}>
       <View className="gap-16 p-24">
         <ModalHeader title={title} description={description} onClose={onClose} />
         {sections.map((s, i) => (

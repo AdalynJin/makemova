@@ -24,7 +24,7 @@ type Props = {
  */
 export function SavedVersionsDialog({ visible, options, onChoose, onAddScreenshot, onClose }: Props) {
   return (
-    <DialogPage visible={visible} onClose={onClose} width="w-dialogSmall" motion={null}>
+    <DialogPage visible={visible} onClose={onClose} width="w-dialogSmall" motion={null} peek="artiCompare">
       <View className="gap-16 p-24">
         <ModalHeader title="Choose a saved version" onClose={onClose} />
         <Text className="font-regular text-bodySmall text-secondaryText">Choose a different version of this project.</Text>

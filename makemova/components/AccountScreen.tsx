@@ -4,15 +4,17 @@ import { ScrollView, Text, View } from 'react-native';
 import { CrewMosaic } from '@/components/CrewMosaic';
 import { Icon, type IconName } from '@/components/Icon';
 import { Motion, type MotionName } from '@/components/Motion';
+import { Peek, type PeekName } from '@/components/Peek';
 import { PublicNav } from '@/components/PublicNav';
 import { Sticker, type Crew } from '@/components/Sticker';
 import { cardShadow } from '@/lib/ui';
 import { opacity } from '@/tokens';
 
-/** Who stands on the auth card: a still peek (feet on the card's top edge) or a looping motion. */
+/** Who stands on the auth card: a peek animation over the card's top-right edge, a still peek, or a looping motion. */
 export type AccountArt =
   | { crew: Crew; width: number; left: number }
-  | { motion: MotionName; width: number; left: number; top: number };
+  | { motion: MotionName; width: number; left: number; top: number }
+  | { peek: PeekName };
 
 type Props = {
   title: string;
@@ -49,7 +51,9 @@ export function AccountScreen({ title, subtitle, icon = 'folder', art, children,
               {children}
               {footer ? <View className="flex-row items-center justify-center gap-6">{footer}</View> : null}
             </View>
-            {'crew' in art ? (
+            {'peek' in art ? (
+              <Peek name={art.peek} place="dialog" />
+            ) : 'crew' in art ? (
               <Sticker crew={art.crew} width={art.width} style={{ position: 'absolute', left: art.left, bottom: '100%' }} />
             ) : (
               <Motion name={art.motion} width={art.width} onCard style={{ position: 'absolute', left: art.left, top: art.top }} />

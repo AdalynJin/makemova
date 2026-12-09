@@ -1,0 +1,32 @@
+<svg width="240" height="250" viewBox="0 0 240 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g filter="url(#filter0_d_12181_80176)">
+<path d="M82 134L80 148" stroke-width="19" stroke-linejoin="round" stroke="white"/>
+<circle cx="80" cy="151.5" r="6.5" fill="white"/>
+<path d="M190 156C180.667 153.333 171.333 151.333 162 150" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M128 110L160 106L164 148L132 152L128 110Z" fill="white" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M133 114L157 111L158 118L134 121L133 114Z" fill="white" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M166 106L198 110L194 152L162 148L166 106Z" fill="white" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M169 111L193 114L192 121L168 118L169 111Z" fill="white" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<circle cx="157.5" cy="149.5" r="6.5" fill="white"/>
+</g>
+<path d="M82 134L80 148" stroke-width="3" stroke-linejoin="round" stroke="#151718"/>
+<circle cx="80" cy="151.5" r="5.25" fill="white" stroke-width="2.5" stroke="#151718"/>
+<path d="M190 156C180.667 153.333 171.333 151.333 162 150" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path d="M128 110L160 106L164 148L132 152L128 110Z" fill="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path d="M133 114L157 111L158 118L134 121L133 114Z" fill="#FF8A1F"/>
+<path d="M166 106L198 110L194 152L162 148L166 106Z" fill="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path d="M169 111L193 114L192 121L168 118L169 111Z" fill="#2F55FF"/>
+<circle cx="157.5" cy="149.5" r="5" fill="white" stroke-width="3" stroke="#151718"/>
+<defs>
+<filter id="filter0_d_12181_80176" x="-6" y="-3" width="252" height="262" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="3"/>
+<feGaussianBlur stdDeviation="3"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.08 0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_12181_80176"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_12181_80176" result="shape"/>
+</filter>
+</defs>
+</svg>

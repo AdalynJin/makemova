@@ -22,6 +22,7 @@ import { Icon } from '@/components/Icon';
 import { ProjectSummary } from '@/components/ProjectSummary';
 import { ReviewScreen } from '@/components/ReviewScreen';
 import { SavedRecord, type Record as CritRecord } from '@/components/SavedRecord';
+import { Peek } from '@/components/Peek';
 import { StatusNotice } from '@/components/StatusNotice';
 import { SavedVersionsDialog } from '@/components/SavedVersionsDialog';
 import { ScreenshotReady } from '@/components/ScreenshotReady';
@@ -885,11 +886,15 @@ export default function ProjectWorkspace() {
           {critiqueRun.state === 'running' ? (
             <StatusNotice state="running" actionLabel="Hide" onAction={() => setCritiqueRun(null)} />
           ) : (
+            <>
+            {/* Critique didn't finish: Versa peeks over the notice's top edge. */}
+            <Peek name="versaCritiqueFailed" place="toast" />
             <StatusNotice
               state="error"
               body={`${critiqueRun.message} 0 credits used.`}
               onAction={() => critiqueOwn(critiqueRun.focus)}
             />
+            </>
           )}
         </View>
       )}
@@ -949,7 +954,7 @@ export default function ProjectWorkspace() {
       <GuidanceDialog
         visible={dialog === 'guidelines'}
         title="Project guidelines"
-        motion="guide"
+        peek="mateDialogGuide"
         sections={[
           { label: 'GOAL', body: ws.example ? EXAMPLE_COPY.guideline : ws.goal },
           { label: 'KEEP CONSTANT', body: ws.example ? EXAMPLE_COPY.constant : `${ws.audience} Keep the content and viewport the same.` },
@@ -959,6 +964,7 @@ export default function ProjectWorkspace() {
       <GuidanceDialog
         visible={dialog === 'decisionTips'}
         title="Write a decision you can explain"
+        peek="opusTips"
         sections={[
           { label: 'GOAL', body: 'Why does this version help the person using it?' },
           { label: 'EVIDENCE', body: 'Point to one visible detail.' },
@@ -970,6 +976,7 @@ export default function ProjectWorkspace() {
       <GuidanceDialog
         visible={dialog === 'revisionTips'}
         title="Make one useful change"
+        motion="revise"
         description="Edit your source file, then add an updated screen."
         sections={[{ body: 'Save it as a new version so your earlier attempts remain available.', tone: 'guidance' }]}
         action="Back to revision"
@@ -978,6 +985,7 @@ export default function ProjectWorkspace() {
       <GuidanceDialog
         visible={dialog === 'why'}
         title="Why this version?"
+        peek="artiCompare"
         sections={[
           { label: 'YOUR DECISION', body: ws.example ? `v${cafeChosen} · ${record.reason}` : `${record.version} · ${record.reason}` },
           { label: 'TRADE-OFF TO CHECK', body: record.tradeOff },

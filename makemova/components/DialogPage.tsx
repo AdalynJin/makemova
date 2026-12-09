@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 
 import { Motion } from '@/components/Motion';
+import { Peek, type PeekName } from '@/components/Peek';
 import { dialogShadow, scrim } from '@/lib/ui';
 import { size } from '@/tokens';
 
@@ -30,6 +31,8 @@ type Props = {
   shadow?: boolean;
   /** Dialogs without a character on the card edge (Own project · Add a version and its swaps). */
   motion?: DialogMotion | null;
+  /** A crew peek animation over the card's top-right edge (push checklist 2026-12-09); it replaces the motion. */
+  peek?: PeekName | null;
   /** A second character on the card edge (R6 · Quick guide shows Opus · Here’s a guide). */
   extra?: ReactNode;
   children: ReactNode;
@@ -45,7 +48,8 @@ export function DialogPage({
   radius = 'rounded-24',
   width = 'w-dialog',
   shadow = true,
-  motion = 'brief',
+  motion = null,
+  peek,
   extra,
   children,
 }: Props) {
@@ -61,7 +65,8 @@ export function DialogPage({
           >
             {children}
           </View>
-          {m && motion && <Motion name={motion} width={m.width} onCard style={{ position: 'absolute', left: m.left, top: m.top }} />}
+          {peek ? <Peek name={peek} place="dialog" /> : null}
+          {!peek && m && motion && <Motion name={motion} width={m.width} onCard style={{ position: 'absolute', left: m.left, top: m.top }} />}
           {extra}
         </View>
       </View>

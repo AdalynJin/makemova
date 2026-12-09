@@ -60,10 +60,11 @@ export const motionShadowOnCard = filter([...edge(border.motionEdge), ...lift(sh
 export const asset = {
   logoMark: require('@/assets/figma/logo-mark.svg'),
   wordmarkReverse: require('@/assets/figma/wordmark-reverse.svg'),
-  mateOrientLegal: require('@/assets/figma/crew-v3/mate-orient-legal.png'), // Figma: Privacy, Terms v2 · Mate · Orient (stands on the card)
   mateUploadGuide: require('@/assets/figma/crew-v3/mate-upload-guide.png'), // Figma: Screenshot upload · Mate · Orient (v3)
   heroPreview: require('@/assets/figma/home/workspace-preview.png'),
   tagArch: require('@/assets/figma/home/tag-arch.svg'),
+  peekMatePrivacy: require('@/assets/figma/home/peek-mate-privacy.svg'), // Privacy · In short: Mate peeks holding a lock (12145:84425)
+  peekMateTerms: require('@/assets/figma/home/peek-mate-terms.svg'), // Terms · In short: Mate peeks holding a pencil (12149:84425)
   mateLead: require('@/assets/figma/home/mate-lead-the-way.svg'), // Mate · Lead the way (30 moods, 11125:56660), step 1
   versaMagnifier: require('@/assets/figma/home/versa-magnifier.svg'), // Versa · critique, holding the magnifier upright (12181:79897)
   artiRuler: require('@/assets/figma/home/arti-ruler.svg'), // Arti · compare, holding the ruler upright (12181:79977)

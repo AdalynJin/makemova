@@ -4,12 +4,14 @@ import { Pressable, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { DialogFooter } from '@/components/DialogFooter';
 import { DialogPage } from '@/components/DialogPage';
+import type { PeekName } from '@/components/Peek';
 import { ModalHeader } from '@/components/ModalHeader';
 
 export type Answer = { title: string; body: string };
 
 type Props = {
   visible: boolean;
+  peek?: PeekName;
   title: string;
   description: string;
   options: Answer[];
@@ -23,13 +25,13 @@ type Props = {
  * Figma: R4 · Dialog · Choose · Goal reason / Visible evidence / Trade-off / Takeaway (11125:60207, 60217, 60227, 60298).
  * Radio answers; Back closes, Use this answer saves the draft and closes.
  */
-export function ChooseAnswer({ visible, title, description, options, value, onUse, onClose }: Props) {
+export function ChooseAnswer({ visible, title, description, options, value, onUse, onClose, peek }: Props) {
   const [picked, setPicked] = useState(value ?? 0);
   useEffect(() => {
     if (visible) setPicked(value ?? 0);
   }, [visible, value]);
   return (
-    <DialogPage visible={visible} onClose={onClose} motion={null}>
+    <DialogPage visible={visible} onClose={onClose} motion={null} peek={peek}>
       <View className="gap-16 p-24">
         <ModalHeader title={title} description={description} onClose={onClose} />
         {options.map((o, i) => {

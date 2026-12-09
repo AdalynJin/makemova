@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { Motion } from '@/components/Motion';
+import { Peek } from '@/components/Peek';
 import { useAuth } from '@/lib/auth';
 import { credits } from '@/lib/credits';
 import { size } from '@/tokens';
@@ -47,7 +47,11 @@ export default function Credits() {
   const { session, loading } = useAuth();
   if (loading) return <View className="flex-1 bg-paper" />;
   if (!session) return <Redirect href="/sign-in" />;
+  return <CreditsContent />;
+}
 
+/** Shared view, also used by the local-only animation review. Auth stays in the route above. */
+export function CreditsContent() {
   return (
     <View className="flex-1 bg-paper">
       <AppNav />
@@ -55,18 +59,16 @@ export default function Credits() {
         <View className="w-full max-w-pageContent gap-40">
           <View className="flex-row items-end justify-between">
             <View className="gap-8">
-              <Text className="font-bold text-pageTitle text-ink">Credits & usage</Text>
+              <View className="self-start">
+                <Text className="font-bold text-pageTitle text-ink">Credits & usage</Text>
+                {/* Mate plans it out just after the title, feet on its bottom edge. */}
+                <Peek name="mateCreditsPlanIt" place="title" />
+              </View>
               <Text className="font-regular text-nav text-secondaryText">
                 {`${credits.plan} · ${credits.allowance} credits a month. Cost depends on the AI action.`}
               </Text>
             </View>
             <Button label="View plans" variant="secondary" arrow onPress={() => router.push('/account/plans')} />
-            {/* Figma: MOVA · Motion · guide points at "View plans". */}
-            <Motion
-              name="guide"
-              width={size.creditsGuide}
-              style={{ position: 'absolute', left: size.creditsGuideLeft, top: size.creditsGuideTop }}
-            />
           </View>
 
           <View className="flex-row gap-24">
@@ -83,9 +85,9 @@ export default function Credits() {
           <View className="gap-24 xl:flex-row xl:items-start">
             <View className="overflow-hidden rounded-16 border border-border bg-white xl:flex-1">
               <View className="flex-row gap-16 border-b border-border px-24 py-16">
-                <Text className="flex-1 font-bold text-tableHead text-ink xl:w-creditTopicColumn xl:flex-none">ONLY A NEW AI REQUEST USES CREDITS</Text>
-                <Text className="w-creditPlanColumn font-bold text-tableHead text-ink">AVAILABLE ON</Text>
-                <Text className="font-bold text-tableHead text-ink">COST</Text>
+                <Text className="flex-1 font-bold text-tableHead text-ink xl:w-creditTopicColumn xl:flex-none">Only a new AI request uses credits</Text>
+                <Text className="w-creditPlanColumn font-bold text-tableHead text-ink">Available on</Text>
+                <Text className="font-bold text-tableHead text-ink">Cost</Text>
               </View>
               {rates.map((r, i) => (
                 <View

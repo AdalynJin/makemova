@@ -22,7 +22,7 @@ type Props = {
 /** Figma: Dialog page · R6 · Guidance options (11125:59978). From Quick guide and set-up "Help choosing". */
 export function GuidanceOptions({ visible, value, onChange, onClose }: Props) {
   return (
-    <DialogPage visible={visible} onClose={onClose} radius="rounded-10" motion="guide">
+    <DialogPage visible={visible} onClose={onClose} radius="rounded-10" peek="mateDialogGuide">
       <View className="gap-20 p-24">
         <ModalHeader title="Choose how much help you need" onClose={onClose} />
         <View className="gap-10">

@@ -1,0 +1,97 @@
+<svg width="240" height="250" viewBox="0 0 240 250" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g>
+<g>
+<g>
+<g>
+<g id="Behind the card edge" clip-path="url(#clip0_11085_17520)">
+<g>
+<g id="Die-cut border" filter="url(#filter0_d_11085_17520)">
+<path id="Body_2" d="M62.0663 202.267L43.557 107.048C39.8686 88.0676 52.2647 69.6973 71.2355 66.0098C90.2163 62.3215 108.587 74.7176 112.274 93.6884C108.587 74.7176 120.983 56.3473 139.953 52.6499C158.933 48.9616 177.304 61.3577 180.991 80.3285L199.5 175.548L146.487 185.857L142.289 164.261C140.606 155.585 132.21 149.915 123.535 151.607C114.859 153.29 109.2 161.695 110.881 170.362L115.079 191.958L62.0663 202.267Z" fill="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Bridge" d="M114.893 99.2921L119.801 98.3381" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<circle id="Glass" cx="100.85" cy="103.042" r="15" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<ellipse id="Eye" cx="96.4298" cy="98.4097" rx="4" ry="5" transform="rotate(-5 96.4298 98.4097)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="Highlight" cx="97.7061" cy="95.7874" r="1.5" fill="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<circle id="Glass_2" cx="134.226" cy="96.5536" r="15" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<ellipse id="Eye_2" cx="129.805" cy="91.9214" rx="4" ry="5" transform="rotate(-5 129.805 91.9214)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<circle id="Highlight_2" cx="131.082" cy="89.3011" r="1.5" fill="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<ellipse id="Cheek" cx="91.333" cy="122.21" rx="6" ry="3.5" transform="rotate(-5 91.333 122.21)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="Cheek_2" cx="150.23" cy="110.761" rx="6" ry="3.5" transform="rotate(-5 150.23 110.761)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse id="Mouth &#194;&#183; o" cx="122.047" cy="123.349" rx="4.5" ry="5" transform="rotate(-5 122.047 123.349)" fill="white"/>
+</g>
+<g>
+<path id="Body_3" d="M62.0663 202.267L43.557 107.048C39.8686 88.0676 52.2647 69.6973 71.2355 66.0098C90.2163 62.3215 108.587 74.7176 112.274 93.6884C108.587 74.7176 120.983 56.3473 139.953 52.6499C158.933 48.9616 177.304 61.3577 180.991 80.3285L199.5 175.548L146.487 185.857L142.289 164.261C140.606 155.585 132.21 149.915 123.535 151.607C114.859 153.29 109.2 161.695 110.881 170.362L115.079 191.958L62.0663 202.267Z" fill="#FF8A1F"/>
+<path id="Bridge_2" d="M114.893 99.2921L119.801 98.3381" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<circle id="Glass_3" cx="100.85" cy="103.042" r="13.25" stroke-width="3.5" stroke="white"/>
+<ellipse id="Eye_3" cx="96.4298" cy="98.4097" rx="4" ry="5" transform="rotate(-5 96.4298 98.4097)" fill="#151718"/>
+<circle id="Highlight_3" cx="97.7061" cy="95.7874" r="1.5" fill="white"/>
+<circle id="Glass_4" cx="134.226" cy="96.5536" r="13.25" stroke-width="3.5" stroke="white"/>
+<ellipse id="Eye_4" cx="129.805" cy="91.9214" rx="4" ry="5" transform="rotate(-5 129.805 91.9214)" fill="#151718"/>
+<circle id="Highlight_4" cx="131.082" cy="89.3011" r="1.5" fill="white"/>
+<ellipse id="Cheek_3" cx="91.333" cy="122.21" rx="6" ry="3.5" transform="rotate(-5 91.333 122.21)" fill="#FF5E7E" fill-opacity="0.85"/>
+<ellipse id="Cheek_4" cx="150.23" cy="110.761" rx="6" ry="3.5" transform="rotate(-5 150.23 110.761)" fill="#FF5E7E" fill-opacity="0.85"/>
+<path id="Mouth &#194;&#183; proud smile" d="M111.197 119.692C118.419 125.752 125.031 124.839 131.033 116.952" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+</g>
+</g>
+</g>
+<g>
+<g id="Die-cut border_2" filter="url(#filter1_d_11085_17520)">
+<path id="Arm" d="M52 138C56 154 68 163.333 88 166" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Arm_2" d="M168 138C164 154 152 163.333 132 166" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Lock shackle" d="M99 166V154C99 138 121 138 121 154V166" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<g>
+<rect x="88" y="161.998" width="44" height="34" rx="8" fill="white"/>
+<rect x="88" y="161.998" width="44" height="34" rx="8" fill="white"/>
+</g>
+<circle id="Keyhole" cx="110" cy="174.998" r="4" fill="white"/>
+<g>
+<rect x="108.5" y="175.998" width="3" height="9" rx="1.5" fill="white"/>
+<rect x="108.5" y="175.998" width="3" height="9" rx="1.5" fill="white"/>
+</g>
+<circle id="Hand" cx="87.5" cy="179.498" r="6.5" fill="white"/>
+<circle id="Hand_2" cx="132.5" cy="179.498" r="6.5" fill="white"/>
+<path id="Sparkle" d="M202 72V80M198 76H206" stroke-width="18.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Sparkle_2" d="M27 86V92M24 89H30" stroke-width="18.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+<g>
+<path id="Arm_3" d="M52 138C56 154 68 163.333 88 166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path id="Arm_4" d="M168 138C164 154 152 163.333 132 166" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path id="Lock shackle_2" d="M99 166V154C99 138 121 138 121 154V166" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<rect id="Lock body_2" x="89.5" y="163.498" width="41" height="31" rx="6.5" fill="#FFE14D" stroke-width="3" stroke-linejoin="round" stroke="#151718"/>
+<circle id="Keyhole_2" cx="110" cy="174.998" r="4" fill="#151718"/>
+<rect id="Keyhole slot_2" x="108.5" y="175.998" width="3" height="9" rx="1.5" fill="#151718"/>
+<circle id="Hand_3" cx="87.5" cy="179.498" r="5" fill="white" stroke-width="3" stroke="#151718"/>
+<circle id="Hand_4" cx="132.5" cy="179.498" r="5" fill="white" stroke-width="3" stroke="#151718"/>
+<path id="Sparkle_3" d="M202 72V80M198 76H206" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path id="Sparkle_4" d="M27 86V92M24 89H30" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+</g>
+</g>
+</g>
+</g>
+</g>
+</g>
+<defs>
+<filter id="filter0_d_11085_17520" x="-17.7451" y="-12.9258" width="272.875" height="281.967" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="3"/>
+<feGaussianBlur stdDeviation="3"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.08 0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_11085_17520"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_11085_17520" result="shape"/>
+</filter>
+<filter id="filter1_d_11085_17520" x="-6" y="-3" width="252" height="261.998" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="3"/>
+<feGaussianBlur stdDeviation="3"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.08 0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_11085_17520"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_11085_17520" result="shape"/>
+</filter>
+<clipPath id="clip0_11085_17520">
+<rect width="240" height="140" fill="white"/>
+</clipPath>
+</defs>
+</svg>

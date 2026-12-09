@@ -8,7 +8,6 @@ import { Button } from '@/components/Button';
 import { useAuth } from '@/lib/auth';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { exampleDestination } from '@/lib/workspace-rules';
-import { size } from '@/tokens';
 
 /** Figma: CH00a · Sign in (Refined 11125:39791) */
 export default function SignIn() {
@@ -39,7 +38,7 @@ export default function SignIn() {
     <AccountScreen
       title="Welcome back"
       subtitle="Sign in to return to your saved projects."
-      art={{ crew: 'mateShowTheWay', width: size.peekShowTheWay, left: size.peekShowTheWayLeft }}
+      art={{ peek: 'mateWelcomeBack' }}
       help
       footer={
         <>

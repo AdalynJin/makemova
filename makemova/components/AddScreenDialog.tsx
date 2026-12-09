@@ -21,7 +21,7 @@ type Props = {
  */
 export function AddScreenDialog({ visible, error, onClose, onChoose, onDropFile }: Props) {
   return (
-    <DialogPage visible={visible} onClose={onClose}>
+    <DialogPage visible={visible} onClose={onClose} peek="mateDialogAdd">
       <View className="px-24 pb-16 pt-24">
         <ModalHeader
           title="Add your current screen"

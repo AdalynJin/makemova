@@ -1,0 +1,45 @@
+<svg width="240" height="134" viewBox="0 0 240 134" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_12169_81076)">
+<g filter="url(#filter0_d_12169_81076)">
+<path d="M57.4787 61.817C51.7974 48.2951 56.2598 42.1745 70.866 43.4552L182.444 53.2099C197.056 54.4916 200.39 61.2968 192.443 73.6255L124.59 178.958C117.368 190.166 111.173 189.624 106.006 177.331L57.4787 61.817Z" fill="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M123.107 83.157L128.088 83.5928" stroke-width="19.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<rect x="95.5898" y="67.5586" width="30" height="26" rx="6" transform="rotate(9 95.5898 67.5586)" stroke="white" stroke-width="19.5"/>
+<ellipse cx="112.007" cy="80.3962" rx="4" ry="5" transform="rotate(9 112.007 80.3962)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="113.931" cy="78.474" r="1.5" fill="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<rect x="129.484" y="70.9023" width="30" height="26" rx="6" transform="rotate(9 129.484 70.9023)" stroke="white" stroke-width="19.5"/>
+<ellipse cx="145.878" cy="83.3571" rx="4" ry="5" transform="rotate(9 145.878 83.3571)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="147.802" cy="81.4349" r="1.5" fill="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<ellipse cx="94.1423" cy="98.6924" rx="6" ry="3.5" transform="rotate(9 94.1423 98.6924)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="153.914" cy="103.919" rx="6" ry="3.5" transform="rotate(9 153.914 103.919)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="126.581" cy="106.548" rx="5" ry="6" transform="rotate(9 126.581 106.548)" fill="white" stroke="white" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<path d="M57.4787 61.817C51.7974 48.2951 56.2598 42.1745 70.866 43.4552L182.444 53.2099C197.056 54.4916 200.39 61.2968 192.443 73.6255L124.59 178.958C117.368 190.166 111.173 189.624 106.006 177.331L57.4787 61.817Z" fill="#FF9CCB"/>
+<path d="M100.479 62.259C106.122 58.5966 113.035 59.6916 118.57 63.0995" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path d="M134.53 64.6145C141.16 61.1085 148.074 62.2035 152.621 65.4549" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+<path d="M123.107 83.157L128.088 83.5928" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path d="M101.242 70.2257L119.021 73.0415C121.339 73.4087 122.921 75.5857 122.553 77.904L120.363 91.7316C119.996 94.0499 117.819 95.6316 115.501 95.2645L97.7224 92.4486C95.4041 92.0815 93.8224 89.9044 94.1896 87.5861L96.3797 73.7585C96.7469 71.4402 98.9239 69.8585 101.242 70.2257Z" stroke-width="3.5" stroke="white"/>
+<ellipse cx="105.77" cy="86.3841" rx="5" ry="6" transform="rotate(9 105.77 86.3841)" fill="#151718"/>
+<circle cx="107.643" cy="84.1498" r="1.5" fill="white"/>
+<path d="M135.136 73.5694L152.915 76.3852C155.233 76.7524 156.815 78.9294 156.447 81.2477L154.257 95.0754C153.89 97.3937 151.713 98.9754 149.395 98.6082L131.616 95.7924C129.298 95.4252 127.716 93.2482 128.084 90.9299L130.274 77.1022C130.641 74.7839 132.818 73.2022 135.136 73.5694Z" stroke-width="3.5" stroke="white"/>
+<ellipse cx="139.665" cy="89.7278" rx="5" ry="6" transform="rotate(9 139.665 89.7278)" fill="#151718"/>
+<circle cx="141.537" cy="87.4935" r="1.5" fill="white"/>
+<ellipse cx="94.1423" cy="98.6924" rx="6" ry="3.5" transform="rotate(9 94.1423 98.6924)" fill="#FF5FA2" fill-opacity="0.85"/>
+<ellipse cx="153.914" cy="103.919" rx="6" ry="3.5" transform="rotate(9 153.914 103.919)" fill="#FF5FA2" fill-opacity="0.85"/>
+<path d="M119.763 103.514C123.116 109.897 129.08 110.528 133.685 104.98" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke="#151718"/>
+</g>
+<defs>
+<filter id="filter0_d_12169_81076" x="-25.1719" y="-20.3203" width="288.154" height="296.465" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="3"/>
+<feGaussianBlur stdDeviation="3"/>
+<feComposite in2="hardAlpha" operator="out"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.08 0 0 0 0 0.09 0 0 0 0 0.09 0 0 0 0.25 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_12169_81076"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_12169_81076" result="shape"/>
+</filter>
+<clipPath id="clip0_12169_81076">
+<rect width="240" height="134" fill="white"/>
+</clipPath>
+</defs>
+</svg>

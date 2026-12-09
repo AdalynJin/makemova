@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { AnimationReview } from '@/components/AnimationReview';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -78,6 +80,8 @@ const pinBodies = [
 ] as const;
 
 export default function Dev() {
+  const { review } = useLocalSearchParams<{ review?: string }>();
+  if (__DEV__ && review === 'animations') return <AnimationReview />;
   return (
     <SafeAreaView className="flex-1 bg-paper">
       <ScrollView contentContainerClassName="gap-32 p-24 pb-64">

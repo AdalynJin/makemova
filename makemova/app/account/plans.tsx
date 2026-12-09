@@ -4,7 +4,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { Motion } from '@/components/Motion';
+import { Peek } from '@/components/Peek';
 import { useAuth } from '@/lib/auth';
 import { credits } from '@/lib/credits';
 import { size } from '@/tokens';
@@ -54,7 +54,11 @@ export default function Plans() {
   const { session, loading } = useAuth();
   if (loading) return <View className="flex-1 bg-paper" />;
   if (!session) return <Redirect href="/sign-in" />;
+  return <PlansContent />;
+}
 
+/** Shared view, also used by the local-only animation review. Auth stays in the route above. */
+export function PlansContent() {
   return (
     <View className="flex-1 bg-paper">
       <AppNav />
@@ -72,12 +76,8 @@ export default function Plans() {
           <View className="mt-40 gap-8 self-start">
             <View className="self-start">
               <Text className="font-bold text-pageTitle text-ink">Choose how to keep learning.</Text>
-              {/* Figma: MOVA · Motion · brief, flag up just after the title. */}
-              <Motion
-                name="brief"
-                width={size.plansBrief}
-                style={{ position: 'absolute', left: '100%', marginLeft: size.plansBriefGap, top: size.plansBriefTop }}
-              />
+              {/* Mate leads the way just after the title, feet on its bottom edge. */}
+              <Peek name="matePlansLeadTheWay" place="title" />
             </View>
             <Text className="font-regular text-nav text-secondaryText">
               Start with your own work or a practice template. Credits are only used for new AI requests.

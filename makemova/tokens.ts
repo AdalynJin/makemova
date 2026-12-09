@@ -244,8 +244,7 @@ export const size = {
   legalSections: 680,
   legalMark: 28,
   legalTriangle: [-2, -1, 32, 30], // Versa's triangle, pointing down, overhangs its 28 box
-  legalMate: [370, -100, 102, 110], // Mate · Orient stands on the In short card: left, top from the card, frame size
-  legalMateRender: [-18.4, -17, 133.2, 138.3], // art inside that frame, die-cut edge and shadow included
+  legalPeek: [276, -119, 204, 212.5], // Mate peeks over the In short card: left, top, width, height (the art's cut line, 140 of 250, sits on the card's edge)
   legalHighlight: [-12, 14, 64], // yellow mark behind the title's second line: side bleed, top, height
   legalMarker: [2, 22], // On this page · active bar
   stickerRender: [-1.3, -7.2, 57.3, 58.2], // Mate · Orient art in the 56 × 46 frame, rising above it (Screenshot upload 11125:32629)
@@ -748,6 +747,8 @@ export const puzzleLetters = {
 
 /** Homepage motion: durations in ms, distances in px or SVG units, curves as cubic-bezier. */
 export const play = {
+  peekBreath: 1300, // Gentle face motion; props remain fixed on the card edge.
+  peekBreathScale: 1.018,
   handoffSettle: 300, // stacked page: place the hero → Get help Mate once the page has laid out
   aiThink: 1200, // Ask chapter: Arti looks before the answer writes itself
   aiWord: 45, // per word while the note writes itself
@@ -878,7 +879,58 @@ export const shadow = {
   stickerOnCard: { contactY: 1, contactBlur: 1, contactOpacity: 0.1, offsetY: 6, blur: 12, opacity: 0.12 }, // same as on the page, so every sticker reads alike
 } as const;
 
-export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play };
+/**
+ * Crew peek animations (AI Studio, WebP): [width, height, cut] in the file's pixels. cut: the row where the art is cut
+ * flat, which sits on the edge it peeks over. Placement (push checklist 2026-12-09): dialogs 0.55 at the card's
+ * top-right, 32 from the right; toasts 0.5 on the toast's top edge; side panels 0.45, 72 from the right.
+ */
+export const peekArt = {
+  mateCreateAccount: [267, 243, 153],
+  mateForgotPassword: [305, 221, 187],
+  mateNewPassword: [292, 187, 153],
+  matePasswordUpdated: [291, 219, 185],
+  mateResetEmailSent: [319, 236, 153],
+  mateSignupEmailSent: [317, 207, 173],
+  mateWelcomeBack: [330, 196, 170],
+  mateDialogAdd: [344, 236, 210],
+  mateDialogCareful: [292, 225, 191],
+  mateDialogFind: [296, 179, 153],
+  mateDialogGuide: [329, 247, 221],
+  mateDialogNotes: [319, 243, 153],
+  mateDialogSaved: [319, 230, 153],
+  mateDialogTips: [319, 243, 153],
+  mateDialogVersions: [319, 241, 153],
+  mateContent: [269, 179, 153],
+  matePeekDown: [269, 179, 153],
+  mateThinking: [269, 179, 153],
+  mateWink: [269, 179, 153],
+  artiCompare: [247, 234, 197],
+  opusTips: [293, 233, 199],
+  opusTutorial: [300, 218, 184],
+  versaCritiqueSaved: [269, 229, 146],
+  versaCritiqueFailed: [258, 229, 146],
+  mateCreditsLowOops: [203, 222, 213],
+  mateCreditsPlanIt: [188, 256, 245],
+  matePlansLeadTheWay: [271, 323, 314],
+} as const;
+/** Figma slots: the artwork width stays consistent despite different WebP canvas sizes. */
+export const peekPlace = {
+  dialog: { width: 132, right: 32 },
+  toast: { width: 120, right: 24 },
+  panel: { width: 108, right: 72 },
+  title: { width: 64, gap: 16 },
+} as const;
+export const peekTitleWidth = { mateCreditsPlanIt: 56, matePlansLeadTheWay: 70 } as const;
+/** Corrected Figma body/prop geometry; cuts stay on the card while mouths clear the props. */
+export const peekLayerArt = {
+  artiCompare: { frame: [240, 204, 154], bodyTop: -48, bodyHeight: 202, propHeight: 250 },
+  versaCritiqueSaved: { frame: [240, 168, 118], bodyTop: -16, bodyHeight: 134, propHeight: 250 },
+  versaCritiqueFailed: { frame: [240, 168, 118], bodyTop: -16, bodyHeight: 134, propHeight: 250 },
+} as const;
+
+
+
+export const tokens = { breakpoint, color, role, fontFamily, type, textStyle, space, radius, size, border, shadow, crewArt, opacity, blur, motion, crewLayers, artiGlass, artiShine, opusSpine, puzzleLetters, play, peekArt, peekPlace };
 export default tokens;
 
 /**
@@ -1207,7 +1259,7 @@ export const story = {
   /** A faint glow round each step's board in its crew colour, breathing slowly. */
   glow: { 2: '#FF8A1F4D', 3: '#FF9CCB59', 4: '#2F55FF29', 5: '#FFE14D66' },
   /** Footer: Versa and Arti carry their props (magnifier, ruler) as stickers, placed in the 233 × 245 frame so their shoes sit on the same line. */
-  footerProps: { versa: [-8.5, 17, 250, 250], arti: [0, 24.5, 233, 229] },
+  footerProps: { versa: [-28.5, -26.66, 290, 290], arti: [-41, -49.62, 315, 309.64] },
   footer: { centres: { mate: 405, opus: 615, versa: 825, arti: 1035 }, width: 160, top: 1301, lift: 0, offstage: 80, walk: 2200, stagger: 160, arriveAt: 0.35, lean: 4, settle: 300, step: 340 }, // shoes on the footer's edge; they walk in from both sides (walk ms, one stride = step ms) and stand together in the middle // gather: how far each role steps toward the pointer; reach: how far above the footer the pointer counts // Crew line-up 12079:90204: shoes on the footer's top edge
   /** Where each role's visible shoe outline sits in its 233 × 245 frame (artwork-aware, SVG meet mapping). */
   footBaselines: {
@@ -1255,7 +1307,7 @@ export const story = {
   versions: { box: [40, 100, 600, 444], pad: 21, radius: 25, title: 13, thumbs: [21, 53, 133], thumbGap: 11, thumb: { height: 114, pad: [7, 9], radius: 12, border: 2, size: 11, tag: 10, img: [115, 74], imgGap: 6 }, image: [176, 53, 403, 257], imageRadius: 12, saved: [176, 320, 391], savedSize: 12, savedP: [12, 18], savedGap: 7 },
   /** Look inside the café project (12079:89639): a 932 page, Opus board on the left, copy on the right. */
   cafe: { lead: [18, 27], buttonGap: 40 }, // the café project is step 4 of the pinned story now
-  crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], stickers: { versa: [71, 239, 167, 167], arti: [55, 196, 200, 197] }, mBase: [25, 342, 260, 168], ring: 72, actors: { mate: [123, 389, 180], opus: [451, 374, 196], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
+  crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], stickers: { versa: [30, 144.73, 250, 250], arti: [25, 135.45, 260, 255.57] }, mBase: [25, 342, 260, 168], ring: 72, actors: { mate: [123, 389, 180], opus: [451, 374, 196], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
   game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1011, 20], hint: { bottom: 20, size: 14, fade: 400 }, shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
   tools: { height: 720, title: 56, titleTop: 180, leadTop: 320, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
   plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 14], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },

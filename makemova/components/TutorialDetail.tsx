@@ -16,7 +16,7 @@ type Props = { tutorial: Tutorial | null; onClose: () => void };
  */
 export function TutorialDetail({ tutorial, onClose }: Props) {
   return (
-    <DialogPage visible={!!tutorial} onClose={onClose} width="w-dialogTutorial" radius="rounded-10" shadow={false} motion="tutorials">
+    <DialogPage visible={!!tutorial} onClose={onClose} width="w-dialogTutorial" radius="rounded-10" shadow={false} motion="tutorials" peek="opusTutorial">
       {tutorial && (
         <>
           <View className="gap-20 p-24">

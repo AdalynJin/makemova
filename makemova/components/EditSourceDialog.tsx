@@ -14,7 +14,7 @@ type Props = { visible: boolean; goal: string; onClose: () => void; onAddScreens
  */
 export function EditSourceDialog({ visible, goal, onClose, onAddScreenshot }: Props) {
   return (
-    <DialogPage visible={visible} onClose={onClose} motion="revise">
+    <DialogPage visible={visible} onClose={onClose} peek="mateDialogAdd">
       <View className="px-24 pb-16 pt-24">
         <ModalHeader
           title="Edit your source file"

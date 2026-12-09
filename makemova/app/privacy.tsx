@@ -9,6 +9,7 @@ export default function Privacy() {
       title={['Your work stays', 'yours']}
       lead="What we keep, who can see it, and how to delete it. Short, because the rules are simple."
       inShort={privacyInShort}
+      peek="privacy"
       sections={privacy}
     />
   );

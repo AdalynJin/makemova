@@ -46,7 +46,7 @@ export function TutorialsDialog({ visible, onClose }: Props) {
   return (
     <>
     <TutorialDetail tutorial={visible ? open : null} onClose={() => { setOpen(null); onClose(); }} />
-    <DialogPage visible={visible && !open} onClose={onClose} radius="rounded-10" shadow={false} motion="tutorials">
+    <DialogPage visible={visible && !open} onClose={onClose} radius="rounded-10" shadow={false} motion="tutorials" peek="opusTutorial">
       <View className="gap-20 p-24">
         <ModalHeader title="Learn, then try it here" onClose={onClose} />
         <Text className="font-regular text-bodySmall text-secondaryText">

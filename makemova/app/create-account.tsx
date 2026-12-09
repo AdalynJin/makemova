@@ -9,7 +9,6 @@ import { Button } from '@/components/Button';
 import { authRedirect, useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { exampleDestination } from '@/lib/workspace-rules';
-import { size } from '@/tokens';
 
 /** Figma: CH00d · Create account (Refined 11125:40864), with the Confirm password field from the audit pass. */
 export default function CreateAccount() {
@@ -85,7 +84,7 @@ export default function CreateAccount() {
         title="Check your email"
         subtitle={`We sent a confirmation link to ${email.trim()}. Open it to finish creating your account.`}
         icon="message"
-        art={{ crew: 'mateSetTheGoal', width: size.peekSetTheGoal, left: size.peekSetTheGoalLeft }}
+        art={{ peek: 'mateSignupEmailSent' }}
         footer={
           <>
             <Text className="font-regular text-bodySmall text-secondaryText">Didn’t get it?</Text>
@@ -108,7 +107,7 @@ export default function CreateAccount() {
     <AccountScreen
       title="Create your account"
       subtitle="Save your projects and pick up where you left off."
-      art={{ crew: 'mateShowTheWay', width: size.peekShowTheWay, left: size.peekShowTheWayLeft }}
+      art={{ peek: 'mateCreateAccount' }}
       help
       footer={
         <>

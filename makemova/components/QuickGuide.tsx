@@ -29,7 +29,7 @@ export function QuickGuide({ visible, onClose }: Props) {
         visible={visible && !guidance}
         onClose={onClose}
         radius="rounded-10"
-        motion="guide"
+        peek="mateDialogGuide"
       >
         <View className="gap-24 p-24">
           <ModalHeader title="Your project in four stages" onClose={onClose} />

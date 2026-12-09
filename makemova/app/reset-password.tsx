@@ -8,7 +8,6 @@ import { AuthField } from '@/components/AuthField';
 import { Button } from '@/components/Button';
 import { authRedirect } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { size } from '@/tokens';
 
 /**
  * Figma: CH00b · Reset password (11125:39997) → CH00b · Email sent (11125:40206).
@@ -50,7 +49,7 @@ export default function ResetPassword() {
         title="Check your email"
         subtitle={`Check ${email.trim()} for a reset link.`}
         icon="message"
-        art={{ crew: 'mateSetTheGoal', width: size.peekSetTheGoal, left: size.peekSetTheGoalLeft }}
+        art={{ peek: 'mateResetEmailSent' }}
         footer={
           <>
             <Text className="font-regular text-bodySmall text-secondaryText">Didn’t get it?</Text>
@@ -80,7 +79,7 @@ export default function ResetPassword() {
       title="Reset your password"
       subtitle="We’ll email you a reset link."
       icon="help"
-      art={{ motion: 'brief', width: size.resetMotion, left: size.resetMotionLeft, top: size.resetMotionTop }}
+      art={{ peek: 'mateForgotPassword' }}
       footer={back}
     >
       <AuthField

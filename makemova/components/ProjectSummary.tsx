@@ -30,7 +30,7 @@ export function ProjectSummary({ visible, title, goal, before, after, decision, 
     ['Takeaway', record.takeaway ?? 'Not chosen yet.'],
   ];
   return (
-    <DialogPage visible={visible} onClose={onClose} width="w-dialogSummary" motion={null}>
+    <DialogPage visible={visible} onClose={onClose} width="w-dialogSummary" motion={null} peek="mateDialogNotes">
       <View className="gap-16 p-24">
         <ModalHeader title={title} description={`Goal: ${goal} · Brief → Make → Revise → Reflect`} onClose={onClose} />
         <View className="flex-row gap-12">

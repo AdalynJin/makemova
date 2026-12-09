@@ -7,7 +7,7 @@ import { AuthField } from '@/components/AuthField';
 import { Button } from '@/components/Button';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { color, size } from '@/tokens';
+import { color } from '@/tokens';
 
 /**
  * Figma: CH00c · Set new password (11125:40457) → CH00c · Password saved (11125:40601).
@@ -52,14 +52,14 @@ export default function UpdatePassword() {
         title="Password updated"
         subtitle="Sign in with your new password."
         icon="check"
-        art={{ crew: 'mateReflectDone', width: size.peekReflectDone, left: size.peekReflectDoneLeft }}
+        art={{ peek: 'matePasswordUpdated' }}
       >
         <Button label="Back to sign in" full onPress={() => router.replace('/sign-in')} />
       </AccountScreen>
     );
   }
 
-  const art = { motion: 'revise', width: size.newPasswordMotion, left: size.newPasswordMotionLeft, top: size.newPasswordMotionTop } as const;
+  const art = { peek: 'mateNewPassword' } as const;
 
   if (loading) {
     return (
