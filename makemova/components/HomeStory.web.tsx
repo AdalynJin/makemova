@@ -332,6 +332,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     let autoPinned = false;
     let unit = 1;
     let progress = FIRST;
+    /** The café screen trails the story a little, so its slide from board to board stays calm even after a quick snap. */
+    let screenAt = FIRST;
     let desired = FIRST;
     let raf = 0;
     let active = -1;
@@ -444,6 +446,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const W = width();
       setSceneState(state);
       const outgoing = 1 - smooth(travel / S.arrival.copyOut);
+      const si = Math.min(LAST - 1, Math.floor(screenAt));
+      const sTravel = chapterPhase(screenAt >= LAST ? 1 : screenAt - si);
+      // Arriving copy waits for the café screen to pass, so the screen never slides over words.
+      const copyIn = arrivalOf(si < i ? 0 : si === i ? Math.min(travel, sTravel) : travel).copy;
 
       scenes.forEach((s, n) => {
         const j = INDEXES[n];
@@ -452,7 +458,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         s.style.visibility = present ? 'visible' : 'hidden';
         s.style.opacity = '1';
         s.style.transform = 'none';
-        let readable = source ? outgoing : arrive.copy;
+        let readable = source ? outgoing : copyIn;
         trail(INTRO[j] ? copies[j] : s, present && !source && shown.has(j));
         if (INTRO[j]) trail(boards[j], present && !source && shown.has(j), boardIn);
         if (present) shown.add(j);
@@ -491,10 +497,12 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       });
 
       // The shared café screen arrives with the board, before the role's colour spreads and the copy shows.
-      const move = smooth((travel - S.surface.start) / S.surface.span);
-      let c = box(a.card, b.card, move);
-      let im = box(a.image, b.image, move);
-      if ((i === 2 || i === 3 || i === 4) && travel > 0) {
+      const move = smooth((sTravel - S.surface.start) / S.surface.span);
+      const sa = si === i ? a : poseOf(si);
+      const sb = si === i ? b : poseOf(si + 1);
+      let c = box(sa.card, sb.card, move);
+      let im = box(sa.image, sb.image, move);
+      if ((si === 2 || si === 3 || si === 4) && sTravel > 0) {
         const zoom = 1 + S.surface.zoom * Math.sin(Math.PI * move);
         c = [c[0] - (c[2] * (zoom - 1)) / 2, c[1] - (c[3] * (zoom - 1)) / 2, c[2] * zoom, c[3] * zoom];
         im = im.map((v) => v * zoom);
@@ -514,14 +522,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         } else wipeTo = -1;
       }
       // The café project's own screen stays hidden while the travelling screen flies in over it, so only one shows.
-      if (cafeShot) cafeShot.style.opacity = i === LAST - 1 && travel < S.surface.handoff[0] ? '0' : '1';
+      if (cafeShot) cafeShot.style.opacity = si === LAST - 1 && sTravel < S.surface.handoff[0] ? '0' : '1';
       // On Get help the café screen is not there yet: it fades in as it flies to step 1.
       // In the café project (step 4) it lands on the versions preview, then gives way to the board's own screen.
       const fade =
-        i === FIRST
-          ? smooth((travel - S.surface.start) / S.surface.span)
-          : i === LAST - 1
-            ? 1 - smooth((travel - S.surface.handoff[0]) / S.surface.handoff[1])
+        si === FIRST
+          ? smooth((sTravel - S.surface.start) / S.surface.span)
+          : si === LAST - 1
+            ? 1 - smooth((sTravel - S.surface.handoff[0]) / S.surface.handoff[1])
             : 1;
       surface.style.opacity = String(fade);
       surface.style.visibility = fade > 0.001 ? 'visible' : 'hidden';
@@ -724,8 +732,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         progress = reduced ? desired : mix(progress, desired, S.follow);
         if (Math.abs(progress - desired) < S.settle) progress = desired;
       }
+      screenAt = reduced ? progress : mix(screenAt, progress, S.surface.follow);
+      if (Math.abs(screenAt - progress) < S.settle) screenAt = progress;
       draw();
-      if (Math.abs(progress - desired) > S.settle && !holdInput) raf = requestAnimationFrame(tick);
+      if ((Math.abs(progress - desired) > S.settle && !holdInput) || screenAt !== progress) raf = requestAnimationFrame(tick);
     };
     const requestRender = () => {
       if (!raf) raf = requestAnimationFrame(tick);
@@ -1065,7 +1075,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const asked = Number(new URLSearchParams(window.location.search).get('scene'));
     if (Number.isFinite(asked) && asked >= FIRST && asked <= LAST) {
       scroller.scrollTo({ top: topOf(asked), behavior: 'instant' });
-      desired = progress = asked;
+      desired = progress = screenAt = asked;
       draw();
     }
 

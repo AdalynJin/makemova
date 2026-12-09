@@ -1158,7 +1158,7 @@ export const story = {
   boardEase: { ms: 600 },
   arrival: { board: [0.3, 0.4], actor: [0.3, 0.24], wash: [0.56, 0.26], copy: [0.7, 0.3], out: 0.24, copyOut: 0.22 },
   /** Shared café surface travel: starts at .06, lands by .54, and pushes 8% closer mid-way between the boards. */
-  surface: { start: 0.1, span: 0.55, zoom: 0.04, live: [0.035, 0.98], hero: 0.4, handoff: [0.72, 0.22] }, // handoff: in the café project the travelling screen fades into the board's own versions preview
+  surface: { start: 0.1, span: 0.6, zoom: 0.03, follow: 0.025, live: [0.035, 0.98], hero: 0.4, handoff: [0.72, 0.22] }, // handoff: in the café project the travelling screen fades into the board's own versions preview
   /**
    * How a project works (Figma 12079:89334 – 89537): three 760-wide boards at their Figma size, copy 440 wide beside
    * them. boards: [left, top, width, height] on the stage, below the nav. Only these three steps are pinned.
