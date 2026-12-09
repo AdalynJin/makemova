@@ -18,6 +18,7 @@ import { Reveal } from '@/components/Reveal';
 import { HeroArch } from '@/components/HeroArch';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
+import { HeroWash } from '@/components/HeroWash';
 import { HomeStory, type HomeStoryHandle } from '@/components/HomeStory';
 import { MateLanding } from '@/components/MateLanding';
 import { MateTravel, type MateTravelHandle } from '@/components/MateTravel';
@@ -137,12 +138,22 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
       </View>
     </>
   );
-  const arch = <HeroArch />;
+  // The arch and the pattern melt into Get help as the page scrolls (meltHero, web); the wash softens the bottom edge.
+  const arch = (
+    <View nativeID="hero-arch" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <HeroArch />
+    </View>
+  );
+  const pattern = (
+    <View nativeID="hero-pattern" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
+    </View>
+  );
   if (!wide) {
     // Tablet: the copy column first, then the Mate arch below it, scaled to fit, still cut by the hero's bottom.
     return (
       <View className="overflow-hidden bg-paper">
-        <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
+        {pattern}
         <View style={{ height: size.heroStackCopyHeight }}>{copy}</View>
         <Fit width={size.heroArch}>
           <View style={{ width: size.heroArch, height: size.heroHeight - size.heroArchTop }}>
@@ -153,6 +164,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
             </View>
           </View>
         </Fit>
+        <HeroWash />
       </View>
     );
   }
@@ -161,7 +173,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
   return (
     <View className="overflow-hidden bg-paper">
       {/* Figma: MOVA · Decorative background / Welcome. The repeat starts at the frame top, under the nav. */}
-      <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
+      {pattern}
       <Fit width={size.page} className="self-stretch">
         <View className="self-stretch" style={{ height: size.heroHeight }}>
           <View style={{ position: 'absolute', right: 0, top: 0, width: size.page, height: size.heroHeight }}>
@@ -172,6 +184,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
           {copy}
         </View>
       </Fit>
+      <HeroWash />
     </View>
   );
 }

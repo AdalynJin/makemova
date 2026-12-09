@@ -26,6 +26,27 @@ export function travelPose(from: Spot, to: Spot, t: number) {
 }
 
 /**
+ * The hero dissolves into Get help with the same travel, so the two sections never meet on a hard edge: the Crew
+ * pattern fades out, the orange arch sinks and fades, and a paper wash rises from the hero's bottom.
+ * Finds #hero-pattern, #hero-arch and #hero-wash under root.
+ */
+export function meltHero(root: ParentNode, t: number) {
+  const k = clamp(t);
+  const e = k * k * (3 - 2 * k);
+  const M = S.handoff.melt;
+  const find = (id: string) => root.querySelector<HTMLElement>(`#${id}`);
+  const pattern = find('hero-pattern');
+  const arch = find('hero-arch');
+  const wash = find('hero-wash');
+  if (pattern) pattern.style.opacity = String(1 - e);
+  if (arch) {
+    arch.style.transform = e ? `translateY(${M.sink * e}px)` : '';
+    arch.style.opacity = String(1 - M.fade * e);
+  }
+  if (wash) wash.style.height = `${mix(M.wash[0], M.wash[1], e)}%`;
+}
+
+/**
  * Stacked page: travel by scroll. It starts when the hero's Mate is `start` down the window and ends when the
  * landing spot is `end` down it. `source` and `target` are their page tops (scroll-independent), `view` the window height.
  */

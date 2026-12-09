@@ -3,7 +3,7 @@ import { Animated } from 'react-native';
 
 import { CrewLayers } from '@/components/CrewFigure';
 import type { MateTravelHandle } from '@/components/MateTravel';
-import { MATE_LANDED, stackedTravel, travelPose, type Spot } from '@/lib/mateTravel';
+import { MATE_LANDED, meltHero, stackedTravel, travelPose, type Spot } from '@/lib/mateTravel';
 import { useReducedMotion } from '@/lib/motion';
 import { play, size, story as S } from '@/tokens';
 
@@ -48,12 +48,14 @@ export const MateTravel = forwardRef<MateTravelHandle, { stacked?: boolean }>(fu
       // Reduce motion: Mate stays in the hero and Get help keeps its plain layout.
       hero.style.visibility = '';
       landing.style.visibility = 'hidden';
+      meltHero(document, 0);
       return hide();
     }
     const a = hero.getBoundingClientRect();
     const b = landing.getBoundingClientRect();
     const t = stackedTravel(scroll, a.top + scroll, b.top + scroll, window.innerHeight);
     hero.style.visibility = t > 0 ? 'hidden' : '';
+    meltHero(document, t);
     landing.style.visibility = t >= 1 ? 'visible' : 'hidden';
     if (last.current.t < 1 && t >= 1) landing.dispatchEvent(new Event(MATE_LANDED));
     last.current.t = t;

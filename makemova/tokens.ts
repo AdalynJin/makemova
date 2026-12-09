@@ -1195,7 +1195,9 @@ export const story = {
    * mid-way; dip: px it sinks below the straight line mid-way; look: share of the eyes' reach, looking down where it goes.
    * stacked: the travel starts when the hero's Mate is at this share of the window's height and ends when the landing is.
    */
-  handoff: { tilt: 8, dip: 40, look: [0.35, 1], stacked: { start: 0.5, end: 0.22 }, layer: 4 },
+  handoff: { tilt: 8, dip: 40, look: [0.35, 1], stacked: { start: 0.5, end: 0.22 }, layer: 4, melt: { wash: [6, 68], sink: 160, fade: 0.55 } },
+  // melt (2026-12-09): with the same travel the hero dissolves into Get help: its pattern fades out, the arch sinks
+  // (px) and fades by `fade`, and a paper wash rises from the hero's bottom from wash[0] to wash[1] % of its height.
   /** Mate's landing spot on the stacked page (phones, tablets): art width, inset from the strip's top right. */
   landing: { tablet: [150, 48, 56], desktop: [170, 96, 24] }, // [art width, right inset, top inset] below xl (phones zoom the 768 page), xl up
   /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */

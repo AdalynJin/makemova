@@ -8,8 +8,10 @@ import { CrewLayers } from '@/components/CrewFigure';
 import { HeroArch } from '@/components/HeroArch';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
+import { HeroWash } from '@/components/HeroWash';
 import { ImageCompare, type ImageCompareHandle } from '@/components/ImageCompare';
 import { MateTravel, type MateTravelHandle } from '@/components/MateTravel';
+import { meltHero } from '@/lib/mateTravel';
 import type { HomeStoryHandle, HomeStoryProps } from '@/components/HomeStory';
 import {
   ACTORS,
@@ -445,7 +447,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       // Each step's crew shape comes in from its own window edge as the step arrives and slides back out as it leaves.
       edges.forEach((e) => {
         const j = Number(e.dataset.hsEdge);
-        const on = j === i ? 1 - smooth(travel / S.arrival.out) : j === i + 1 ? arrive.board : 0;
+        let on = j === i ? 1 - smooth(travel / S.arrival.out) : j === i + 1 ? arrive.board : 0;
+        // Get help's soft arch rises from its corner as the hero's orange arch melts away (handoff).
+        if (j === FIRST) on *= smooth(handoff);
         const [dx, dy] = (e.dataset.hsFrom ?? '0,0').split(',').map(Number);
         e.style.opacity = String(on);
         e.style.visibility = on > 0.001 ? 'visible' : 'hidden';
@@ -566,6 +570,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const hero = scroller.querySelector<HTMLElement>('#hero-mate');
       const art = actorFrames.current.mate?.firstElementChild as HTMLElement | null | undefined;
       if (hero) hero.style.visibility = handoff > 0 ? 'hidden' : '';
+      meltHero(scroller, handoff);
       if (!hero || !art || handoff <= 0 || handoff >= 1) {
         travelMate.current?.hide();
         return;
@@ -1084,7 +1089,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     >
       {options.pattern && (
         <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
-          <Mosaic height={height * 2} />
+          {/* The hero's pattern fades out as the page scrolls into Get help (meltHero). */}
+          <div id={i === 0 ? 'hero-pattern' : undefined} style={{ position: 'absolute', inset: 0 }}>
+            <Mosaic height={height * 2} />
+          </div>
         </div>
       )}
       <div
@@ -1100,6 +1108,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       >
         {children}
       </div>
+      {i === 0 && <HeroWash />}
     </section>
   );
   /** A crew role standing still: [x, y, width] of its 233 × 245 frame. */
@@ -1202,8 +1211,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         S.hero.height,
         <>
           {/* Figma: Mate arch and Hero · Mate looks (interactive): the same arch and Mate as the stacked page. Drawn first so the title's hover and drag stay on top. */}
-          <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>
+          <div id="hero-arch" style={abs(0, 0, { width: STAGE_W, height: S.hero.height, pointerEvents: 'none' })}>
             <HeroArch />
+          </div>
+          <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>
             <HeroMate />
           </div>
           <div style={abs(space[64], size.heroTitleTop, { width: size.heroText })}>
