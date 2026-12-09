@@ -1131,14 +1131,16 @@ export const story = {
    * slightly shorter holds (2026-12-08), so the reading plateau is about 1.35 screens instead of 1.95.
    * Travel keeps the study's exact scroll distance (legacy): (vh × 24 − stage) / 11 × 0.86, stretched by 1 / active.
    */
-  holds: { start: 0.15, end: 0.9 },
+  holds: { start: 0.22, end: 0.87 },
   legacy: { screens: 24, active: 0.86 },
   /**
-   * 2026-12-09 (user: moving between steps took many wheel turns and half scrolls jerked back): each step is now
-   * `step` windows of scroll instead of about 3.5, with shorter holds (above), and a scroll that stops mid-way
-   * glides on in the direction you were scrolling, never back.
+   * 2026-12-09 (user: moving between steps took many wheel turns and half scrolls jerked back; then 1.15 felt too
+   * loose, so the midpoint): each step is `step` windows of scroll (was about 3.5, then 1.15), holds above between
+   * the two. A scroll that stops mid-way glides on in the direction you scrolled, unless it went less than
+   * `snapBack` of the way, then it settles back.
    */
-  step: 1.15,
+  step: 2,
+  snapBack: 0.25,
   chapters: 11,
   follow: 0.12, // scrub smoothing per frame
   snapAfter: 220, // ms with no scrolling before the story glides on to the next whole step, in the direction you scrolled
@@ -1204,6 +1206,8 @@ export const story = {
   handoff: { tilt: 8, dip: 40, look: [0.35, 1], stacked: { start: 0.5, end: 0.22 }, layer: 4, melt: { wash: [6, 68], sink: 160, fade: 0.55 } },
   // melt (2026-12-09): with the same travel the hero dissolves into Get help: its pattern fades out, the arch sinks
   // (px) and fades by `fade`, and a paper wash rises from the hero's bottom from wash[0] to wash[1] % of its height.
+  /** The café project → Meet your four helpers (2026-12-09): over `span` windows of scroll the pinned steps fade by `fade` under a paper wash rising to `height` % of the window. */
+  release: { span: 0.7, fade: 0.85, height: 100, layer: 6 },
   /** Mate's landing spot on the stacked page (phones, tablets): art width, inset from the strip's top right. */
   /**
    * Scroll guide (2026-12-09): from Bring your work on, Mate · Lead the way leaves the board and rides beside the
@@ -1211,7 +1215,7 @@ export const story = {
    * art: sticker px; right/top/bottom: px from the scroll area's edges; fly: share of the 2 → 3 travel it flies over;
    * fadeAt: share of a window before the last section where it hands over to the crew on the footer.
    */
-  guide: { art: 72, right: 6, top: 76, bottom: 16, fly: 0.4, fadeAt: 0.5, gap: 2, halo: 6, bubble: { size: 13 }, layer: 5 }, // top leaves room for the line over Mate's head
+  guide: { art: 84, ratio: 316 / 260, right: 10, top: 40, bottom: 16, fly: 0.4, fadeAt: 0.5, say: [0.12, 2], halo: 5, bubble: { size: 11 }, layer: 5 }, // art: width of the plain, cropped Mate (mate-lead-plain.svg); say: the line's right end, in from Mate's right (share) and how far it dips into the art's top (px); top leaves room for it
   landing: { tablet: [150, 48, 56], desktop: [170, 96, 24] }, // [art width, right inset, top inset] below xl (phones zoom the 768 page), xl up
   /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */
   confetti: { count: 28, piece: [8, 14], spread: 700 },

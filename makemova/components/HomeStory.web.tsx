@@ -559,6 +559,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       });
       paintHandoff();
       paintGuide(i, travel, state);
+      paintRelease();
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
       surface.style.pointerEvents = canUse && fade > 0.5 ? 'auto' : 'none';
@@ -602,6 +603,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
      */
     const guide = q('guide');
     const guideArt = q('guide-art');
+    const guideSticker = q('guide-sticker');
+    const guidePlain = q('guide-plain');
     const guideBubble = q('guide-bubble');
     const lead = q('lead-mate');
     const Gd = S.guide;
@@ -621,10 +624,12 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const r = guideBox.rect;
       const room = guideBox.room;
       const f = room > 0 ? clamp(scroller.scrollTop / room) : 0;
+      const artH = Gd.art * Gd.ratio;
       const dock = {
         x: r.left + scroller.clientWidth - Gd.right - Gd.art,
-        y: r.top + Gd.top + f * (scroller.clientHeight - Gd.top - Gd.bottom - Gd.art),
+        y: r.top + Gd.top + f * (scroller.clientHeight - Gd.top - Gd.bottom - artH),
         w: Gd.art,
+        h: artH,
       };
       // Where it is: a pinned step while the story runs, then the plain page under the window's middle.
       let at = state;
@@ -639,16 +644,19 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         guide.style.visibility = 'hidden';
         return;
       }
-      let p: { x: number; y: number; w: number } = dock;
+      let p: { x: number; y: number; w: number; h: number } = dock;
       if (flight < 1) {
         const a = lead.getBoundingClientRect();
-        p = { x: mix(a.left, dock.x, flight), y: mix(a.top, dock.y, flight), w: mix(a.width, dock.w, flight) };
+        p = { x: mix(a.left, dock.x, flight), y: mix(a.top, dock.y, flight), w: mix(a.width, dock.w, flight), h: mix(a.height, dock.h, flight) };
       }
       guide.style.visibility = 'visible';
       guide.style.opacity = String(1 - away);
       guide.style.transform = `translate(${p.x}px,${p.y}px)`;
       guideArt.style.width = px(p.w);
-      guideArt.style.height = px(p.w);
+      guideArt.style.height = px(p.h);
+      // The board's sticker (white edge) turns into the plain guide on the way to the scrollbar.
+      guideSticker.style.opacity = String(1 - flight);
+      guidePlain.style.opacity = String(flight);
       guideBubble.style.opacity = String(smooth((flight - 0.7) / 0.3));
       const next = Math.min(LABELS.length - 1, at + 1);
       if (at !== guideAt) {
@@ -658,6 +666,19 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         guideNext.current = () =>
           target === undefined ? scroller.scrollTo({ top: room, behavior: 'smooth' }) : goRef.current(target);
       }
+    }
+    // The café project → Meet your four helpers: as the pinned steps scroll away, they fade under a paper wash rising
+    // from the bottom and the café's yellow circle slides back out, so the steps hand over to the page without a hard edge.
+    const releaseWash = q('release-wash');
+    const releaseEdge = el.querySelector<HTMLElement>(`[data-hs-edge="${LAST}"]`);
+    function paintRelease() {
+      const e = smooth((scroller.scrollTop - topOf(LAST)) / (scroller.clientHeight * S.release.span));
+      releaseWash.style.transform = `scaleY(${e})`;
+      stage.style.opacity = String(1 - S.release.fade * e);
+      if (releaseEdge && e > 0) {
+        releaseEdge.style.opacity = String(1 - e);
+        releaseEdge.style.translate = `${S.edgeTravel * e}px ${S.edgeTravel * e}px`;
+      } else if (releaseEdge) releaseEdge.style.translate = '';
     }
     const setHandoff = () => {
       const was = handoff;
@@ -678,7 +699,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       if (!raf) raf = requestAnimationFrame(tick);
     };
     // When the scroll stops mid-way between two steps, glide on to the next whole step in the direction you were
-    // scrolling, so nothing is left half drawn and nothing pulls you back. Inside a step's hold it stays where it is.
+    // scrolling (back only if you barely moved), so nothing is left half drawn. Inside a step's hold it stays put.
     let snapTimer = 0;
     let lastTop = scroller.scrollTop;
     let heading = 1;
@@ -688,7 +709,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       const at = toChapter(top);
       const phase = chapterPhase(at - Math.floor(at));
       if (phase <= S.snapSlack || phase >= 1 - S.snapSlack) return;
-      go(heading > 0 ? Math.floor(at) + 1 : Math.floor(at));
+      const from = Math.floor(at);
+      if (heading > 0) go(phase < S.snapBack ? from : from + 1);
+      else go(phase > 1 - S.snapBack ? from + 1 : from);
     };
     const onScroll = () => {
       const top = scroller.scrollTop;
@@ -1343,6 +1366,24 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {/* Get help, then How a project works: the pinned part. One café screen travels between the three steps. */}
       <div data-hs="story" style={{ position: 'relative' }}>
         <div data-hs="sticky" style={{ position: 'sticky', top: 0, overflow: 'hidden', background: color.paper }}>
+          {/* Rises as the pinned steps scroll away (paintRelease): the café step dissolves into the next page. */}
+          <div
+            data-hs="release-wash"
+            aria-hidden
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: `${S.release.height}%`,
+              zIndex: S.release.layer,
+              background: `linear-gradient(to bottom, ${alpha(color.paper, 0)}, ${alpha(color.paper, 0.9)} 45%, ${color.paper})`,
+              transform: 'scaleY(0)',
+              transformOrigin: '50% 100%',
+              willChange: 'transform',
+              pointerEvents: 'none',
+            }}
+          />
           {/* One flat crew shape per step on the window's edge, in that step's soft colour only (design system: pattern at the edges, space for the work). */}
           {Object.entries(EDGE).map(([j, e]) => {
             const from = [e.at.left !== undefined ? -1 : e.at.right !== undefined ? 1 : 0, e.at.top !== undefined ? -1 : e.at.bottom !== undefined ? 1 : 0];
@@ -1368,7 +1409,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               />
             );
           })}
-          <div data-hs="stage" style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate' }}>
+          <div
+            data-hs="stage"
+            style={{ position: 'absolute', width: STAGE_W, height: STAGE_H, transformOrigin: 'top left', isolation: 'isolate', willChange: 'transform, opacity' }}
+          >
             {chapter(
               1,
               <>
@@ -2262,23 +2306,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           willChange: 'transform',
         }}
       >
-        {/* Just a short line floating over Mate's head, no box (user, 2026-12-09). */}
-        <b
-          data-hs="guide-bubble"
-          className="hs-guide-float"
-          style={{
-            position: 'absolute',
-            right: 0,
-            bottom: `calc(100% + ${S.guide.gap}px)`,
-            whiteSpace: 'nowrap',
-            fontSize: S.guide.bubble.size,
-            fontFamily: fontFamily.bold,
-            color: color.ink,
-            textShadow: `0 0 ${S.guide.halo}px ${color.paper}, 0 0 ${S.guide.halo}px ${color.paper}`,
-          }}
-        >
-          Keep scrolling ↓
-        </b>
         <button
           type="button"
           data-hs="guide-art"
@@ -2289,9 +2316,31 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             guideNext.current();
           }}
           onAnimationEnd={endHop}
-          style={{ ...bare, width: S.guide.art, height: S.guide.art, pointerEvents: 'auto' }}
+          style={{ ...bare, position: 'relative', width: S.guide.art, height: S.guide.art * S.guide.ratio, pointerEvents: 'auto' }}
         >
-          <Image source={asset.mateLead} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          {/* Mate says it: a short line just over its head that sways with it (no box, no white edge; user, 2026-12-09). */}
+          <b
+            data-hs="guide-bubble"
+            className="hs-guide-float"
+            style={{
+              position: 'absolute',
+              right: `${S.guide.say[0] * 100}%`,
+              bottom: `calc(100% - ${S.guide.say[1]}px)`,
+              whiteSpace: 'nowrap',
+              fontSize: S.guide.bubble.size,
+              fontFamily: fontFamily.bold,
+              color: color.ink,
+              textShadow: `0 0 ${S.guide.halo}px ${color.paper}, 0 0 ${S.guide.halo}px ${color.paper}`,
+            }}
+          >
+            Keep scrolling ↓
+          </b>
+          <div data-hs="guide-plain" style={{ position: 'absolute', inset: 0 }}>
+            <Image source={asset.mateLeadPlain} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          </div>
+          <div data-hs="guide-sticker" style={{ position: 'absolute', inset: 0 }}>
+            <Image source={asset.mateLead} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
+          </div>
         </button>
       </div>
     </div>
