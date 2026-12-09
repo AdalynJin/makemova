@@ -1145,13 +1145,13 @@ export const story = {
    * How a project works (Figma 12079:89334 – 89537): three 760-wide boards at their Figma size, copy 440 wide beside
    * them. boards: [left, top, width, height] on the stage, below the nav. Only these three steps are pinned.
    */
-  intro: { design: 760, designs: { 5: 680 }, copyWidth: 440, boards: { 2: [576, 200, 800, 454], 3: [64, 200, 800, 486], 4: [576, 182, 800, 522], 5: [64, 150, 680, 602] }, copyX: { 2: 64, 3: 912, 4: 64, 5: 816 } }, // boards drawn at 760, shown at 800 (2026-12-09); the café project (step 4) keeps its 680 board
+  intro: { design: 760, designs: { 5: 680 }, copyWidth: 440, boards: { 2: [576, 200, 800, 454], 3: [64, 200, 800, 486], 4: [576, 212, 800, 452], 5: [64, 150, 680, 602] }, copyX: { 2: 64, 3: 912, 4: 64, 5: 816 } }, // boards drawn at 760, shown at 800 (2026-12-09); the café project (step 4) keeps its 680 board
   board: { radius: 36, edge: 1, enter: 28, leave: 18, scaleFrom: 0.97, copyEnter: 20, copyLeave: 16, sceneEnter: 24, sceneLeave: 18 },
   /** Per introduction (by chapter): owner, wash and board colour, the owner's pose and the café screen inside the 960 × 600 board. */
   introduction: {
     2: { name: 'mate', wash: '#FFAD5F', board: color.selected, actor: [0, 0, 0], card: [452, 92, 268, 171], image: [0, 0, 268, 171] }, // Mate is the Lead the way sticker on the board (mateLead)
     3: { name: 'arti', wash: '#B5C7FF', board: color.softBlue, actor: [604, -47, 160], card: [40, 72, 448, 296], image: [14, 14, 420, 268] },
-    4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [595, -114, 142], card: [40, 40, 400, 262], image: [9, 9, 382, 244] },
+    4: { name: 'versa', wash: '#FFB8DA', board: color.softPink, actor: [595, -114, 142], card: [40, 40, 440, 288], image: [9, 9, 422, 270] }, // the drag compare leads the board
     5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [509, -59, 176], card: [216, 153, 403, 257], image: [0, 0, 403, 257] }, // card: the versions preview (versions.box + versions.image)
   },
   /** Which roles each chapter owns (only steps 2–4 move). */
@@ -1184,13 +1184,17 @@ export const story = {
     1: { kind: 'arch', tone: color.selected, at: { right: -40, bottom: -220 }, w: 300, h: 360 },
     2: { kind: 'arch', tone: color.selected, at: { left: -300, bottom: -380 }, w: 520, h: 600 },
     3: { kind: 'up', tone: color.softBlue, at: { right: -200, bottom: -304 }, w: 620, h: 540 },
-    4: { kind: 'down', tone: color.softPink, at: { left: -40, top: -260 }, w: 600, h: 520 },
+    4: { kind: 'up', tone: color.softPink, at: { left: -140, bottom: -320 }, w: 560, h: 480 },
     5: { kind: 'circle', tone: color.guidance, at: { right: -280, bottom: -208 }, w: 620, h: 620 },
   },
   edgeTravel: 160,
+  /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */
+  confetti: { count: 28, piece: [8, 14], spread: 700 },
+  glowBlur: 84,
+  glowSpread: 12,
   /** A faint glow round each step's board in its crew colour, breathing slowly. */
   glow: { 2: '#FF8A1F4D', 3: '#2F55FF29', 4: '#FF9CCB59', 5: '#FFE14D66' },
-  footer: { centres: { mate: 213, opus: 507, versa: 958, arti: 1263 }, width: 160, top: 1301, lift: 24, gather: 0.45, reach: 320, lean: 4, ms: 900, step: 260 }, // lift: shoes stand this far above the footer's edge; step: one stride (ms) while walking // gather: how far each role steps toward the pointer; reach: how far above the footer the pointer counts // Crew line-up 12079:90204: shoes on the footer's top edge
+  footer: { centres: { mate: 405, opus: 615, versa: 825, arti: 1035 }, width: 160, top: 1301, lift: 0, offstage: 80, walk: 2200, stagger: 160, arriveAt: 0.35, lean: 4, settle: 300, step: 340 }, // shoes on the footer's edge; they walk in from both sides (walk ms, one stride = step ms) and stand together in the middle // gather: how far each role steps toward the pointer; reach: how far above the footer the pointer counts // Crew line-up 12079:90204: shoes on the footer's top edge
   /** Where each role's visible shoe outline sits in its 233 × 245 frame (artwork-aware, SVG meet mapping). */
   footBaselines: {
     mate: 225.29 + 18.37 / 2,
@@ -1218,9 +1222,9 @@ export const story = {
   value: { title: 56, titleLeft: 64, titleTop: 250, top: 398, left: 64, width: 1312, gap: 32, pad: 33, h3: [20, 26], h3Gap: 8, p: [17, 25] },
   hero: { height: 819 }, // at least one screen tall, the arch on its bottom edge // 900 less the 81 nav
   introCopy: { howTop: 60, how: 64, icon: 56, badgeNumber: 22, iconGap: 28, h3: [44, 44, -1.76], p: [18, 27], pGap: 20, asideGap: 72, asidePad: 24, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
-  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [479, -250, 289, 289] }, // mate: Mate · Lead the way (30 moods, 11125:56660), feet on the board's top-right edge
+  brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [528, -201, 240, 240] }, // mate: Mate · Lead the way (30 moods, 11125:56660), feet on the board's top-right edge
   critique: { box: [500, 96, 224, 232], pad: 18, radius: 20, title: 16, gap: 13, badge: 22, badgeNumber: 11, head: 14, p: [14, 20], pGap: 14, chip: 11, chipPad: [8, 12], chipGap: 14, caption: [40, 404, 14] },
-  compare: { chips: [464, 56, 102], buttonSize: 13, buttonPad: [9, 16], lesson: [464, 150, 256], lessonPad: [10, 14], lessonSize: 14, lessonDot: 12, box: [40, 318, 680, 138], boxPad: 24, boxRadius: 22, title: 15, dot: 16, answer: [18, 27], answerGap: 16, versa: [511, -169, 250, 196] }, // versa: Versa · Weigh up (30 moods, 11125:58224), feet on the board's top-right edge
+  compare: { chips: [40, 352, 10], buttonSize: 13, buttonPad: [8, 14], lessonPad: [8, 14], lessonSize: 13, lessonDot: 10, box: [500, 40, 220, 288], boxPad: 20, boxRadius: 22, title: 14, titleLine: 20, dot: 12, answer: [15, 22], answerGap: 10, versa: [511, -169, 250, 196] }, // versa: Versa · Weigh up (30 moods, 11125:58224), feet on the board's top-right edge
   /** Tonal shapes inside a board, each in its owner's own shape (m arch, a triangle up, v triangle down, o circle): [shape, left and top as a share of the board, width, height, colour, opacity, ring stroke]. */
   boardShapes: {
     2: [['arch', 0.684, 0.58, 300, 340, color.mateOrange, 0.12, 0], ['arch', -0.066, 0.696, 170, 190, color.mateOrange, 0.16, 0], ['ring', 0.434, -0.139, 150, 150, color.mateOrange, 0.12, 26]],

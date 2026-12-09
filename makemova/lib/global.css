@@ -185,17 +185,22 @@
 /* The puzzle: the coloured letters pop in one by one when it shows. */
 .hs .hs-on .hs-letter { animation: hs-pop 0.5s cubic-bezier(.2,.9,.3,1.4) var(--hs-pop) both; }
 /* Each step's board breathes a faint glow in its crew colour (--hs-glow from tokens.story.glow). */
-.hs .hs-board { animation: hs-glow 4s ease-in-out infinite; }
-@keyframes hs-glow { 0%, 100% { box-shadow: var(--hs-shadow), 0 0 40px 0 var(--hs-glow); } 50% { box-shadow: var(--hs-shadow), 0 0 84px 12px var(--hs-glow); } }
+.hs .hs-glow { animation: hs-glow 4s ease-in-out infinite; will-change: opacity; }
+@keyframes hs-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 /* Footer crew walking: a little waddle and bounce while they move. */
 .hs .hs-walk { animation: hs-walk var(--hs-step) ease-in-out infinite; transform-origin: 50% 100%; }
 @keyframes hs-walk { 0%, 100% { rotate: -4deg; translate: 0 0; } 25% { translate: 0 calc(var(--hs-nudge) * -3); } 50% { rotate: 4deg; translate: 0 0; } 75% { translate: 0 calc(var(--hs-nudge) * -3); } }
-/* The MOVA word is whole: each letter gives a short shake. */
-.hs .hs-solved .hs-letter > * { animation: hs-shake 0.55s ease-in-out both; }
-.hs .hs-solved .hs-letter:nth-of-type(2) > * { animation-delay: 0.06s; }
-.hs .hs-solved .hs-letter:nth-of-type(3) > * { animation-delay: 0.12s; }
-.hs .hs-solved .hs-letter:nth-of-type(4) > * { animation-delay: 0.18s; }
-@keyframes hs-shake { 0%, 100% { rotate: 0deg; scale: 1; } 20% { rotate: -6deg; scale: 1.06; } 40% { rotate: 5deg; } 60% { rotate: -3deg; } 80% { rotate: 2deg; } }
+/* The MOVA word is whole: the letters shake together, then hop for joy one after another, and confetti falls. */
+.hs .hs-solved .hs-letter > * { animation: hs-shake 0.45s ease-in-out both, hs-joy 0.6s cubic-bezier(.3,1.5,.5,1) both; }
+.hs .hs-solved .hs-letter:nth-of-type(1) > * { animation-delay: 0s, 0.45s; }
+.hs .hs-solved .hs-letter:nth-of-type(2) > * { animation-delay: 0s, 0.55s; }
+.hs .hs-solved .hs-letter:nth-of-type(3) > * { animation-delay: 0s, 0.65s; }
+.hs .hs-solved .hs-letter:nth-of-type(4) > * { animation-delay: 0s, 0.75s; }
+@keyframes hs-shake { 0%, 100% { rotate: 0deg; } 20% { rotate: -5deg; } 40% { rotate: 5deg; } 60% { rotate: -3deg; } 80% { rotate: 2deg; } }
+@keyframes hs-joy { 0%, 100% { translate: 0 0; scale: 1; } 45% { translate: 0 -22px; scale: 1.06; } 75% { translate: 0 0; scale: 1; } 88% { translate: 0 -6px; } }
+.hs .hs-confetti i { position: absolute; top: 0; border-radius: 2px; opacity: 0; translate: 0 -24px; }
+.hs .hs-solved .hs-confetti i { animation: hs-confetti 1.8s cubic-bezier(.3,.2,.6,1) both; }
+@keyframes hs-confetti { 0% { opacity: 1; translate: 0 -24px; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--hs-fall); rotate: var(--hs-turn); } }
 /* Helpers alive after the word: a soft bob, each a little out of step. */
 .hs .hs-bob { animation: hs-bob 1.6s ease-in-out infinite; }
 [data-hs-actor="opus"] .hs-bob { animation-delay: -0.4s; }
@@ -209,7 +214,7 @@
 @keyframes hs-jump { 0% { translate: 0 0; scale: 1; } 40% { translate: 0 calc(var(--hs-nudge) * -6); scale: 1.04; } 100% { translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .hs .hs-on :is(.hs-decided, .hs-letter) { animation: none; }
-  .hs :is(.hs-hooray, .hs-bob, .hs-board, .hs-walk), .hs .hs-solved .hs-letter > * { animation: none; }
+  .hs :is(.hs-hooray, .hs-bob, .hs-glow, .hs-walk), .hs .hs-solved .hs-letter > *, .hs .hs-solved .hs-confetti i { animation: none; }
   .hs .hs-decided { opacity: 1; }
   .hs .hs-dots i, .hs .hs-caret, .hs .hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
   .hs .hs-tool-cost { opacity: 1; }

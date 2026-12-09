@@ -979,12 +979,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         borderRadius: S.board.radius,
         transformOrigin: 'center',
         boxShadow: S.shadow.board,
-        ...({ '--hs-shadow': S.shadow.board, '--hs-glow': S.glow[i as 2 | 3 | 4 | 5] } as CSSProperties),
         border: `${S.board.edge}px solid ${S.shadow.boardEdge}`,
         background: INTRO[i].board,
         willChange: 'transform,opacity',
       }}
     >
+      {/* A faint glow in the crew colour; only its opacity breathes, so the browser never repaints the board. */}
+      <span
+        aria-hidden
+        className="hs-glow"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          borderRadius: S.board.radius,
+          boxShadow: `0 0 ${S.glowBlur}px ${S.glowSpread}px ${S.glow[i as 2 | 3 | 4 | 5]}`,
+          pointerEvents: 'none',
+        }}
+      />
       {SHAPES[i] && (
         <div aria-hidden style={{ position: 'absolute', inset: 0, borderRadius: S.board.radius, overflow: 'hidden', pointerEvents: 'none' }}>
           {SHAPES[i].map(([shape, x, y, w, h, tone, amount, stroke], n) => (
@@ -1156,6 +1167,11 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         0,
         S.hero.height,
         <>
+          {/* Figma: Mate arch and Hero · Mate looks (interactive): the same arch and Mate as the stacked page. Drawn first so the title's hover and drag stay on top. */}
+          <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>
+            <HeroArch />
+            <HeroMate />
+          </div>
           <div style={abs(space[64], size.heroTitleTop, { width: size.heroText })}>
             <HeroTitle />
           </div>
@@ -1167,11 +1183,6 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <div style={abs(space[64], size.heroNoteTop, { display: 'flex', alignItems: 'center', gap: space[8] })}>
             <Image source={asset.checkInk} style={{ width: size.check, height: size.checkHeight }} />
             <span style={{ fontFamily: fontFamily.medium, fontSize: S.misc.noteSize, color: color.secondaryText }}>One free critique. No card needed.</span>
-          </div>
-          {/* Figma: Mate arch and Hero · Mate looks (interactive): the same arch and Mate as the stacked page. */}
-          <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>
-            <HeroArch />
-            <HeroMate />
           </div>
         </>,
         { pattern: true, fill: true },
@@ -1199,6 +1210,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     e.kind === 'circle' ? '50%' : e.kind === 'arch' ? `calc(${e.w / 2}px * var(--hs-scale)) calc(${e.w / 2}px * var(--hs-scale)) 0 0` : 0,
                   clipPath: e.kind === 'up' ? 'polygon(50% 0, 100% 100%, 0 100%)' : e.kind === 'down' ? 'polygon(0 0, 100% 0, 50% 100%)' : undefined,
                   visibility: 'hidden',
+                  willChange: 'transform,opacity',
                   pointerEvents: 'none',
                 }}
               />
@@ -1318,47 +1330,48 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 {board(
                   4,
                   <>
-                    <button
-                      type="button"
-                      aria-label="Show v2, the alternative"
-                      onClick={() => jelly.current?.glide(1)}
-                      style={pill(false, abs(C3.chips[0], C3.chips[1], { fontSize: C3.buttonSize, padding: `${C3.buttonPad[0]}px ${C3.buttonPad[1]}px` }))}
-                    >
-                      v2 · Alternative
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Show v3, the chosen version"
-                      onClick={() => jelly.current?.glide(0)}
-                      style={pill(true, abs(C3.chips[0], C3.chips[2], { fontSize: C3.buttonSize, padding: `${C3.buttonPad[0]}px ${C3.buttonPad[1]}px` }))}
-                    >
-                      ✓ v3 · chosen
-                    </button>
-                    <div
-                      style={abs(C3.lesson[0], C3.lesson[1], {
-                        width: C3.lesson[2],
-                        boxSizing: 'border-box',
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: space[8],
-                        padding: `${C3.lessonPad[0]}px ${C3.lessonPad[1]}px`,
-                        borderRadius: 999,
-                        background: color.white,
-                        fontFamily: fontFamily.bold,
-                        fontSize: C3.lessonSize,
-                      })}
-                    >
-                      <span
+                    {/* The drag compare is the point; the version chips and the saved lesson sit quietly under it. */}
+                    <div style={abs(C3.chips[0], C3.chips[1], { display: 'flex', alignItems: 'center', gap: C3.chips[2] })}>
+                      <button
+                        type="button"
+                        aria-label="Show v2, the alternative"
+                        onClick={() => jelly.current?.glide(1)}
+                        style={pill(false, { fontSize: C3.buttonSize, padding: `${C3.buttonPad[0]}px ${C3.buttonPad[1]}px` })}
+                      >
+                        v2 · Alternative
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Show v3, the chosen version"
+                        onClick={() => jelly.current?.glide(0)}
+                        style={pill(true, { fontSize: C3.buttonSize, padding: `${C3.buttonPad[0]}px ${C3.buttonPad[1]}px` })}
+                      >
+                        ✓ v3 · chosen
+                      </button>
+                      <div
                         style={{
-                          width: C3.lessonDot,
-                          height: C3.lessonDot,
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: space[8],
+                          padding: `${C3.lessonPad[0]}px ${C3.lessonPad[1]}px`,
                           borderRadius: 999,
-                          background: color.opusYellow,
-                          flex: 'none',
-                          marginTop: space[4],
+                          background: color.white,
+                          fontFamily: fontFamily.bold,
+                          fontSize: C3.lessonSize,
+                          whiteSpace: 'nowrap',
                         }}
-                      />
-                      Lesson saved · Make the main button stand out
+                      >
+                        <span
+                          style={{
+                            width: C3.lessonDot,
+                            height: C3.lessonDot,
+                            borderRadius: 999,
+                            background: color.opusYellow,
+                            flex: 'none',
+                          }}
+                        />
+                        Lesson saved · Make the main button stand out
+                      </div>
                     </div>
                     <div
                       style={abs(C3.box[0], C3.box[1], {
@@ -1724,6 +1737,29 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <LiveCrew ref={helpers} reduced={reduced} height={S.crew.height} poses={S.crew.actors as unknown as Record<ActorName, Pose>} />
           {/* MOVA: drag (or click) the coloured letters into the grey word. */}
           <div data-hs="game" style={white(abs(S.game.left, S.game.top, { width: S.game.width, height: S.game.height, boxShadow: S.game.shadow }))}>
+            {/* The word is whole: a little crew-coloured confetti falls once. */}
+            <div
+              aria-hidden
+              className="hs-confetti"
+              style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'inherit', pointerEvents: 'none' }}
+            >
+              {CONFETTI.map(([x, delay, turn, tone], n) => (
+                <i
+                  key={n}
+                  style={
+                    {
+                      left: `${x * 100}%`,
+                      width: S.confetti.piece[0],
+                      height: S.confetti.piece[1],
+                      background: tone,
+                      '--hs-fall': `${S.game.height + S.confetti.piece[1] * 2}px`,
+                      '--hs-turn': `${turn}deg`,
+                      animationDelay: `${delay}ms`,
+                    } as CSSProperties
+                  }
+                />
+              ))}
+            </div>
             {(['m', 'o', 'v', 'a'] as const).map((l) => (
               <div key={l} data-hs-slot="" style={{ position: 'absolute', pointerEvents: 'none' }}>
                 <Image source={asset.letterSlot[l]} accessibilityLabel={`${l} slot`} style={{ width: '100%', height: '100%' }} contentFit="fill" />
@@ -1992,8 +2028,8 @@ type CrewHandle = { greet: (name: ActorName) => void; cheer: () => void };
 
 /**
  * The crew standing still on a section (the helper cards, the footer), alive as on the old homepage: eyes follow the
- * pointer, hover waves, press hops, and every few seconds someone says hi. `gather`: when the pointer comes down near
- * the bottom edge they shuffle toward it and bunch up, leaning its way, then walk back. `cheer` (the MOVA word is
+ * pointer, hover waves, press hops, and every few seconds someone says hi. `gather`: when the footer comes into view
+ * they walk in from both sides along the footer's edge and stand together in the middle, then wave. `cheer` (the MOVA word is
  * whole): everyone hops in turn and keeps bobbing.
  */
 const LiveCrew = forwardRef<CrewHandle, { reduced: boolean; height: number; poses: Record<ActorName, Pose>; gather?: boolean }>(function LiveCrew(
@@ -2017,31 +2053,57 @@ const LiveCrew = forwardRef<CrewHandle, { reduced: boolean; height: number; pose
   }));
 
   useEffect(() => {
-    const shifts: Partial<Record<ActorName, number>> = {};
-    const stops: Partial<Record<ActorName, number>> = {};
-    const place = (name: ActorName, shift: number) => {
+    const place = (name: ActorName, shift: number, walk: boolean, delay = 0) => {
       const f = frames.current[name];
       if (!f) return;
       const [x, y, w] = poses[name];
-      const lean = Math.max(-F.lean, Math.min(F.lean, shift / (F.width / 2)));
-      f.style.transform = `translate(${x + shift}px,${y}px) scale(${w / FRAME_W}) rotate(${lean}deg)`;
-      // Walk there: waddle while the frame moves, then stand still.
-      if (reduced || Math.abs((shifts[name] ?? 0) - shift) < 1) return;
-      shifts[name] = shift;
+      const lean = walk ? (shift < 0 ? 1 : -1) * F.lean : 0;
       const body = f.firstElementChild as HTMLElement | null;
-      body?.classList.add('hs-walk');
-      clearTimeout(stops[name]);
-      stops[name] = window.setTimeout(() => body?.classList.remove('hs-walk'), F.ms);
+      f.style.transition = walk && !reduced ? `transform ${F.walk}ms cubic-bezier(.3,.1,.3,1) ${delay}ms` : 'none';
+      f.style.transform = `translate(${x + shift}px,${y}px) scale(${w / FRAME_W})`;
+      if (!body) return;
+      body.style.rotate = walk && !reduced ? `${lean}deg` : '0deg';
+      body.style.transition = `rotate ${F.settle}ms ease-out`;
+      if (walk && !reduced) {
+        // Waddle all the way in, then stand up straight and wave.
+        setTimeout(() => body.classList.add('hs-walk'), delay);
+        setTimeout(() => {
+          body.classList.remove('hs-walk');
+          body.style.rotate = '0deg';
+          handles.current[name]?.greet();
+        }, delay + F.walk);
+      } else body.classList.remove('hs-walk');
+    };
+    // Before the footer shows, the two on the left wait past the left edge and the two on the right past the right edge.
+    const away = (name: ActorName) => {
+      const [x, , w] = poses[name];
+      return x + w / 2 < STAGE_W / 2 ? -(x + w + F.offstage) : STAGE_W - x + F.offstage;
     };
     ACTORS.forEach((name) => {
       const f = frames.current[name];
       if (!f) return;
       f.style.visibility = 'visible';
-      f.style.transition = reduced ? 'none' : `transform ${F.ms}ms cubic-bezier(.45,.05,.4,1)`;
       f.style.setProperty('--hs-step', `${F.step}ms`);
-      place(name, 0);
+      place(name, gather && !reduced ? away(name) : 0, false);
       handles.current[name]?.idle(true);
     });
+    let inside = false;
+    const seen =
+      gather && !reduced && area.current
+        ? new IntersectionObserver(
+            ([entry]) => {
+              if (entry.intersectionRatio >= F.arriveAt && !inside) {
+                inside = true;
+                ACTORS.forEach((name) => place(name, 0, true, Math.abs(poses[name][0] + poses[name][2] / 2 - STAGE_W / 2) < F.width * 2 ? F.stagger : 0));
+              } else if (entry.intersectionRatio === 0 && inside) {
+                inside = false;
+                ACTORS.forEach((name) => place(name, away(name), false));
+              }
+            },
+            { threshold: [0, F.arriveAt] },
+          )
+        : null;
+    if (seen && area.current) seen.observe(area.current);
     let frame = 0;
     const onMove = (e: PointerEvent) => {
       cancelAnimationFrame(frame);
@@ -2049,15 +2111,11 @@ const LiveCrew = forwardRef<CrewHandle, { reduced: boolean; height: number; pose
         const box = area.current?.getBoundingClientRect();
         if (!box || box.bottom < 0 || box.top > window.innerHeight) return;
         ACTORS.forEach((name) => handles.current[name]?.look(e.clientX, e.clientY));
-        if (!gather || reduced) return;
-        const k = box.width / STAGE_W;
-        const near = e.clientY > box.bottom - F.reach * k && e.clientY < box.bottom + F.reach * k && e.clientX > box.left && e.clientX < box.right;
-        const at = (e.clientX - box.left) / k;
-        ACTORS.forEach((name) => place(name, near ? (at - poses[name][0] - poses[name][2] / 2) * F.gather : 0));
       });
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => {
+      seen?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', onMove);
     };
@@ -2102,6 +2160,18 @@ const DECIDED = [
   ['Decided · v3', color.versaPink, 'The menu keeps an outline', 'Versa · compare'],
 ] as const;
 
+/** Confetti for the finished MOVA word: [x across the box 0–1, delay ms, spin deg, colour], spread evenly but not in a grid. */
+const CONFETTI = Array.from({ length: S.confetti.count }, (_, n) => {
+  const tones = [color.mateOrange, color.opusYellow, color.versaPink, color.artiBlue];
+  const r = (k: number) => (Math.sin((n + 1) * k) * 10000) % 1;
+  return [
+    (n + 0.5) / S.confetti.count + (Math.abs(r(12.9898)) - 0.5) / S.confetti.count,
+    Math.abs(r(78.233)) * S.confetti.spread,
+    180 + Math.abs(r(39.425)) * 540,
+    tones[n % 4],
+  ] as const;
+});
+
 const VERSA_WORDS = 'v3 keeps pickup as the only filled button, so it reads first. The outlined menu button stays easy to find.'.split(' ');
 
 /** Fix 10: Versa types its comparison while the chapter is on screen, then the lesson is saved. Plays once per visit. */
@@ -2132,8 +2202,8 @@ function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
   const done = words >= VERSA_WORDS.length;
   return (
     <>
-      <b style={{ display: 'flex', alignItems: 'center', gap: space[8], fontSize: C.title }}>
-        <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.versaPink, flex: 'none' }} />
+      <b style={{ display: 'flex', alignItems: 'flex-start', gap: space[8], fontSize: C.title, lineHeight: px(C.titleLine) }}>
+        <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.versaPink, flex: 'none', marginTop: (C.titleLine - C.dot) / 2 }} />
         Versa · comparing v2 and v3
       </b>
       <p
