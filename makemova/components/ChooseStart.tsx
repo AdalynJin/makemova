@@ -8,6 +8,12 @@ import { Sticker } from '@/components/Sticker';
 import { asset, softShadow, stickerShadow } from '@/lib/ui';
 import { size } from '@/tokens';
 
+const hop = (el: HTMLElement) => {
+  el.classList.remove('hs-hop');
+  void el.offsetWidth;
+  el.classList.add('hs-hop');
+};
+
 /** A crew member peeking over a card. On the web it sways on the spot and hops when clicked, like the homepage crew. */
 function Peek({ children, style, late }: { children: ReactNode; style: object; late?: boolean }) {
   if (Platform.OS !== 'web') return <View pointerEvents="none" style={[{ position: 'absolute' }, style]}>{children}</View>;
@@ -16,12 +22,8 @@ function Peek({ children, style, late }: { children: ReactNode; style: object; l
       <div
         className={late ? 'crew-peek crew-peek-late' : 'crew-peek'}
         style={{ ['--hs-nudge' as string]: `${size.peekNudge}px` }}
-        onClick={(e) => {
-          const el = e.currentTarget;
-          el.classList.remove('hs-hop');
-          void el.offsetWidth;
-          el.classList.add('hs-hop');
-        }}
+        onClick={(e) => hop(e.currentTarget)}
+        onPointerEnter={(e) => hop(e.currentTarget)}
         onAnimationEnd={(e) => {
           if (e.animationName === 'hs-jump') e.currentTarget.classList.remove('hs-hop');
         }}

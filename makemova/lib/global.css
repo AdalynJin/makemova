@@ -211,14 +211,13 @@
 .hs .hs-hooray { transform-origin: 50% 100%; animation: hs-cheer 1.4s ease-in-out infinite; pointer-events: auto; }
 /* Versa and Arti carry their props as stickers: a fuller sway, so they read as alive beside Mate and Opus. */
 .hs .hs-sway { animation: hs-sway 1.6s ease-in-out infinite; }
-.hs .hs-hop { transform-origin: 50% 100%; animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
-.hs .hs-hooray:hover { animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
+.hs .hs-hop, .hs .hs-hooray.hs-hop { transform-origin: 50% 100%; animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes hs-cheer { 0%, 100% { rotate: -2deg; translate: 0 0; } 50% { rotate: 2deg; translate: 0 calc(var(--hs-nudge) * -2); } }
-@keyframes hs-sway { 0%, 100% { rotate: -5deg; translate: 0 0; } 25% { translate: 0 calc(var(--hs-nudge) * -3); } 50% { rotate: 5deg; translate: 0 0; } 75% { translate: 0 calc(var(--hs-nudge) * -3); } }
+@keyframes hs-sway { 0%, 50%, 100% { rotate: 0deg; translate: 0 0; } 25% { rotate: 5deg; translate: 0 calc(var(--hs-nudge) * -3); } 75% { rotate: -5deg; translate: 0 calc(var(--hs-nudge) * -3); } }
 /* My projects: the crew peeking over the two start cards sway the same way and hop when clicked. */
 .crew-peek { transform-origin: 50% 100%; animation: hs-sway 1.6s ease-in-out infinite; cursor: pointer; }
 .crew-peek.crew-peek-late { animation-delay: -0.8s; }
-.crew-peek:hover, .crew-peek.hs-hop { animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
+.crew-peek.hs-hop { animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes hs-jump { 0% { translate: 0 0; scale: 1; } 40% { translate: 0 calc(var(--hs-nudge) * -6); scale: 1.04; } 100% { translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .hs .hs-on :is(.hs-decided, .hs-letter) { animation: none; }

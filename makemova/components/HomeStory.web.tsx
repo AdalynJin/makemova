@@ -143,7 +143,7 @@ const pill = (dark: boolean, extra: CSSProperties = {}): CSSProperties => ({
 const white = (extra: CSSProperties = {}): CSSProperties => ({ background: color.white, borderRadius: S.card.radius, ...extra });
 /** A button that is only its sticker. */
 const bare: CSSProperties = { display: 'block', background: 'none', border: 0, padding: 0, margin: 0, cursor: 'pointer' };
-/** Click feedback for a sticker role (hs-hop): it jumps, then goes back to its idle cheer. */
+/** Click and hover feedback for a sticker role (hs-hop): it jumps once, then goes back to its idle cheer. Hover hops from JS, not :hover, so a resting pointer never freezes the idle or swallows a click. */
 const hopEl = (el: Element | null | undefined) => {
   if (!(el instanceof HTMLElement)) return;
   el.classList.remove('hs-hop');
@@ -1478,6 +1478,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       className="hs-hooray"
                       onClick={(e) => hopEl(e.currentTarget)}
                       onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
                       style={abs(S.brief.mate[0], S.brief.mate[1], { ...bare, width: S.brief.mate[2], height: S.brief.mate[3] })}
                     >
                       <Image
@@ -1521,6 +1522,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       className="hs-hooray"
                       onClick={(e) => hopEl(e.currentTarget)}
                       onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
                       style={abs(S.critique.versa[0], S.critique.versa[1], { ...bare, width: S.critique.versa[2], height: S.critique.versa[3] })}
                     >
                       <Image
@@ -1606,6 +1608,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       className="hs-hooray"
                       onClick={(e) => hopEl(e.currentTarget)}
                       onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
                       style={abs(S.compare.arti[0], S.compare.arti[1], { ...bare, width: S.compare.arti[2], height: S.compare.arti[3] })}
                     >
                       <Image
@@ -1939,6 +1942,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       data-hs-sticker=""
                       className="hs-hooray hs-sway"
                       onAnimationEnd={endHop}
+                      onPointerEnter={(e) => hopEl(e.currentTarget)}
                       style={abs(C.stickers[name][0], C.stickers[name][1], {
                         width: C.stickers[name][2],
                         height: C.stickers[name][3],
@@ -2316,6 +2320,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
             guideNext.current();
           }}
           onAnimationEnd={endHop}
+          onPointerEnter={(e) => hopEl(e.currentTarget)}
           style={{ ...bare, position: 'relative', width: S.guide.art, height: S.guide.art * S.guide.ratio, pointerEvents: 'auto' }}
         >
           {/* Mate says it: a short line just over its head that sways with it (no box, no white edge; user, 2026-12-09). */}
@@ -2484,6 +2489,7 @@ const LiveCrew = forwardRef<
                 }}
                 onClick={(e) => hopEl(e.currentTarget)}
                 onAnimationEnd={endHop}
+                onPointerEnter={(e) => hopEl(e.currentTarget)}
                 style={abs(S.footerProps[name][0], S.footerProps[name][1], { ...bare, width: S.footerProps[name][2], height: S.footerProps[name][3] })}
               >
                 <Image
