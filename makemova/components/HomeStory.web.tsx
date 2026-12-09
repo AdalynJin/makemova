@@ -37,7 +37,7 @@ import {
 import { FAQS } from '@/lib/faqs';
 import { useEvery, useGlide, useReducedMotion } from '@/lib/motion';
 import { alpha, asset, stickerShadow } from '@/lib/ui';
-import { artiGlass, border, color, compareJelly, crewLayers, fontFamily, play, size, space, story as S } from '@/tokens';
+import { artiGlass, border, color, compareJelly, crewLayers, imageCompare, fontFamily, play, size, space, story as S } from '@/tokens';
 
 /**
  * Homepage (web, desktop), as the approved Figma strip Homepage v4 (12079:89218, 2026-12-08):
@@ -260,11 +260,15 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   const [faqOpen, setFaqOpen] = useState<number | null>(null);
   const [compareBox, setCompareBox] = useState<[number, number]>([616, 393]);
   const chosen = useRef(false);
+  /** Where the visitor left the compare line, and whether the story is sliding it to v3 on the way to the café project. */
+  const compareAt = useRef<number>(imageCompare.start);
+  const wiping = useRef(false);
 
   useImperativeHandle(ref, () => ({ go: (i: number) => goRef.current(i) }));
 
   // Arti (compare) leans after the jelly line and hops when v3 is chosen, as Versa did on the old compare visual.
   const onCompare = (p: number) => {
+    if (!wiping.current) compareAt.current = p;
     const arti = root.current?.querySelector<HTMLElement>('[data-hs="compare-arti"]');
     if (arti && !reduced) arti.style.transform = `rotate(${(p - 0.5) * 2 * S.compare.lean}deg)`;
     const picked = p * 100 <= play.pickedAt;
@@ -303,6 +307,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     };
     const edges = qa('[data-hs-edge]');
     const surface = q('surface');
+    const cafeShot = el.querySelector<HTMLElement>('[data-hs="cafe-shot"]');
+    let wipeTo = -1;
     const imageBox = q('image');
     const pin = q('pin');
     const glass = q('glass');
@@ -493,6 +499,20 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       }
       rect(surface, c);
       rect(imageBox, im);
+      // Step 3 → 4: wherever the compare line was left, it slides right to left until the screen is all v3,
+      // the same screen the café project opens on, so the change reads as one wipe rather than a cut.
+      if (i === LAST - 1 && jelly.current) {
+        wiping.current = travel > 0;
+        if (travel > 0) {
+          const to = compareAt.current * (1 - smooth(travel / S.compare.wipe));
+          if (Math.abs(to - wipeTo) > 0.001) {
+            wipeTo = to;
+            jelly.current.glide(to);
+          }
+        } else wipeTo = -1;
+      }
+      // The café project's own screen stays hidden while the travelling screen flies in over it, so only one shows.
+      if (cafeShot) cafeShot.style.opacity = i === LAST - 1 && travel < S.surface.handoff[0] ? '0' : '1';
       // On Get help the café screen is not there yet: it fades in as it flies to step 1.
       // In the café project (step 4) it lands on the versions preview, then gives way to the board's own screen.
       const fade =
@@ -1696,7 +1716,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                           );
                         })}
                       </div>
-                      <div style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
+                      <div data-hs="cafe-shot" style={abs(V.image[0], V.image[1], { width: V.image[2], height: V.image[3], borderRadius: V.imageRadius, overflow: 'hidden' })}>
                         <Image
                           source={CAFE[version]}
                           accessibilityLabel={`Café project screen, version ${version}`}
