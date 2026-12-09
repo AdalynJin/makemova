@@ -18,10 +18,13 @@ export function HeroWash() {
         left: 0,
         right: 0,
         bottom: 0,
-        height: `${story.handoff.melt.wash[0]}%`,
+        // Drawn at its full height and scaled from the bottom, so rising it never re-lays the page out.
+        height: `${story.handoff.melt.wash[1]}%`,
+        transform: `scaleY(${story.handoff.melt.wash[0] / story.handoff.melt.wash[1]})`,
+        transformOrigin: '50% 100%',
         background: `linear-gradient(to bottom, ${alpha(color.paper, 0)}, ${alpha(color.paper, 0.85)} 55%, ${color.paper})`,
         pointerEvents: 'none',
-        willChange: 'height',
+        willChange: 'transform',
       }}
     />
   );

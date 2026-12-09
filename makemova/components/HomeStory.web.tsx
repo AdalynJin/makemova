@@ -387,6 +387,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       story.style.height = px(unit * (LAST - FIRST) + h);
       desired = toChapter(scroller.scrollTop);
       handoff = handoffOf();
+      measureGuide();
       requestRender();
     };
 
@@ -608,12 +609,20 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const Gd = S.guide;
     let guideAt = -1;
     let guideTimer: ReturnType<typeof setTimeout> | undefined;
+    const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[] };
+    const measureGuide = () => {
+      const b = scroller.getBoundingClientRect();
+      guideBox.rect = { left: b.left, top: b.top };
+      guideBox.room = scroller.scrollHeight - scroller.clientHeight;
+      guideBox.tops = pages.map((k) => topOf(k));
+    };
     const pages = qa('[data-hs-page]')
       .map((e) => Number(e.dataset.hsPage))
       .filter((k) => k > LAST);
     function paintGuide(i: number, travel: number, state: number) {
-      const r = scroller.getBoundingClientRect();
-      const room = scroller.scrollHeight - scroller.clientHeight;
+      // Sizes are measured on layout (guideBox), so a scroll frame only writes styles and never forces a layout.
+      const r = guideBox.rect;
+      const room = guideBox.room;
       const f = room > 0 ? clamp(scroller.scrollTop / room) : 0;
       const dock = {
         x: r.left + scroller.clientWidth - Gd.right - Gd.art,
@@ -622,8 +631,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       };
       // Where it is: a pinned step while the story runs, then the plain page under the window's middle.
       let at = state;
-      pages.forEach((k) => {
-        if (topOf(k) <= scroller.scrollTop + scroller.clientHeight * Gd.fadeAt) at = k;
+      pages.forEach((k, n) => {
+        if (guideBox.tops[n] <= scroller.scrollTop + scroller.clientHeight * Gd.fadeAt) at = k;
       });
       const flight = progress < 2 ? 0 : i === 2 ? smooth(travel / Gd.fly) : 1;
       // Near the bottom it hands over to the crew on the footer.
@@ -1192,7 +1201,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       {options.pattern && (
         <div aria-hidden style={{ position: 'absolute', inset: 0, opacity: S.pattern.page, pointerEvents: 'none', overflow: 'hidden' }}>
           {/* The hero's pattern fades out as the page scrolls into Get help (meltHero). */}
-          <div id={i === 0 ? 'hero-pattern' : undefined} style={{ position: 'absolute', inset: 0 }}>
+          <div id={i === 0 ? 'hero-pattern' : undefined} style={{ position: 'absolute', inset: 0, willChange: i === 0 ? 'opacity' : undefined }}>
             <Mosaic height={height * 2} />
           </div>
         </div>
@@ -1313,7 +1322,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         S.hero.height,
         <>
           {/* Figma: Mate arch and Hero · Mate looks (interactive): the same arch and Mate as the stacked page. Drawn first so the title's hover and drag stay on top. */}
-          <div id="hero-arch" style={abs(0, 0, { width: STAGE_W, height: S.hero.height, pointerEvents: 'none' })}>
+          <div id="hero-arch" style={abs(0, 0, { width: STAGE_W, height: S.hero.height, pointerEvents: 'none', willChange: 'transform, opacity' })}>
             <HeroArch />
           </div>
           <div style={abs(0, 0, { width: STAGE_W, height: S.hero.height })}>

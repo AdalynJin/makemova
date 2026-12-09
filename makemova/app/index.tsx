@@ -140,12 +140,21 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
   );
   // The arch and the pattern melt into Get help as the page scrolls (meltHero, web); the wash softens the bottom edge.
   const arch = (
-    <View nativeID="hero-arch" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+    <View
+      nativeID="hero-arch"
+      pointerEvents="none"
+      // Kept on its own layer so its blurred glow is not redrawn on every scroll frame while it melts away.
+      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, willChange: 'transform, opacity' } as object}
+    >
       <HeroArch />
     </View>
   );
   const pattern = (
-    <View nativeID="hero-pattern" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+    <View
+      nativeID="hero-pattern"
+      pointerEvents="none"
+      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, willChange: 'opacity' } as object}
+    >
       <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
     </View>
   );

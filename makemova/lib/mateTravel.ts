@@ -38,12 +38,14 @@ export function meltHero(root: ParentNode, t: number) {
   const pattern = find('hero-pattern');
   const arch = find('hero-arch');
   const wash = find('hero-wash');
+  // Only transform and opacity change, on layers that stay composited (will-change on each element), so the
+  // arch's blurred glow and the pattern are drawn once, not on every scroll frame (that was the jank and flicker).
   if (pattern) pattern.style.opacity = String(1 - e);
   if (arch) {
-    arch.style.transform = e ? `translateY(${M.sink * e}px)` : '';
+    arch.style.transform = `translateY(${M.sink * e}px)`;
     arch.style.opacity = String(1 - M.fade * e);
   }
-  if (wash) wash.style.height = `${mix(M.wash[0], M.wash[1], e)}%`;
+  if (wash) wash.style.transform = `scaleY(${mix(M.wash[0], M.wash[1], e) / M.wash[1]})`;
 }
 
 /**
