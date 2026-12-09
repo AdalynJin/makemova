@@ -891,6 +891,7 @@ export default function ProjectWorkspace() {
             <Peek name="versaCritiqueFailed" place="toast" />
             <StatusNotice
               state="error"
+              title="Critique didn’t finish"
               body={`${critiqueRun.message} 0 credits used.`}
               onAction={() => critiqueOwn(critiqueRun.focus)}
             />

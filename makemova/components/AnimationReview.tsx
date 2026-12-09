@@ -51,7 +51,8 @@ export function AnimationReview() {
           <Text className="font-bold text-heading text-ink">Tool hover previews</Text>
           <View className="gap-64 pt-64">
             {(['critique', 'compare', 'tutorials'] as const).map((t) => (
-              <View key={t} style={{ height: size.toolPreviewHeight + size.toolPreviewTopCritique, marginLeft: -size.toolPreviewLeft }}>
+              // Each card sits at its own top inside the tools panel, so give every row room for the lowest one.
+              <View key={t} style={{ height: size.toolPreviewHeight + size.toolPreviewTopTutorials, marginLeft: -size.toolPreviewLeft }}>
                 <ToolHoverPreview tool={t} />
               </View>
             ))}

@@ -386,7 +386,6 @@ export const size = {
   peekArtiRulerHeight: 131,
   peekArtiRulerLeft: 472,
   peekArtiRulerDrop: 13, // empty art below the shoes, so they stand on the card
-  peekNudge: 3, // idle sway and hop height step for the peeking crew
   peekMateMove: 145,
   peekMateMoveHeight: 69,
   peekMateGoal: 81,
@@ -597,6 +596,8 @@ export const size = {
   templateHello: 120, // MOVA · Motion · hello beside the title's second line
   templateHelloGap: 24, // from the end of "yours."
   templateHelloBaseline: 9, // the title's baseline, up from the bottom of its 40 px line
+  creditsMate: 120, // Credits & usage · balance Mate beside the title; any wider and the scroll area cuts its head
+  creditsMateGap: 18, // from the end of "usage"
   // Account · Credits & usage (11125:52489) and Plans (11125:52604)
   creditsGuide: 110, // MOVA · Motion · guide, 1121,104
   creditsGuideLeft: 1057,
@@ -918,10 +919,11 @@ export const peekArt = {
   mateCreditsLowOops: [245, 261, 252, 203],
   mateCreditsPlanIt: [204, 260, 254, 188],
   matePlansLeadTheWay: [299, 330, 330, 271],
+  mateCreditsBalance: [323, 215, 207], // Credits & usage · balance: full Mate, arms out like a scale; the last number is the standing foot's row
   mateHello: [346, 292, 288], // Practice templates · hello: full Mate waving; the last number is the feet row
   mateRevise: [350, 330, 328, 420], // R4 · Edit source / revision guidance: Mate stands on the card's top edge
-  versaTool: [318, 303, 287], // hover preview · Critique
-  artiTool: [276, 330, 317], // hover preview · Compare
+  versaTool: [307, 289, 285], // hover preview · Critique (v3: the lens pops once per loop)
+  artiTool: [269, 272, 268], // hover preview · Compare (v3: the ruler stays in the hand)
   opusTool: [302, 330, 327], // hover preview · Tutorials
 } as const;
 /** Figma slots: the artwork width stays consistent despite different WebP canvas sizes. */

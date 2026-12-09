@@ -1,35 +1,18 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Sticker } from '@/components/Sticker';
 import { asset, softShadow, stickerShadow } from '@/lib/ui';
 import { size } from '@/tokens';
 
-const hop = (el: HTMLElement) => {
-  el.classList.remove('hs-hop');
-  void el.offsetWidth;
-  el.classList.add('hs-hop');
-};
-
-/** A crew member peeking over a card. On the web it sways on the spot and hops when clicked, like the homepage crew. */
-function Peek({ children, style, late }: { children: ReactNode; style: object; late?: boolean }) {
-  if (Platform.OS !== 'web') return <View pointerEvents="none" style={[{ position: 'absolute' }, style]}>{children}</View>;
+/** A crew member peeking over a card. Static on purpose: the stickers here don't sway or hop. */
+function Peek({ children, style }: { children: ReactNode; style: object }) {
   return (
-    <View style={[{ position: 'absolute' }, style]}>
-      <div
-        className={late ? 'crew-peek crew-peek-late' : 'crew-peek'}
-        style={{ ['--hs-nudge' as string]: `${size.peekNudge}px` }}
-        onClick={(e) => hop(e.currentTarget)}
-        onPointerEnter={(e) => hop(e.currentTarget)}
-        onAnimationEnd={(e) => {
-          if (e.animationName === 'hs-jump') e.currentTarget.classList.remove('hs-hop');
-        }}
-      >
-        {children}
-      </div>
+    <View pointerEvents="none" style={[{ position: 'absolute' }, style]}>
+      {children}
     </View>
   );
 }
@@ -55,7 +38,7 @@ export function ChooseStart() {
       </View>
       <View className="h-choiceCardHeight gap-18 rounded-24 bg-softBlue p-28 xl:flex-1" style={softShadow}>
         {/* Arti as on the homepage: beret, monocle and the ruler. */}
-        <Peek late style={{ left: size.peekArtiRulerLeft, bottom: '100%', marginBottom: -size.peekArtiRulerDrop }}>
+        <Peek style={{ left: size.peekArtiRulerLeft, bottom: '100%', marginBottom: -size.peekArtiRulerDrop }}>
           <Image
             source={asset.artiRuler}
             accessibilityLabel=""

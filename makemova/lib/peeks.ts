@@ -29,6 +29,7 @@ export const peekSource = {
   matePlansLeadTheWay: require('@/assets/animations/mate-plans-lead-the-way.webp'),
   mateRevise: require('@/assets/animations/mate-revise.webp'),
   mateHello: require('@/assets/animations/mate-hello.webp'),
+  mateCreditsBalance: require('@/assets/animations/mate-credits-balance.webp'),
   versaTool: require('@/assets/animations/versa-tool.webp'),
   artiTool: require('@/assets/animations/arti-tool.webp'),
   opusTool: require('@/assets/animations/opus-tool.webp'),

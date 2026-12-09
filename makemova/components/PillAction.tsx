@@ -14,12 +14,12 @@ type Props = {
 };
 
 const surface = {
-  primary: { default: 'bg-mateOrange', hover: 'bg-ink', disabled: 'bg-border' },
+  primary: { default: 'bg-ink', hover: 'bg-inkHover', disabled: 'bg-border' },
   secondary: { default: 'bg-paper', hover: 'bg-selected', disabled: 'bg-paper' },
 } as const;
 
 const text = {
-  primary: { default: 'text-ink', hover: 'text-white', disabled: 'text-secondaryText' },
+  primary: { default: 'text-white', hover: 'text-white', disabled: 'text-secondaryText' },
   secondary: { default: 'text-ink', hover: 'text-ink', disabled: 'text-secondaryText' },
 } as const;
 

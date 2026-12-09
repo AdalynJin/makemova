@@ -215,13 +215,10 @@
 @keyframes hs-cheer { 0%, 100% { rotate: -2deg; translate: 0 0; } 50% { rotate: 2deg; translate: 0 calc(var(--hs-nudge) * -2); } }
 @keyframes hs-sway { 0%, 50%, 100% { rotate: 0deg; translate: 0 0; } 25% { rotate: 5deg; translate: 0 calc(var(--hs-nudge) * -3); } 75% { rotate: -5deg; translate: 0 calc(var(--hs-nudge) * -3); } }
 /* My projects: the crew peeking over the two start cards sway the same way and hop when clicked. */
-.crew-peek { transform-origin: 50% 100%; animation: hs-sway 1.6s ease-in-out infinite; cursor: pointer; }
-.crew-peek.crew-peek-late { animation-delay: -0.8s; }
-.crew-peek.hs-hop { animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes hs-jump { 0% { translate: 0 0; scale: 1; } 40% { translate: 0 calc(var(--hs-nudge) * -6); scale: 1.04; } 100% { translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .hs .hs-on :is(.hs-decided, .hs-letter) { animation: none; }
-  .hs :is(.hs-hooray, .hs-sway, .hs-hop, .hs-bob, .hs-glow, .hs-walk), .crew-peek, .hs .hs-solved .hs-letter > *, .hs .hs-solved .hs-confetti i { animation: none; }
+  .hs :is(.hs-hooray, .hs-sway, .hs-hop, .hs-bob, .hs-glow, .hs-walk), .hs .hs-solved .hs-letter > *, .hs .hs-solved .hs-confetti i { animation: none; }
   .hs .hs-decided { opacity: 1; }
   .hs .hs-dots i, .hs .hs-caret, .hs .hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
   .hs .hs-tool-cost { opacity: 1; }

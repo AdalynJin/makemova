@@ -4,7 +4,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { AppNav } from '@/components/AppNav';
 import { Button } from '@/components/Button';
 import { Icon } from '@/components/Icon';
-import { Peek } from '@/components/Peek';
+import { TemplateHello } from '@/components/TemplateHello';
 import { useAuth } from '@/lib/auth';
 import { credits } from '@/lib/credits';
 import { size } from '@/tokens';
@@ -61,8 +61,8 @@ export function CreditsContent() {
             <View className="gap-8">
               <View className="self-start">
                 <Text className="font-bold text-pageTitle text-ink">Credits & usage</Text>
-                {/* Mate plans it out just after the title, feet on its bottom edge. */}
-                <Peek name="mateCreditsPlanIt" place="title" />
+                {/* Mate balances like a scale just after the title, standing foot on its baseline. */}
+                <TemplateHello name="mateCreditsBalance" width={size.creditsMate} gap={size.creditsMateGap} />
               </View>
               <Text className="font-regular text-nav text-secondaryText">
                 {`${credits.plan} · ${credits.allowance} credits a month. Cost depends on the AI action.`}
