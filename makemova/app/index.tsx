@@ -18,7 +18,10 @@ import { Reveal } from '@/components/Reveal';
 import { HeroArch } from '@/components/HeroArch';
 import { HeroMate } from '@/components/HeroMate';
 import { HeroTitle } from '@/components/HeroTitle';
+import { HeroWash } from '@/components/HeroWash';
 import { HomeStory, type HomeStoryHandle } from '@/components/HomeStory';
+import { MateLanding } from '@/components/MateLanding';
+import { MateTravel, type MateTravelHandle } from '@/components/MateTravel';
 import { MovaPuzzle } from '@/components/MovaPuzzle';
 import { VersionsCard } from '@/components/VersionsCard';
 import { useAuth } from '@/lib/auth';
@@ -50,6 +53,7 @@ export default function Home() {
   const storyScale = Math.min(room.width / story.stage.width, (room.height - size.homeNavHeight) / story.stage.height);
   const storyFits = Platform.OS === 'web' && !reduced && room.width >= story.fits.minWidth && storyScale >= story.fits.minScale;
   const storyRef = useRef<HomeStoryHandle>(null);
+  const travel = useRef<MateTravelHandle>(null);
   const chapters: Record<Section, number> = { how: 2, example: 5, plans: 9, faq: 10 };
   if (storyFits) {
     return (
@@ -63,7 +67,12 @@ export default function Home() {
   return (
     <View className="flex-1 bg-paper">
       <PublicNav variant="home" onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
-      <ScrollView ref={scroll as never} className="flex-1">
+      <ScrollView
+        ref={scroll as never}
+        className="flex-1"
+        scrollEventThrottle={16}
+        onScroll={(e) => travel.current?.follow(e.nativeEvent.contentOffset.y)}
+      >
         <Hero onStart={start} onExample={example} />
         <Reveal>
           <ValueStrip />
@@ -97,6 +106,8 @@ export default function Home() {
         </Reveal>
         <Footer onSection={jump} onHome={() => scroll.current?.scrollTo({ y: 0, animated: true })} />
       </ScrollView>
+      {/* Hero → Get help: Mate slides down with the scroll and lands in Get help's top right (web). */}
+      <MateTravel ref={travel} stacked />
     </View>
   );
 }
@@ -127,12 +138,22 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
       </View>
     </>
   );
-  const arch = <HeroArch />;
+  // The arch and the pattern melt into Get help as the page scrolls (meltHero, web); the wash softens the bottom edge.
+  const arch = (
+    <View nativeID="hero-arch" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <HeroArch />
+    </View>
+  );
+  const pattern = (
+    <View nativeID="hero-pattern" pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}>
+      <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
+    </View>
+  );
   if (!wide) {
     // Tablet: the copy column first, then the Mate arch below it, scaled to fit, still cut by the hero's bottom.
     return (
       <View className="overflow-hidden bg-paper">
-        <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
+        {pattern}
         <View style={{ height: size.heroStackCopyHeight }}>{copy}</View>
         <Fit width={size.heroArch}>
           <View style={{ width: size.heroArch, height: size.heroHeight - size.heroArchTop }}>
@@ -143,6 +164,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
             </View>
           </View>
         </Fit>
+        <HeroWash />
       </View>
     );
   }
@@ -151,7 +173,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
   return (
     <View className="overflow-hidden bg-paper">
       {/* Figma: MOVA · Decorative background / Welcome. The repeat starts at the frame top, under the nav. */}
-      <CrewMosaic opacity={opacity.patternWelcome} originY={size.homeNavHeight} />
+      {pattern}
       <Fit width={size.page} className="self-stretch">
         <View className="self-stretch" style={{ height: size.heroHeight }}>
           <View style={{ position: 'absolute', right: 0, top: 0, width: size.page, height: size.heroHeight }}>
@@ -162,6 +184,7 @@ function Hero({ onStart, onExample }: { onStart: () => void; onExample: () => vo
           {copy}
         </View>
       </Fit>
+      <HeroWash />
     </View>
   );
 }
@@ -180,6 +203,7 @@ function ValueStrip() {
       className="justify-center gap-36 bg-paper px-32 py-80 lg:px-64 xl:py-0"
       style={wide ? { height: size.valueStripHeight } : undefined}
     >
+      <MateLanding />
       <Text className="font-bold text-headline text-ink">Get help only{'\n'}where you need it</Text>
       {/* Paper page, Mate orange only on the three rules (Motion lab v2 · Fix 1, 2026-12-08). One column on phones. */}
       <View className="gap-24 md:flex-row md:gap-32">

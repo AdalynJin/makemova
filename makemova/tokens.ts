@@ -748,6 +748,7 @@ export const puzzleLetters = {
 
 /** Homepage motion: durations in ms, distances in px or SVG units, curves as cubic-bezier. */
 export const play = {
+  handoffSettle: 300, // stacked page: place the hero → Get help Mate once the page has laid out
   aiThink: 1200, // Ask chapter: Arti looks before the answer writes itself
   aiWord: 45, // per word while the note writes itself
   aiLoop: 3600, // Ask chapter: the finished thread stays this long, then it plays again
@@ -1155,7 +1156,7 @@ export const story = {
     5: { name: 'opus', wash: '#FFE57B', board: color.guidance, actor: [509, -59, 176], card: [216, 153, 403, 257], image: [0, 0, 403, 257] }, // card: the versions preview (versions.box + versions.image)
   },
   /** Which roles each chapter owns (only steps 2–4 move). */
-  owners: [[], [], [], [], [], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
+  owners: [[], ['mate'], [], [], [], ['opus'], ['mate', 'versa', 'opus', 'arti'], [], [], [], [], ['mate', 'versa', 'opus', 'arti']],
   /**
    * Resting pose of every chapter: café surface card and its image box, the slab (pricing plane), and each role as
    * [x, y, width] of its 233 × 245 frame. `off` parks a role out of sight.
@@ -1163,7 +1164,7 @@ export const story = {
   off: [1550, 420, 110],
   models: [
     { card: [740, 370, 596, 346], image: [24, 82, 384, 244], slab: [700, 40, 676, 1000], mate: [719, 72, 303.5] },
-    { card: [1510, 310, 470, 300], image: [12, 12, 446, 276], slab: [1500, 300, 600, 400], mate: [1590, 100, 210] },
+    { card: [1510, 310, 470, 300], image: [12, 12, 446, 276], slab: [1500, 300, 600, 400], mate: [1080, 120, 250] }, // Mate lands top right of Get help (handoff)
     { card: [1068, 372, 268, 171], image: [0, 0, 268, 171], slab: [616, 300, 760, 460], mate: [872, 200, 164] },
     { card: [104, 372, 448, 296], image: [14, 14, 420, 267], slab: [64, 300, 760, 462], mate: [1520, 200, 164], arti: [663, 236, 150] },
     { card: [656, 260, 544, 346], image: [12, 12, 520, 331.5], slab: [616, 220, 760, 660], versa: [1234, 555, 112], arti: [-300, 236, 150] },
@@ -1188,6 +1189,17 @@ export const story = {
     5: { kind: 'circle', tone: color.guidance, at: { right: -280, bottom: -208 }, w: 620, h: 620 },
   },
   edgeTravel: 160,
+  /**
+   * Hero → Get help (2026-12-09): the hero's Mate leaves the arch and slides down with the scroll, landing in the
+   * empty top right of Get help (models[1].mate on desktop, MateLanding on the stacked page). tilt: degrees Mate leans
+   * mid-way; dip: px it sinks below the straight line mid-way; look: share of the eyes' reach, looking down where it goes.
+   * stacked: the travel starts when the hero's Mate is at this share of the window's height and ends when the landing is.
+   */
+  handoff: { tilt: 8, dip: 40, look: [0.35, 1], stacked: { start: 0.5, end: 0.22 }, layer: 4, melt: { wash: [6, 68], sink: 160, fade: 0.55 } },
+  // melt (2026-12-09): with the same travel the hero dissolves into Get help: its pattern fades out, the arch sinks
+  // (px) and fades by `fade`, and a paper wash rises from the hero's bottom from wash[0] to wash[1] % of its height.
+  /** Mate's landing spot on the stacked page (phones, tablets): art width, inset from the strip's top right. */
+  landing: { tablet: [150, 48, 56], desktop: [170, 96, 24] }, // [art width, right inset, top inset] below xl (phones zoom the 768 page), xl up
   /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */
   confetti: { count: 28, piece: [8, 14], spread: 700 },
   glowBlur: 84,
