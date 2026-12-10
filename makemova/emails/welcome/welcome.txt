@@ -21,3 +21,5 @@ The Makemova team
 
 --
 You’re getting this because someone signed up for Makemova with this address.
+Email settings: mailto:hello@makemova.design?subject=Email%20settings
+Help: mailto:hello@makemova.design?subject=Help

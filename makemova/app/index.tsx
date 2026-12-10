@@ -325,7 +325,7 @@ const crew: CrewCardProps[] = [
   { name: 'Mate', tag: 'm  ·  make', body: 'Your guide. Shows the brief and the next step.', bg: 'bg-mateOrange', shape: asset.crewMate, crew: 'mate', width: size.crewCardMate, left: size.crewCardMateLeft, top: size.crewCardMateTop },
   { name: 'Opus', tag: 'o · teach', body: 'Explains the why behind a tip.', bg: 'bg-opusYellow', shape: asset.crewMate, crew: 'opus', width: size.crewCardOpus, left: size.crewCardOpusLeft, top: size.crewCardOpusTop },
   { name: 'Versa', tag: 'v · critique', body: 'Points out what to improve.', bg: 'bg-versaPink', shape: asset.crewVersa, crew: 'versaMagnifier', width: versaAt[2], left: versaAt[0], top: versaAt[1] },
-  { name: 'Arti', tag: 'a · compare', body: 'Lays two versions side by side.', bg: 'bg-artiBlue', light: true, shape: asset.crewArti, crew: 'artiRuler', width: artiAt[2], left: artiAt[0], top: artiAt[1] },
+  { name: 'Arti', tag: 'a · compare', body: 'Lays two versions side by side.', bg: 'bg-artiBlue', shape: asset.crewArti, crew: 'artiRuler', width: artiAt[2], left: artiAt[0], top: artiAt[1] },
 ];
 
 /** Figma: The crew (11125:39199 – 39447). Each v3 character stands on its card's ink shape. */

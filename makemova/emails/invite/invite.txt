@@ -16,3 +16,5 @@ The Makemova team
 
 --
 You’re getting this because {{ if .Data.invited_by }}{{ .Data.invited_by }}{{ else }}someone{{ end }} invited {{ .Email }} to Makemova.
+Email settings: mailto:hello@makemova.design?subject=Email%20settings
+Help: mailto:hello@makemova.design?subject=Help

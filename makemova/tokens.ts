@@ -1019,30 +1019,36 @@ export const feedbackPinArt = {
 } as const;
 
 /**
- * Product emails (emails/build.mjs), from Week 11 "Team 6 · Product emails" (11777:60) and its Shell spec
- * (11778:316). Email clients cannot load DM Sans, so emails use the system font stack. Colours come from
- * `color` above; these are only the email sizes in px.
+ * Product emails (emails/build.mjs), from Week 11 "Team 6 · Product emails" (11777:60), Dec 10 single-card format:
+ * one white card on a tinted canvas, the email's crew member peeking over its top edge, the tonal crew pattern
+ * fading in at its bottom. Email clients cannot load DM Sans everywhere, so the stack falls back to system fonts.
+ * Colours come from `color` above; these are only the email sizes in px. Phone values apply under 632 px.
  */
 export const email = {
-  // Figma Week 11 "Team 6 · Product emails" (11777:60), Dec 8 letter format. Phone values apply under 632 px.
-  width: 600, // peach tray; the white card sits 12 in (8 on phone)
-  card: 576, // card width, and the width of the header and crew PNGs
-  cardPhone: 325, // phone PNG width (tray 341 at a 375 screen)
+  width: 600, // the card, edge to edge
+  widthPhone: 341, // 375 screen minus the 16 gutters
   canvasTop: 48,
   canvasBottom: 56,
   canvasTopPhone: 24,
   canvasBottomPhone: 32,
   gutter: 16, // phone side gutter
-  trayRadius: 32,
-  trayInset: 12, // card inset from the tray's sides (and top, when there are no stickers)
-  trayInsetPhone: 8,
-  crewTop: 65, // part of the crew PNG that sits on the tray, above the card's edge
-  crewTopPhone: 40,
-  header: 152, // pattern header PNG height, wordmark inside
-  headerPhone: 108,
-  cardRadius: 24,
+  // Card top and bottom are PNGs (public/email/<crew>-top|bottom[-phone]@2x.png): rounded corners, 1 px Ash edge,
+  // wordmark header, sticker and pattern baked in. Heights below are those PNGs at 1x.
+  top: 213, // 12 headroom for hats + 104 peek strip + 1 edge + 96 header
+  topPhone: 167, // 10 + 68 + 1 + 88
+  topPlain: 97, // no sticker: edge + header
+  topPlainPhone: 89,
+  stickerHeadroom: 12, // part of `top` that sits in the canvas's top padding
+  stickerHeadroomPhone: 10,
+  bottom: 97, // 96 tonal crew pattern + 1 edge
+  bottomPhone: 81,
+  edge: 1, // card border, Ash
   cardPadding: 40,
   cardPaddingPhone: 22,
+  contentBottom: 24, // content → footer
+  footerPadding: 24, // footer inside the card, top and bottom
+  footerGap: 8, // footer line → links
+  linkGap: 8, // around the · between links
   titleGap: 24, // title → greeting
   lineGap: 12, // greeting → line, button → note
   blockGap: 28, // between body blocks
@@ -1051,17 +1057,21 @@ export const email = {
   stepNumber: 24,
   stepGap: 12, // number → text
   panelPadding: 20,
+  panelPaddingWide: 24, // credits and receipt panels
   panelRadius: 20,
-  panelGap: 2, // label → value
+  panelGap: 6, // label → strong line → divider
+  panelNextGap: 2, // "Next" label → its value
+  panelNextTop: 12, // divider → "Next" label (6 gap + 6 padding)
+  creditGap: 20, // big number → its words
+  creditLineGap: 4, // "credits left" → its note
+  receiptRow: 12, // receipt row padding, top and bottom
+  receiptLabel: 140, // receipt label column
+  receiptGap: 16,
+  receiptTotalGap: 12, // item and price → detail rows
+  receiptPriceGap: 12,
   buttonPaddingY: 14,
   buttonPaddingX: 28,
   buttonRadius: 100, // pill
-  footerTop: 20,
-  footerBottom: 28,
-  footerSide: 40,
-  footerSidePhone: 22,
-  footerGap: 8,
-  linkGap: 8,
   marker: { x: 7, y: 71, height: 68 }, // highlight: px past the words on each side; vertical position and height in %
   title: { size: 36, lineHeight: 44, tracking: -0.54 }, // Bold
   titlePhone: { size: 28, lineHeight: 34, tracking: -0.42 },
@@ -1070,8 +1080,14 @@ export const email = {
   step: { size: 16, lineHeight: 24 },
   stepLabel: { size: 12, lineHeight: 16 }, // Bold, in the number circle
   label: { size: 13, lineHeight: 18 }, // panel label, Medium, grey
+  strong: { size: 17, lineHeight: 24 }, // panel's main line, Bold
   value: { size: 15, lineHeight: 22 }, // panel value
-  button: { size: 16, lineHeight: 20 }, // Bold, Ink on Mate orange
+  credit: { size: 72, lineHeight: 72 }, // Bold, the number of credits left
+  creditTitle: { size: 18, lineHeight: 24 }, // Bold
+  creditNote: { size: 14, lineHeight: 20 },
+  price: { size: 36, lineHeight: 40 }, // Bold
+  receipt: { size: 14, lineHeight: 20 }, // Medium
+  button: { size: 16, lineHeight: 20 }, // Bold
   small: { size: 13, lineHeight: 20 }, // notes and footer, grey
   fontStack: "'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
 } as const;

@@ -1,0 +1,25 @@
+Makemova
+
+One principle to try this week
+
+Hi {{name}},
+
+{{lead}}
+
+This week’s principle · {{principle_name}}
+{{principle_line}}
+
+Try it on your screen: {{try_it}}
+
+Try the café project:
+{{url}}
+
+A short weekly note, with one principle and one thing to try.
+
+Thanks,
+The Makemova team
+
+--
+You’re receiving this weekly learning note because you opted in to Makemova updates.
+Unsubscribe: {{unsubscribe}}
+Help: mailto:hello@makemova.design?subject=Help

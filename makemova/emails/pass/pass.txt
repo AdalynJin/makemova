@@ -1,0 +1,26 @@
+Makemova
+
+Your Project Pass is ready
+
+Hi {{name}},
+
+Thanks for backing Makemova. Your 4 critiques are ready to use.
+
+Project Pass: {{price}}
+Paid: {{paid}}
+Account: {{email}}
+
+It covers every stage, including revisions and reflection. If you need more, we’ll show the price before you start.
+
+Open My projects:
+{{url}}
+
+Questions about a charge? Write to hello@makemova.design.
+
+Thanks,
+The Makemova team
+
+--
+You’re getting this because you bought a Project Pass on Makemova.
+Email settings: mailto:hello@makemova.design?subject=Email%20settings
+Help: mailto:hello@makemova.design?subject=Help

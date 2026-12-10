@@ -2013,7 +2013,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     borderRadius: C.radius,
                     overflow: 'hidden',
                     background: CREW_COLORS[name],
-                    color: name === 'arti' ? color.white : color.ink,
+                    color: color.ink,
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'flex-start',

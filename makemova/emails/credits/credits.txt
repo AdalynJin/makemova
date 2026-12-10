@@ -1,0 +1,22 @@
+Makemova
+
+{{credits}} credits left, enough for one critique
+
+Hi {{name}},
+
+You can keep working either way. Comparing, revising and saving your reasons are free.
+
+{{credits}} credits left. One AI critique uses 5.
+
+If you need more, a Project Pass is $19 once and includes 4 critiques for one project. Studio is $12 a month with 400 credits.
+
+See plans:
+{{url}}
+
+Thanks,
+The Makemova team
+
+--
+You’re getting this because your Makemova credits are running low.
+Email settings: mailto:hello@makemova.design?subject=Email%20settings
+Help: mailto:hello@makemova.design?subject=Help

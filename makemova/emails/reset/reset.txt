@@ -16,3 +16,5 @@ The Makemova team
 
 --
 You’re getting this because someone asked to reset the password on your Makemova account.
+Email settings: mailto:hello@makemova.design?subject=Email%20settings
+Help: mailto:hello@makemova.design?subject=Help

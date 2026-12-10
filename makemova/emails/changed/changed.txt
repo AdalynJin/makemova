@@ -1,0 +1,15 @@
+Makemova
+
+Your password was changed
+
+{{ if .Data.display_name }}Hi {{ .Data.display_name }},{{ else }}Hi there,{{ end }}
+
+If that was you, you’re all set. If not, reset it now ({{ .SiteURL }}/reset-password) so no one else can get in.
+
+Thanks,
+The Makemova team
+
+--
+The password for {{ .Email }} changed. Questions? Write to hello@makemova.design.
+Email settings: mailto:hello@makemova.design?subject=Email%20settings
+Help: mailto:hello@makemova.design?subject=Help

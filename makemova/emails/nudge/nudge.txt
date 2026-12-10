@@ -19,3 +19,4 @@ The Makemova team
 --
 You’re getting this because you have an unfinished project on Makemova.
 Turn off reminders: {{unsubscribe}}
+Help: mailto:hello@makemova.design?subject=Help

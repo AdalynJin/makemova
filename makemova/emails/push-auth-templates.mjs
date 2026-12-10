@@ -1,4 +1,4 @@
-// Puts the welcome, invite and reset emails into Supabase Auth and sets the sign-in redirect URLs.
+// Puts the welcome, invite, reset and password changed emails into Supabase Auth and sets the sign-in redirect URLs.
 //
 //   SUPABASE_ACCESS_TOKEN=sbp_... node emails/push-auth-templates.mjs
 //
@@ -40,6 +40,11 @@ const body = {
   mailer_templates_invite_content: read('invite', 'invite.html'),
   mailer_subjects_recovery: subject('reset'),
   mailer_templates_recovery_content: read('reset', 'reset.html'),
+  // Security notification. Its template is set here; whether it sends stays as the dashboard has it
+  // (Figma marks it Planned), unless EMAIL_PASSWORD_CHANGED=on.
+  mailer_subjects_password_changed_notification: subject('changed'),
+  mailer_templates_password_changed_notification_content: read('changed', 'changed.html'),
+  ...(process.env.EMAIL_PASSWORD_CHANGED === 'on' ? { mailer_notifications_password_changed_enabled: true } : {}),
 };
 
 const res = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}/config/auth`, {
@@ -51,4 +56,4 @@ if (!res.ok) {
   console.error(`Supabase said ${res.status}: ${await res.text()}`);
   process.exit(1);
 }
-console.log('Done: welcome (Confirm signup), invite and reset templates, site URL and redirect URLs are set.');
+console.log('Done: welcome (Confirm signup), invite, reset and password changed templates, site URL and redirect URLs are set.');
