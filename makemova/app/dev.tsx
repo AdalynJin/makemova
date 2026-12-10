@@ -4,6 +4,7 @@ import { AnimationReview } from '@/components/AnimationReview';
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import NotFound from '@/app/+not-found';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { ChooseStart } from '@/components/ChooseStart';
 import { DecisionPanel } from '@/components/DecisionPanel';
@@ -81,7 +82,9 @@ const pinBodies = [
 
 export default function Dev() {
   const { review } = useLocalSearchParams<{ review?: string }>();
-  if (__DEV__ && review === 'animations') return <AnimationReview />;
+  // On the live site this address is a page that isn't there.
+  if (!__DEV__) return <NotFound />;
+  if (review === 'animations') return <AnimationReview />;
   return (
     <SafeAreaView className="flex-1 bg-paper">
       <ScrollView contentContainerClassName="gap-32 p-24 pb-64">

@@ -160,6 +160,9 @@
 /* MOVA letters: no blue focus frame; a focused letter lifts instead. */
 .hs .hs-letter:focus-visible { outline: none; filter: var(--hs-lift); }
 .hs .hs-letter[data-dragging] { transition: none; z-index: 5; cursor: grabbing; filter: var(--hs-lift); }
+.hs .hs-reset { color: var(--hs-muted); opacity: 0; visibility: hidden; transition: opacity 0.3s ease, visibility 0.3s; }
+.hs .hs-reset[data-on] { opacity: 1; visibility: visible; }
+.hs .hs-reset:hover { color: var(--hs-ink); }
 .hs .hs-dots { display: inline-flex; }
 .hs .hs-dots i { border-radius: 999px; background: var(--hs-signal); animation: hs-dot 1s ease-in-out infinite; }
 .hs .hs-dots i:nth-child(2) { animation-delay: 0.15s; }
@@ -211,6 +214,9 @@
 .hs .hs-hooray { transform-origin: 50% 100%; animation: hs-cheer 1.4s ease-in-out infinite; pointer-events: auto; }
 /* Versa and Arti carry their props as stickers: a fuller sway, so they read as alive beside Mate and Opus. */
 .hs .hs-sway { animation: hs-sway 1.6s ease-in-out infinite; }
+/* Versa on the answer card: sways on the shoes (their spot in the art), so they never leave the card. */
+.hs .hs-stand { transform-origin: 51% 90%; animation-name: hs-stand; }
+@keyframes hs-stand { 0%, 100% { rotate: -2deg; } 50% { rotate: 2deg; } }
 .hs .hs-hop, .hs .hs-hooray.hs-hop { transform-origin: 50% 100%; animation: hs-jump 0.5s cubic-bezier(.3,1.6,.5,1) both; }
 @keyframes hs-cheer { 0%, 100% { rotate: -2deg; translate: 0 0; } 50% { rotate: 2deg; translate: 0 calc(var(--hs-nudge) * -2); } }
 @keyframes hs-sway { 0%, 50%, 100% { rotate: 0deg; translate: 0 0; } 25% { rotate: 5deg; translate: 0 calc(var(--hs-nudge) * -3); } 75% { rotate: -5deg; translate: 0 calc(var(--hs-nudge) * -3); } }
@@ -218,6 +224,7 @@
 @keyframes hs-jump { 0% { translate: 0 0; scale: 1; } 40% { translate: 0 calc(var(--hs-nudge) * -6); scale: 1.04; } 100% { translate: 0 0; scale: 1; } }
 @media (prefers-reduced-motion: reduce) {
   .hs .hs-on :is(.hs-decided, .hs-letter) { animation: none; }
+  .hs :is(.hs-letter, .hs-reset) { transition: none; }
   .hs :is(.hs-hooray, .hs-sway, .hs-hop, .hs-bob, .hs-glow, .hs-walk), .hs .hs-solved .hs-letter > *, .hs .hs-solved .hs-confetti i { animation: none; }
   .hs .hs-decided { opacity: 1; }
   .hs .hs-dots i, .hs .hs-caret, .hs .hs-on :is(.hs-tool-icon, .hs-tool-ring, .hs-tool-cost) { animation: none; }
@@ -229,10 +236,10 @@
 @media (prefers-reduced-motion: reduce) { .hs .hs-guide-float { animation: none; } }
 
 /* Makemova motions on the compositor (2026-12-09): transform and opacity only, set through data-mm on the element.
-   The numbers mirror tokens.ts (statusRunning, confetti, edgePeekIn); keep them in step. */
-/* Status notice · running: the pink slider (36% of the track) glides to the far end and back, 0.7 s each way. */
-[data-mm="sweep"] { will-change: transform; animation: mm-sweep 0.7s ease-in-out infinite alternate; }
-@keyframes mm-sweep { from { transform: translateX(0); } to { transform: translateX(177.78%); } }
+   The numbers mirror tokens.ts (workingLattice, confetti, edgePeekIn); keep them in step. */
+/* Status notice · running: React Bits LatticeLoader, working state. Each dot lights for part of the 816 ms lap, --delay apart. */
+[data-mm="lattice"] { will-change: opacity; animation: mm-lattice 816ms cubic-bezier(0.77, 0, 0.175, 1) var(--delay, 0ms) infinite; }
+@keyframes mm-lattice { 0%, 62%, 100% { opacity: 0.13; } 18%, 42% { opacity: 1; } }
 /* Finish confetti: each bit pops to its peak, then drifts down and fades. Its path comes in --x, --peak, --land, --turn, --delay. */
 [data-mm="bit"] { will-change: transform, opacity; opacity: 0; animation: mm-bit calc(1.2s - var(--delay)) cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay) both; }
 @keyframes mm-bit {
@@ -241,19 +248,23 @@
   40% { opacity: 1; transform: translate(var(--x), var(--peak)) rotate(calc(var(--turn) / 2)) scale(1); }
   100% { opacity: 0; transform: translate(calc(var(--x) * 1.15), var(--land)) rotate(var(--turn)) scale(0.9); }
 }
+/* MOVA puzzle on the stacked homepage: the story's confetti (hs-confetti), falling once. */
+[data-mm="puzzle-bit"] { border-radius: 2px; animation: mm-puzzle-bit 1.8s cubic-bezier(.3,.2,.6,1) var(--delay) both; }
+@keyframes mm-puzzle-bit { 0% { opacity: 1; translate: 0 -24px; rotate: 0deg; } 85% { opacity: 1; } 100% { opacity: 0; translate: 0 var(--fall); rotate: var(--turn); } }
 /* Edge peeks: hidden until the body has loaded, then 360 ms fade in rising 6 px with a slight bounce.
-   After that the sparkles twinkle (2.4 s, from 300 ms after the entrance) and the body hops 3 px once every 6 s;
+   After that the sparkles twinkle (2.4 s, from 300 ms after the entrance) and the body stretches up about 3 px once every 6 s,
+   from the row that sits on the card (--edge), so it never lifts off the edge;
    --hop-delay staggers peeks that share a page. */
 [data-mm="peek"] { opacity: 0; }
 [data-mm="peek-in"] { will-change: transform, opacity; animation: mm-peek-in 360ms cubic-bezier(0.34, 1.35, 0.64, 1) both; }
 @keyframes mm-peek-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-[data-mm="peek-in"] [data-mm="peek-bob"] { will-change: transform; animation: mm-peek-bob 6s ease-in-out calc(660ms + var(--hop-delay, 0ms)) infinite; }
-@keyframes mm-peek-bob { 0% { transform: none; } 8% { transform: translateY(-3px); } 16%, 100% { transform: none; } }
+[data-mm="peek-in"] [data-mm="peek-bob"] { will-change: transform; transform-origin: 50% var(--edge, 100%); animation: mm-peek-bob 6s ease-in-out calc(660ms + var(--hop-delay, 0ms)) infinite; }
+@keyframes mm-peek-bob { 0% { transform: none; } 8% { transform: scaleY(1.04); } 16%, 100% { transform: none; } }
 [data-mm="peek-in"] [data-mm="sparkle"] { will-change: transform, opacity; transform-origin: var(--sx) var(--sy); animation: mm-sparkle 2.4s ease-in-out 660ms infinite; }
 @keyframes mm-sparkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.3; transform: scale(0.85); } }
 @media (prefers-reduced-motion: reduce) {
-  [data-mm="sweep"] { animation: none; transform: translateX(88.89%); }
-  [data-mm="bit"] { display: none; }
+  [data-mm="lattice"] { animation: none; opacity: 0.7 !important; }
+  [data-mm="bit"], [data-mm="puzzle-bit"] { display: none; }
   [data-mm="peek-in"] { animation: none; opacity: 1; }
   [data-mm="peek-in"] [data-mm="peek-bob"], [data-mm="peek-in"] [data-mm="sparkle"] { animation: none; }
 }

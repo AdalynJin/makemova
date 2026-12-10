@@ -11,7 +11,7 @@ type Point = { x: number; y: number };
 type Props = {
   /** The element the glass works over. Its box and this component's parent must be the same. */
   over: RefObject<unknown>;
-  /** Arti's hand, from glassHome. */
+  /** The lens in Versa's hand: ring centre and radius. */
   home: Point & { radius: number };
   radius: number;
   width: number;
@@ -24,14 +24,14 @@ type Props = {
   onLeave?: () => void;
   /** Grows a little, because it found something. */
   swell?: boolean;
-  /** True from the moment the glass leaves Arti's hand until it is back. */
-  onOut: (out: boolean) => void;
+  /** True from the moment the glass leaves Versa's hand until it is back. */
+  onOut?: (out: boolean) => void;
   /** A copy of what is under the glass. Never read aloud, never pressed. */
   children: ReactNode;
 };
 
 /**
- * Arti's magnifier (Sticker v3 · Arti, split into layers). It leaves Arti's hand, follows the mouse and really
+ * Versa's magnifier (the lens layers of the v3 art). It leaves Versa's hand, follows the mouse and really
  * magnifies what is under it, then flies home. With "reduce motion" on it appears and goes without the flight.
  */
 export function Magnifier({ over, home, radius, width, height, bg, target, onMove, onLeave, onOut, swell = false, children }: Props) {
@@ -49,7 +49,7 @@ export function Magnifier({ over, home, radius, width, height, bg, target, onMov
     if (going.current) return;
     going.current = true;
     setShown(true);
-    onOut(true);
+    onOut?.(true);
     if (reduced) return t.setValue(1);
     Animated.timing(t, { toValue: 1, duration: play.lensFly, easing: easeInOut, useNativeDriver: false }).start();
   };
@@ -59,7 +59,7 @@ export function Magnifier({ over, home, radius, width, height, bg, target, onMov
     const back = () => {
       if (going.current) return;
       setShown(false);
-      onOut(false);
+      onOut?.(false);
     };
     if (reduced) {
       t.setValue(0);

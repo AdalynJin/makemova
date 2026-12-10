@@ -2,8 +2,7 @@ import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 
-import { CrewFigure, glassHome, type FigureName } from '@/components/CrewFigure';
-import { Magnifier } from '@/components/Magnifier';
+import { CrewFigure, type FigureName } from '@/components/CrewFigure';
 import { acts, follow } from '@/lib/acts';
 import { easeInOut, useReducedMotion } from '@/lib/motion';
 import { play, size } from '@/tokens';
@@ -33,7 +32,6 @@ type SceneProps = CrewCardProps & {
   look?: Animated.ValueXY;
   turn?: number;
   hop?: number;
-  glassOut?: boolean;
   progress?: Animated.Value;
   onDone?: () => void;
 };
@@ -76,25 +74,22 @@ function Scene({ name, tag, body, light, shape, crew, width, left, top, progress
 
 /**
  * Figma: Crew · <name>. The character does its own job when its turn comes and keeps doing it while you point at the
- * card: Mate waves, Versa weighs two sides, Opus reads. Arti's magnifier comes out and works on the card.
+ * card: Mate waves, Opus reads, Versa and Arti sway with the magnifier and the ruler in hand.
  */
 export function CrewCard({ look, cue, onHover, ...card }: CrewCardProps & Cue) {
-  const { name, tag, body, bg, crew, width, left, top } = card;
+  const { name, tag, body, bg } = card;
   const reduced = useReducedMotion();
-  const box = useRef<unknown>(null);
   const lift = useRef(new Animated.Value(0)).current;
   const progress = useRef(new Animated.Value(0)).current;
   const over = useRef(false);
   const [own, setOwn] = useState(0);
   const [hop, setHop] = useState(0);
-  const [glassOut, setGlassOut] = useState(false);
-  const arti = crew === 'arti';
   const act = () => setOwn((n) => n + 1);
 
   const raise = (up: boolean) => {
     over.current = up;
     onHover(up);
-    if (up && !arti) act();
+    if (up) act();
     if (reduced) return;
     Animated.timing(lift, { toValue: up ? -play.lift : 0, duration: play.settle, easing: easeInOut, useNativeDriver: false }).start();
   };
@@ -102,7 +97,6 @@ export function CrewCard({ look, cue, onHover, ...card }: CrewCardProps & Cue) {
   return (
     <Animated.View style={{ transform: [{ translateY: lift }] }}>
       <Pressable
-        ref={box as never}
         accessibilityRole="button"
         accessibilityLabel={`${name}. ${tag.replace(/\s*·\s*/, ', ')}. ${body}`}
         onHoverIn={() => raise(true)}
@@ -114,30 +108,15 @@ export function CrewCard({ look, cue, onHover, ...card }: CrewCardProps & Cue) {
           setHop((h) => h + 1);
         }}
         className={`w-crewCard h-crewCardHeight overflow-hidden rounded-32 ${bg}`}
-        style={{ cursor: glassOut ? 'none' : 'pointer' } as never}
       >
         <Scene
           {...card}
           look={look}
           turn={own + cue}
           hop={hop}
-          glassOut={glassOut}
           progress={progress}
-          onDone={() => over.current && !arti && act()}
+          onDone={() => over.current && act()}
         />
-        {arti && (
-          <Magnifier
-            over={box}
-            home={glassHome(width, left, top)}
-            radius={size.crewCardLens}
-            width={size.crewCard}
-            height={size.crewCardHeight}
-            bg={bg}
-            onOut={setGlassOut}
-          >
-            <Scene {...card} glassOut />
-          </Magnifier>
-        )}
       </Pressable>
     </Animated.View>
   );

@@ -118,7 +118,7 @@ export function AnimationReview() {
           <View className="flex-row flex-wrap gap-40 pt-64">
             {names.map(name => (
               <View key={name} className="mb-96 gap-16 rounded-24 border border-border bg-white p-24" style={{ width: size.dialogSmall }}>
-                <Peek name={name} place={name.includes('Critique') ? 'toast' : ['mateContent', 'matePeekDown', 'mateThinking', 'mateWink'].includes(name) ? 'panel' : 'dialog'} />
+                <Peek name={name} place={name.includes('Critique') ? 'toast' : ['mateContent', 'mateThinking', 'mateWink'].includes(name) ? 'panel' : 'dialog'} />
                 <Text className="font-semibold text-cardTitle text-ink">{name}</Text>
                 <Text className="font-regular text-body text-secondaryText">Top edge alignment preview</Text>
                 <Button label="Open dialog" size="sm" variant="secondary" onPress={() => setDialog(name)} />

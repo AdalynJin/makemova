@@ -26,8 +26,10 @@ export function Peek({ name, place, right, centre }: Props) {
   const reduced = useReducedMotion();
   const art = peekArt[name] as readonly number[];
   const [w, h, cut] = art;
-  // v2 files sit in a wider canvas at the old scale: size by the old width so the character keeps its size.
+  // Files have different canvas widths: scale by the shared width so every character comes out the same size.
   const base = art[3] ?? w;
+  // Evens out the empty space beside the body, so the dialog Mates line up with each other.
+  const shift = art[4] ?? 0;
   const P = peekPlace[place];
   const titleWidth = name in peekTitleWidth ? peekTitleWidth[name as keyof typeof peekTitleWidth] : P.width;
   const k = (place === 'title' ? titleWidth : P.width) / base;
@@ -52,7 +54,7 @@ export function Peek({ name, place, right, centre }: Props) {
     const pad = peekPanelShadow.pad;
     const art = { position: 'absolute' as const, width: w * k, height: h * k };
     return (
-      <View pointerEvents="none" style={{ position: 'absolute', top: -cut * k, right: right ?? side, width: w * k, height: h * k }}>
+      <View pointerEvents="none" style={{ position: 'absolute', top: -cut * k, right: right ?? side - shift * k, width: w * k, height: h * k }}>
         <View style={{ position: 'absolute', left: -pad, top: -pad, width: w * k + pad * 2, height: cut * k + pad, overflow: 'hidden' }}>
           <Image
             source={peekSource[name]}
@@ -78,7 +80,7 @@ export function Peek({ name, place, right, centre }: Props) {
         top: -cut * k,
         width: w * k,
         height: h * k,
-        ...(centre ? { left: '50%', marginLeft: (-w * k) / 2 } : { right: right ?? side }),
+        ...(centre ? { left: '50%', marginLeft: (-w * k) / 2 } : { right: right ?? side - shift * k }),
       }}
       contentFit="fill"
     />

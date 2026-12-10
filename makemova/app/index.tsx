@@ -319,11 +319,13 @@ function ExampleProject({ onExample }: { onExample: () => void }) {
   );
 }
 
+// The same cards as on the wide story.
+const { versa: versaAt, arti: artiAt } = story.crew.stickers;
 const crew: CrewCardProps[] = [
   { name: 'Mate', tag: 'm  ·  make', body: 'Your guide. Shows the brief and the next step.', bg: 'bg-mateOrange', shape: asset.crewMate, crew: 'mate', width: size.crewCardMate, left: size.crewCardMateLeft, top: size.crewCardMateTop },
   { name: 'Opus', tag: 'o · teach', body: 'Explains the why behind a tip.', bg: 'bg-opusYellow', shape: asset.crewMate, crew: 'opus', width: size.crewCardOpus, left: size.crewCardOpusLeft, top: size.crewCardOpusTop },
-  { name: 'Versa', tag: 'v · compare', body: 'Lays two versions side by side.', bg: 'bg-versaPink', shape: asset.crewVersa, crew: 'versa', width: size.crewCardVersa, left: size.crewCardVersaLeft, top: size.crewCardVersaTop },
-  { name: 'Arti', tag: 'a · critique', body: 'Points out what to improve.', bg: 'bg-artiBlue', light: true, shape: asset.crewArti, crew: 'arti', width: size.crewCardArti, left: size.crewCardArtiLeft, top: size.crewCardArtiTop },
+  { name: 'Versa', tag: 'v · critique', body: 'Points out what to improve.', bg: 'bg-versaPink', shape: asset.crewVersa, crew: 'versaMagnifier', width: versaAt[2], left: versaAt[0], top: versaAt[1] },
+  { name: 'Arti', tag: 'a · compare', body: 'Lays two versions side by side.', bg: 'bg-artiBlue', light: true, shape: asset.crewArti, crew: 'artiRuler', width: artiAt[2], left: artiAt[0], top: artiAt[1] },
 ];
 
 /** Figma: The crew (11125:39199 – 39447). Each v3 character stands on its card's ink shape. */

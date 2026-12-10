@@ -2,18 +2,21 @@ import { Image } from 'expo-image';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, Text, View } from 'react-native';
 
-import { CrewFigure, glassHome } from '@/components/CrewFigure';
+import { CrewFigure } from '@/components/CrewFigure';
 import { Magnifier } from '@/components/Magnifier';
-import { easeOut, useEvery, useGlide, useInView, useReducedMotion } from '@/lib/motion';
+import { easeOut, useEvery, useInView, useReducedMotion } from '@/lib/motion';
 import { asset } from '@/lib/ui';
-import { play, radius, size, space } from '@/tokens';
+import { play, radius, size, space, story } from '@/tokens';
 
 const byKeyboard = (e: unknown) => {
   const el = (e as { target?: { matches?: (s: string) => boolean } }).target;
   return el?.matches ? el.matches(':focus-visible') : true;
 };
 
-const HOME = glassHome(size.askArti, size.askArtiLeft, size.askArtiTop);
+const LENS = story.critique.versaLens;
+const K = size.askVersa / LENS.view;
+/** The lens in Versa's hand. */
+const HOME = { x: size.askVersaLeft + LENS.centre[0] * K, y: size.askVersaTop + LENS.centre[1] * K, radius: LENS.radius * K };
 const ORDER = {
   x: size.askShotLeft + size.askRingLeft + size.askRing / 2,
   y: size.askShotTop + size.askRingTop + size.askRingHeight / 2,
@@ -23,7 +26,7 @@ const shot = { width: size.askShot, height: size.askShotHeight };
 /** The same scene under the glass, without the parts that respond. */
 function Under({ found }: { found: boolean }) {
   return (
-    <View className="bg-softBlue" style={{ width: size.visualWidth, height: size.visualAskHeight }}>
+    <View className="bg-softPink" style={{ width: size.visualWidth, height: size.visualAskHeight }}>
       <View
         className="rounded-20 border border-border bg-white p-14"
         style={{ position: 'absolute', left: size.askCardLeft, top: size.askCardTop, width: size.askCard, height: size.askCardHeight }}
@@ -44,7 +47,7 @@ function Under({ found }: { found: boolean }) {
         <NoteText />
       </View>
       <Caption />
-      <CrewFigure crew="arti" width={size.askArti} glassOut style={{ position: 'absolute', left: size.askArtiLeft, top: size.askArtiTop }} />
+      <CrewFigure crew="versaMagnifier" width={size.askVersa} style={{ position: 'absolute', left: size.askVersaLeft, top: size.askVersaTop }} />
     </View>
   );
 }
@@ -52,7 +55,7 @@ function Under({ found }: { found: boolean }) {
 function Ring() {
   return (
     <View
-      className="rounded-pill border-focus border-artiBlue"
+      className="rounded-pill border-focus border-versaPink"
       style={{ width: size.askRing + space[8], height: size.askRingHeight + space[8] }}
     />
   );
@@ -88,8 +91,8 @@ function NoteText() {
 
 /**
  * Figma: Visual · Ask about one decision (11125:38958).
- * Arti's magnifier leaves the hand, follows the mouse and magnifies the screen. Over "Order pickup" it finds
- * something: the rest dims, a blue ring draws round the button and Arti hops. The pin and the note do the same
+ * Versa's magnifier leaves the hand, follows the mouse and magnifies the screen. Over "Order pickup" it finds
+ * something: the rest dims, a pink ring draws round the button and Versa hops. The pin and the note do the same
  * on hover, focus or tap, with the glass held over the button.
  */
 export function AskVisual() {
@@ -101,8 +104,6 @@ export function AskVisual() {
   const [hop, setHop] = useState(0);
   const on = pinned || found;
   const box = useRef<unknown>(null);
-  const aim = useRef(new Animated.Value(0)).current;
-  const glide = useGlide([0], ([deg]) => aim.setValue(deg));
   const [turn, setTurn] = useState(0);
   const inView = useInView(box);
   useEvery(play.idleEvery, () => setTurn((n) => n + 1), inView && !glassOut && !reduced, play.firstTurn);
@@ -132,19 +133,16 @@ export function AskVisual() {
     const dx = Math.max(0, Math.abs(x - ORDER.x) - size.askRing / 2);
     const dy = Math.max(0, Math.abs(y - ORDER.y) - size.askRingHeight / 2);
     setFound(Math.hypot(dx, dy) < play.findSlop);
-    // The empty hand points after the glass.
-    if (!reduced) glide.to([Math.max(-1, Math.min(1, (y - HOME.y) / size.visualAskHeight)) * play.aimArti]);
   };
   const leave = () => {
     setMouse(false);
     setFound(false);
-    glide.to([0]);
   };
 
   return (
     <View
       ref={box as never}
-      className="w-visualWidth rounded-32 bg-softBlue"
+      className="w-visualWidth rounded-32 bg-softPink"
       style={{ height: size.visualAskHeight, cursor: mouse ? 'none' : 'auto' } as never}
     >
       <View
@@ -201,13 +199,11 @@ export function AskVisual() {
       </Pressable>
       <Caption />
       <CrewFigure
-        crew="arti"
-        width={size.askArti}
-        glassOut={glassOut}
-        aim={aim}
+        crew="versaMagnifier"
+        width={size.askVersa}
         turn={turn}
         hop={hop}
-        style={{ position: 'absolute', left: size.askArtiLeft, top: size.askArtiTop }}
+        style={{ position: 'absolute', left: size.askVersaLeft, top: size.askVersaTop }}
       />
 
       <Pressable
@@ -234,7 +230,7 @@ export function AskVisual() {
         radius={size.askLens}
         width={size.visualWidth}
         height={size.visualAskHeight}
-        bg="bg-softBlue"
+        bg="bg-softPink"
         target={pinned && !mouse ? ORDER : null}
         onMove={look}
         onLeave={leave}

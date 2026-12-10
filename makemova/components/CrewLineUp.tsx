@@ -8,8 +8,8 @@ import { crewArt, play, size, space } from '@/tokens';
 const ROW: { crew: FigureName; width: number; left: number; top: number }[] = [
   { crew: 'mate', width: size.lineUpMate, left: size.lineUpMateLeft, top: size.lineUpMateTop },
   { crew: 'opus', width: size.lineUpOpus, left: size.lineUpOpusLeft, top: size.lineUpOpusTop },
-  { crew: 'versa', width: size.lineUpVersa, left: size.lineUpVersaLeft, top: size.lineUpVersaTop },
-  { crew: 'arti', width: size.lineUpArti, left: size.lineUpArtiLeft, top: size.lineUpArtiTop },
+  { crew: 'versaMagnifier', width: size.lineUpVersa, left: size.lineUpVersaLeft, top: size.lineUpVersaTop },
+  { crew: 'artiRuler', width: size.lineUpArti, left: size.lineUpArtiLeft, top: size.lineUpArtiTop },
 ];
 const N = ROW.length;
 const FROM = ROW.map((_, i) => (i < N / 2 ? -play.strollIn : play.strollIn));

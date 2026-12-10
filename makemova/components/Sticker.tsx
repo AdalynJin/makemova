@@ -8,7 +8,7 @@ import { crewArt } from '@/tokens';
  * Crew v3 art as placed on the Refined prototype: the four stickers (mate, arti, versa, opus)
  * and the character peeks that stand on cards (mateShowTheWay, mateMake, artiInspect …).
  */
-export type Crew = keyof typeof crewArt;
+export type Crew = keyof typeof asset.crewV3;
 
 type Props = {
   crew: Crew;

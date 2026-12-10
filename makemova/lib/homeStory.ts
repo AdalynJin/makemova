@@ -1,4 +1,4 @@
-import { story as S } from '@/tokens';
+import { color, story as S } from '@/tokens';
 
 /**
  * Homepage scroll story: timing and geometry. A port of the approved study's motion core
@@ -111,3 +111,15 @@ export function mixColor(a: string, b: string, t: number) {
   const y = parse(b);
   return `rgb(${x.map((v, i) => Math.round(mix(v, y[i], t))).join(',')})`;
 }
+
+/** Confetti for the finished MOVA word: [x across the box 0–1, delay ms, spin deg, colour], spread evenly but not in a grid. */
+export const puzzleConfetti = Array.from({ length: S.confetti.count }, (_, n) => {
+  const tones = [color.mateOrange, color.opusYellow, color.versaPink, color.artiBlue];
+  const r = (k: number) => (Math.sin((n + 1) * k) * 10000) % 1;
+  return [
+    (n + 0.5) / S.confetti.count + (Math.abs(r(12.9898)) - 0.5) / S.confetti.count,
+    Math.abs(r(78.233)) * S.confetti.spread,
+    180 + Math.abs(r(39.425)) * 540,
+    tones[n % 4],
+  ] as const;
+});

@@ -26,8 +26,8 @@ export const color = {
   guidance: '#FFF2B2',
   selected: '#FFEBD6', // current / selected (Move)
   tutorials: '#FFF6CC', // Tutorials tool card (11159:21034)
-  softBlue: '#E4EAFF', // current version, Explore templates choice, account notice, homepage step 2 (Arti)
-  softPink: '#FFE2F0', // homepage step 3 (Versa)
+  softBlue: '#E4EAFF', // current version, Explore templates choice, account notice, homepage step 3 (Arti)
+  softPink: '#FFE2F0', // homepage step 2 (Versa)
 
   // Week 8 hi-fi screens (added, not renamed)
   chip: '#F3F2EE', // thumbnails, quiet chips
@@ -39,8 +39,6 @@ export const color = {
   inkDivider: '#3A3E42', // divider on ink
   inkSoft: '#3A3B3E', // quote text
   yellowDivider: '#D9BF2E', // divider on Opus yellow
-  critiqueIcon: '#FFE0EF',
-  compareIcon: '#FFF4B8',
   tutorialIcon: '#FFE3C7',
   shadow: '#121318', // card shadow colour (used at low opacity)
   previewShadow: '#14171A', // Refined homepage workspace preview shadow (used at low opacity)
@@ -468,9 +466,9 @@ export const size = {
   askNoteText: 188,
   askNoteMark: 22,
   askCaptionTop: 404,
-  askArti: 112,
-  askArtiLeft: 613.6,
-  askArtiTop: 2,
+  askVersa: 190, // Versa with the magnifier, feet on the answer card, as on the wide story
+  askVersaLeft: 520,
+  askVersaTop: -73,
   askRingLeft: 13.9, // around "Order pickup" inside the 420 shot
   askRingTop: 134.5,
   askRing: 83.1,
@@ -492,15 +490,15 @@ export const size = {
   compareLesson: 680,
   compareLessonHeight: 150,
   compareLessonText: 600,
-  compareVersa: 111.2,
-  compareVersaLeft: 640,
-  compareVersaTop: 392,
+  compareArti: 200, // Arti with the ruler, feet on the lesson card
+  compareArtiLeft: 565,
+  compareArtiTop: 291,
   compareMarkWidth: 14,
   compareMarkHeight: 12,
   // The crew · mova puzzle. Letter boxes come from the old wordmark at 5 ×.
   puzzle: 1312,
   puzzleHeight: 240,
-  puzzleTop: 63.7,
+  puzzleHintRoom: 95, // the box shrinks with the letters; this much (× the shrink) stays for the hint and Reset line
   puzzleLetterHeight: 112.55,
   puzzleSnap: 70,
   versionsPreview: 676,
@@ -509,19 +507,12 @@ export const size = {
   examplePreviewOpus: 84.3, // Example project · Opus
   examplePreviewOpusLeft: 558, // from the versions card's left edge
   examplePreviewOpusTop: -94,
-  crewCardLens: 46, // Arti's lens radius inside the card
   crewCardMate: 157.2, // crew card characters (left, top inside the 310 × 460 card)
   crewCardMateLeft: 59,
   crewCardMateTop: 218.9,
-  crewCardVersa: 144.5,
-  crewCardVersaLeft: 98.5,
-  crewCardVersaTop: 218.3,
   crewCardOpus: 92.7,
   crewCardOpusLeft: 108.6,
   crewCardOpusTop: 238,
-  crewCardArti: 134.4,
-  crewCardArtiLeft: 68.5,
-  crewCardArtiTop: 242.5,
   lineUpHeight: 170, // Crew line-up 11125:39552
   lineUpMate: 127,
   lineUpMateLeft: 150,
@@ -529,12 +520,12 @@ export const size = {
   lineUpOpus: 73.7,
   lineUpOpusLeft: 470,
   lineUpOpusTop: 82.5,
-  lineUpVersa: 116.7,
-  lineUpVersaLeft: 900,
-  lineUpVersaTop: 65,
-  lineUpArti: 106.4,
-  lineUpArtiLeft: 1210,
-  lineUpArtiTop: 75,
+  lineUpVersa: 261.5, // with the magnifier; the art has air around it
+  lineUpVersaLeft: 824,
+  lineUpVersaTop: -54.6,
+  lineUpArti: 243.8, // with the ruler
+  lineUpArtiLeft: 1132,
+  lineUpArtiTop: -39,
   toolIcon72: 72,
   planDot: 20,
   // CH00 account screens (Refined): characters stand on the 480 auth card. Left is from the card's left edge.
@@ -718,6 +709,8 @@ export const crewArt = {
   artiInspect: { box: [119, 63], render: [0, -29.3, 119, 95.1] }, // Character peek · Arti · Inspect 11125:41216
   mateMoveIt: { box: [145, 69], render: [0, -30.5, 145, 102.2] }, // Character peek · Mate · Move it 11125:41444
   opusGuide: { box: [97, 56], render: [0, -28.1, 97, 86.7] }, // Character peek · Opus · Here’s a guide 11125:59904
+  versaMagnifier: { box: [273, 273], render: [0, 0, 273, 273] }, // Versa · critique 12181:79897
+  artiRuler: { box: [235, 231], render: [0, 0, 235, 231] }, // Arti · compare 12181:79977
 } as const;
 
 /**
@@ -750,6 +743,9 @@ export const crewLayers = {
   versa: { view: [184, 197], pivot: [129.5, 62], render: [-35, -31.4, 140.9, 150.9] },
   opus: { view: [219, 230], pivot: [0, 0], render: [-56.2, -85, 198.2, 208.6] },
   arti: { view: [234, 246], pivot: [166, 143], render: [-30.8, -80.8, 194.2, 204.3] },
+  // One layer each, with their tools: pivot is the point between the shoes they sway on.
+  versaMagnifier: { view: [273, 273], pivot: [139.5, 246], render: [0, 0, 273, 273] },
+  artiRuler: { view: [235, 231], pivot: [126, 212], render: [0, 0, 235, 231] },
 } as const;
 
 /** Arti's magnifier, in Arti's SVG units: ring centre and radius, and the square the lens layers are cut from. */
@@ -809,13 +805,10 @@ export const play = {
   helloDelay: 1500, // after the title has settled
   aimHero: 9, // degrees Mate's raised arm leans toward the pointer
   aimReach: 520, // px from Mate at which the arm is at its furthest
-  aimArti: 12,
-  pull: [-34, 14], // Versa's raised arm, degrees, with the handle at v3 and at v2
-  lean: [-6.5, 6], // Versa's body, same ends
-  step: [-3, 4], // px Versa steps, same ends
-  tug: 0.012, // degrees Versa leans per px a second of the line
+  lean: [-6.5, 6], // Arti's body, degrees, with the handle at v3 and at v2
+  step: [-3, 4], // px Arti steps, same ends
+  tug: 0.012, // degrees Arti leans per px a second of the line
   tugMost: 3.5,
-  versaGain: 1.5, // Versa beside the comparison acts bigger than in the helpers
   opusGain: 1.5, // Opus on the versions card
   opusLean: 5, // degrees toward the pointer
   pickedAt: 3, // percent: dragged this close to v3 counts as choosing it
@@ -831,6 +824,8 @@ export const play = {
     opus: { ms: 4000, lean: 4, sway: 2.2, rise: 0.03, eyesX: 4, eyesDown: 3, eyesUp: 3 }, // reads a line, turns the page, reads on, then "aha"
     brief: { ms: 3600, lean: 3.5, arm: 46, eyesX: 4, eyesDown: 4, dip: 0.03 }, // Mate reads the brief, then shows the screen
     arti: { ms: 3000, arm: 7, lean: 2, swell: 0.32 }, // the magnifier grows, then the glass catches the light
+    versaMagnifier: { ms: 3400, lean: 5 }, // sways, magnifier in hand
+    artiRuler: { ms: 3400, lean: 5 }, // sways, ruler in hand
   },
   seesaw: 3.5, // degrees Versa's ink shape tips while comparing
   swell: 0.16, // how much the loose magnifier grows when it finds something
@@ -902,10 +897,11 @@ export const shadow = {
 
 /**
  * Crew peek animations (AI Studio, WebP): [width, height, cut] in the file's pixels. cut: the row where the art is cut
- * flat, which sits on the edge it peeks over. Placement (push checklist 2026-12-09): dialogs 0.55 at the card's
- * top-right, 32 from the right; toasts 0.5 on the toast's top edge; side panels 0.45, 72 from the right.
+ * flat, which sits on the edge it peeks over. One size everywhere; only the right offset differs (peekPlace).
  */
-// v2 (2026-12-08): a 4th number is the old file width; the art keeps that scale in the wider canvas.
+// A 4th number is the width the art is scaled by. The crew is drawn at one scale in every half-body file, so they all
+// use the account peeks' 361 and come out the same size as Welcome back (2026-12-09).
+// A 5th number, in file pixels, moves the peek right (or left when negative) so every dialog Mate's body lines up with Welcome back.
 export const peekArt = {
   mateCreateAccount: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
   mateForgotPassword: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
@@ -914,29 +910,24 @@ export const peekArt = {
   mateResetEmailSent: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
   mateSignupEmailSent: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
   mateWelcomeBack: [361, 277, 190], // account peek, 2026-12-09: one shared canvas and scale for all 7
-  mateDialogAdd: [360, 239, 219, 344],
-  mateDialogCareful: [292, 225, 191],
-  mateDialogFind: [296, 179, 153],
-  mateDialogGuide: [360, 246, 226, 329],
-  mateDialogNotes: [319, 330, 241, 319],
-  mateDialogSaved: [319, 227, 153, 319],
-  mateDialogTips: [319, 330, 241, 319],
-  mateDialogVersions: [319, 241, 153],
-  mateContent: [274, 172, 152, 269],
-  matePeekDown: [273, 172, 154, 269],
-  mateThinking: [272, 172, 153, 269],
-  mateWink: [273, 173, 153, 269],
-  artiCompare: [268, 330, 261, 317], // 2026-12-09: about 0.78 of the old size, it read too big on dialogs
-  opusTips: [308, 233, 203, 293],
-  opusTutorial: [360, 213, 183, 300],
-  versaCritiqueSaved: [274, 250, 144, 269],
-  versaCritiqueFailed: [259, 252, 145, 258],
-  matePlansLeadTheWay: [299, 330, 330, 271],
-  mateHello: [346, 292, 288], // Practice templates · hello: full Mate waving; the last number is the feet row
-  mateRevise: [350, 330, 328, 311], // 2026-12-09: about 1.35 of the old size, it read too small · R4 · Edit source / revision guidance: Mate stands on the card's top edge
+  mateDialogAdd: [364, 239, 219, 361, 4],
+  mateDialogGuide: [353, 246, 226, 361, -6],
+  mateDialogNotes: [319, 330, 241, 361, -46],
+  mateDialogSaved: [319, 227, 153, 361, -47],
+  mateDialogTips: [319, 254, 153, 361, -46],
+  mateContent: [274, 172, 152, 361],
+  mateThinking: [272, 172, 152, 361],
+  mateWink: [273, 173, 153, 361],
+  artiCompare: [268, 301, 252, 361], // the blue body, not its white edge, meets the card
+  opusTips: [308, 233, 203, 361],
+  opusTutorial: [360, 213, 183, 361],
+  versaCritiqueSaved: [274, 250, 132, 361],
+  versaCritiqueFailed: [259, 252, 134, 361],
+  matePlansLeadTheWay: [298, 316, 292, 271], // the shoes run between rows 281 and 299: the middle of the stride sits on the edge
+  mateRevise: [351, 237, 212, 311], // the standing shoe, not its white edge, meets the card
   versaTool: [307, 289, 285], // hover preview · Critique (v3: the lens pops once per loop)
   artiTool: [269, 272, 268], // hover preview · Compare (v3: the ruler stays in the hand)
-  opusTool: [302, 330, 327], // hover preview · Tutorials
+  opusTool: [302, 273, 258], // hover preview · Tutorials (2026-12-09 refit: as tall as Versa and Arti)
 } as const;
 /** Figma slots: the artwork width stays consistent despite different WebP canvas sizes. */
 /** Icon button · hover state (Figma 4. Components): ink at 7% behind the icon, fading in over 150 ms. */
@@ -981,13 +972,19 @@ export const confetti = {
     ['wave', color.artiBlue, 10, -40, -14, -40, 110],
   ],
 } as const;
-/** Status notice · running: the indeterminate bar (height, slider width in %, one sweep in ms) and the card width. */
-export const statusRunning = { bar: 4, slider: 36, sweep: 900, width: 344 } as const;
+/** Status notice · running: the card width, so the cost fits on one line beside the lattice. */
+export const statusRunning = { width: 364 } as const;
+/**
+ * Status notice · running: React Bits LatticeLoader's working wave (orbit, 3 × 3). Dot and gap in px, ms between dots
+ * (its step 85 × the pattern's 1.2), each dot's turn (null: the centre), and the resting opacity of a dot and the centre.
+ * One lap is 8 turns, 816 ms: lib/global.css, data-mm="lattice".
+ */
+export const workingLattice = { cell: 8, gap: 2, step: 102, orbit: [0, 1, 2, 7, null, 3, 6, 5, 4], idle: 0.13, hole: 0.06 } as const;
 /** Peek sizes ×0.76 (2026-12-09): Adalyn found them big next to the new edge peeks; offsets from the card edge stay. */
 export const peekPlace = {
   dialog: { width: 100, right: 32 },
-  toast: { width: 91, right: 24 },
-  panel: { width: 82, right: 72 },
+  toast: { width: 100, right: 24 },
+  panel: { width: 100, right: 72 },
   title: { width: 49, gap: 16 },
 } as const;
 export const peekTitleWidth = { matePlansLeadTheWay: 53 } as const;
@@ -1342,7 +1339,7 @@ export const story = {
    * art: sticker px; right/top/bottom: px from the scroll area's edges; fly: share of the 2 → 3 travel it flies over;
    * fadeAt: share of a window before the last section where it hands over to the crew on the footer.
    */
-  guide: { art: 84, ratio: 316 / 260, right: 10, top: 40, bottom: 16, fly: 0.4, fadeAt: 0.5, say: [0.12, 2], halo: 5, bubble: { size: 11 }, layer: 5 }, // art: width of the plain, cropped Mate (mate-lead-plain.svg); say: the line's right end, in from Mate's right (share) and how far it dips into the art's top (px); top leaves room for it
+  guide: { art: 84, ratio: 316 / 260, right: 10, top: 40, bottom: 16, fly: 0.4, fadeAt: 0.5, say: [0.12, 2], clear: [24, 32], clearBy: 0.3, halo: 5, bubble: { size: 11 }, layer: 5 }, // art: width of the plain, cropped Mate (mate-lead-plain.svg); say: the line's right end, in from Mate's right (share) and how far it dips into the art's top (px); top leaves room for it; clear: px kept free beside and above Mate (its line included) so it never covers a step's words; clearBy: how visible the words are when Mate is fully out of their way
   landing: { tablet: [150, 48, 56], desktop: [170, 96, 24] }, // [art width, right inset, top inset] below xl (phones zoom the 768 page), xl up
   /** Confetti when the MOVA word is whole: pieces, piece size, how long the drops are spread over (ms). */
   confetti: { count: 28, piece: [8, 14], spread: 700 },
@@ -1381,7 +1378,7 @@ export const story = {
   hero: { height: 819 }, // at least one screen tall, the arch on its bottom edge // 900 less the 81 nav
   introCopy: { howTop: 60, how: 64, icon: 56, badgeNumber: 22, iconGap: 28, h3: [44, 44, -1.76], p: [18, 27], pGap: 20, asideGap: 72, asidePad: 24, asideP: [16, 24], asidePGap: 6, h2: [44, 48], h2Gap: 22, lead: [18, 27], leadGap: 30, pillSize: 14, pillPad: [15, 20] },
   brief: { box: [40, 72, 380, 234], pad: 24, eyebrow: 11, eyebrowGap: 10, h4: [24, 28], p: [15, 22], pGap: 12, tags: 13, tagGap: 8, tagsGap: 18, tagPad: [6, 12], tagRadius: 15, chips: [[452, 300, -3], [500, 360, 2]], chipPad: [9, 16], chipSize: 13, dot: 14, caption: [40, 373, 14], mate: [528, -158, 240, 240] }, // mate: Mate · Lead the way (30 moods, 11125:56660), feet on the board's top-right edge
-  critique: { box: [500, 96, 224, 232], pad: 18, radius: 20, title: 16, gap: 13, badge: 22, badgeNumber: 11, head: 14, p: [14, 20], pGap: 14, chip: 11, chipPad: [8, 12], chipGap: 14, caption: [40, 404, 14], versa: [520, -104, 190, 190], versaLens: { view: 273, centre: [213.25, 89], radius: 14 } }, // versa: Versa holding the magnifier upright (12181:79897), feet on the answer card
+  critique: { box: [500, 96, 224, 232], pad: 18, radius: 20, title: 16, gap: 13, badge: 22, badgeNumber: 11, head: 14, p: [14, 20], pGap: 14, chip: 11, chipPad: [8, 12], chipGap: 14, caption: [40, 404, 14], versa: [520, -73, 190, 190], versaLens: { view: 273, centre: [213.25, 89], radius: 14 } }, // versa: Versa holding the magnifier upright (12181:79897), feet on the answer card
   compare: { chips: [40, 352, 10], buttonSize: 13, buttonPad: [8, 14], lessonPad: [8, 14], lessonSize: 13, lessonDot: 10, box: [500, 40, 220, 288], boxPad: 20, boxRadius: 22, title: 14, titleLine: 20, dot: 12, answer: [15, 22], answerGap: 10, arti: [520, -178, 200, 197], lean: 8, wipe: 0.34 }, // lean: deg; wipe: share of the step 3 → 4 travel in which the line slides all the way left, so the screen is fully v3 when it leavesrees Arti leans toward the jelly line at either end; arti: Arti holding the ruler upright (12181:79977), feet on the board's top edge
   /** Tonal shapes inside a board, each in its owner's own shape (m arch, a triangle up, v triangle down, o circle): [shape, left and top as a share of the board, width, height, colour, opacity, ring stroke]. */
   boardShapes: {
@@ -1400,7 +1397,7 @@ export const story = {
   /** Look inside the café project (12079:89639): a 932 page, Opus board on the left, copy on the right. */
   cafe: { lead: [18, 27], buttonGap: 40 }, // the café project is step 4 of the pinned story now
   crew: { height: 1159, title: 64, titleTop: 71, left: 64, top: 199, gap: 24, card: [310, 460], pad: 28, radius: 32, h3: [36, 47], b: 13, bGap: 3, p: [15, 23], pGap: 16, pedestal: [35, 340, 240], stickers: { versa: [28, 164, 252, 252], arti: [17, 134, 270, 265] }, mBase: [25, 342, 260, 168], ring: 72, actors: { mate: [123, 389, 180], opus: [451, 374, 196], versa: [803, 417, 160], arti: [1125, 389, 180] }, shape: { mate: 120, versa: 219, arti: 240 } }, // shape: each ink shape's own height, so its top sits on the pedestal line
-  game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1011, 20], hint: { bottom: 20, size: 14, fade: 400 }, shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
+  game: { pop: [250, 140], left: 64, top: 715, width: 1312, height: 280, caption: [64, 1011, 20], hint: { bottom: 20, size: 14, fade: 400 }, reset: { inset: 8, hit: 44, pad: 16, phoneText: 1.4 }, shadow: '0px 24px 60px #1417170A', lift: 12, liftBlur: 10, liftOpacity: 0.13, placedSlot: 0.18 }, // pop: the coloured letters pop in, first delay and gap (ms)
   tools: { height: 720, title: 56, titleTop: 180, leadTop: 320, left: 640, top: 180, width: 736, rowGap: 28, rowPad: 32, icon: 72, h3: 26, p: 17, pGap: 6, tag: 16, tagPad: [10, 18], ring: 2, clickDelay: 250, clickStep: 450 }, // click: each row is tapped in turn as the chapter shows (ms)
   plans: { titleTop: 140, leadTop: 295, left: 64, top: 385, gap: 24, card: 421, cardMin: 420, pad: 28, radius: 24, heading: [14, 22, 28], icon: [20, 20], iconGap: 8, badge: [11, 16], badgePad: [4, 9], price: 52, priceGap: 20, unit: 15, list: [14, 32], listPad: 20, listGap: 24, button: [14, 12, 46], noteTop: 816, focus: [2, 3] },
   faq: { title: 56, titleTop: 80, left: 640, top: 80, width: 736, pad: [24, 30], h3: 20, h3Gap: 8, p: 17 },

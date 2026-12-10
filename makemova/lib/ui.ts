@@ -140,6 +140,8 @@ export const asset = {
       glass: require('@/assets/figma/crew-layers/arti-glass.svg'),
       hand: require('@/assets/figma/crew-layers/arti-hand.svg'),
     },
+    versaMagnifier: { whole: require('@/assets/figma/home/versa-magnifier.svg') },
+    artiRuler: { whole: require('@/assets/figma/home/arti-ruler.svg') },
   },
   /** Arti's magnifier on its own, in three layers: die-cut edge, ring and handle, glass tint and marks. */
   lens: {

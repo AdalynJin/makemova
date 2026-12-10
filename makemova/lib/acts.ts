@@ -15,7 +15,7 @@ const ramp = (t: number, from: number, to: number) => {
 const pulse = (t: number, a: number, b: number, c: number, d: number) => ramp(t, a, b) * (1 - ramp(t, c, d));
 const swing = (t: number, times: number) => Math.sin(2 * Math.PI * times * t) * Math.sin(Math.PI * t);
 
-const { mate, brief, versa, opus, arti } = play.act;
+const { mate, brief, versa, opus, arti, versaMagnifier, artiRuler } = play.act;
 const sides = (t: number) => pulse(t, 0.02, 0.18, 0.34, 0.52) - pulse(t, 0.34, 0.52, 0.66, 0.84);
 const line = (t: number) => -1 + 2 * ramp(t, 0, 1);
 const reading = (t: number) =>
@@ -58,6 +58,8 @@ export const acts: Record<keyof typeof play.act, Act> = {
     lensGlint: (t) => ramp(t, 0.2, 0.72),
     eyeGlint: (t) => ramp(t, 0.34, 0.86),
   },
+  versaMagnifier: { ms: versaMagnifier.ms, lean: (t) => -versaMagnifier.lean * sides(t) },
+  artiRuler: { ms: artiRuler.ms, lean: (t) => -artiRuler.lean * sides(t) },
 };
 
 const STEPS = 40;

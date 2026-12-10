@@ -39,6 +39,8 @@ type LayersProps = {
 const ARM = new Set(['arm', 'hand', 'glass', 'glassBack']);
 const GLASS = new Set(['glass', 'glassBack']);
 const FULL = 360;
+/** Drawn whole, tools in hand: they sway on their shoes, and the art carries its own shadow. */
+const WHOLE = new Set<FigureName>(['versaMagnifier', 'artiRuler']);
 /** The turning page shows only once it has left its side of the book. */
 const PAGE_EDGE = 0.08;
 
@@ -120,8 +122,9 @@ export function CrewLayers({ crew, width, height, look, aim, lean, turn = 0, act
   const eyeX = Animated.add(eyes.x, follow(p, act.eyeX ?? FLAT));
   const eyeY = Animated.add(eyes.y, follow(p, act.eyeY ?? FLAT));
   const { at, y, squash } = play.crewHop;
+  const whole = WHOLE.has(crew);
   const body = {
-    transformOrigin: '50% 100%',
+    transformOrigin: whole ? `${(pivot[0] / view[0]) * 100}% ${(pivot[1] / view[1]) * 100}%` : '50% 100%',
     transform: [
       { translateY: jump.interpolate({ inputRange: [...at], outputRange: y.map((v) => v * height), easing: easeInOut }) },
       { rotate: degrees(Animated.add(lean ?? level, follow(p, bigger(act.lean ?? FLAT)))) },
@@ -133,7 +136,7 @@ export function CrewLayers({ crew, width, height, look, aim, lean, turn = 0, act
   const px = (v: number) => v * scale;
 
   return (
-    <Animated.View pointerEvents="none" style={[{ width, height }, stickerShadow, style, body]}>
+    <Animated.View pointerEvents="none" style={[{ width, height }, !whole && stickerShadow, style, body]}>
       {Object.entries(asset.crewLayers[crew]).map(([layer, source]) => {
         const art = <Image accessibilityLabel="" source={source as number} style={{ width, height }} contentFit="fill" />;
         const move =
@@ -215,16 +218,4 @@ export function CrewFigure({ crew, width, style, ...rest }: Props) {
       />
     </View>
   );
-}
-
-/** Where Arti holds the magnifier when the figure is placed at (left, top): ring centre and radius, in px. */
-export function glassHome(width: number, left: number, top: number) {
-  const s = width / crewArt.arti.box[0];
-  const { view, render } = crewLayers.arti;
-  const k = (render[2] * s) / view[0];
-  return {
-    x: left + render[0] * s + artiGlass.centre[0] * k,
-    y: top + render[1] * s + artiGlass.centre[1] * k,
-    radius: artiGlass.radius * k,
-  };
 }

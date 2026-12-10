@@ -10,7 +10,7 @@ import { edgePeek } from '@/tokens';
  * the card's top, and hands or a ruler resting on the card hang a few pixels over it on purpose.
  * Two same-size layers: the body, and its sparkles on top. Motion runs in CSS on transform and opacity only
  * (lib/global.css): once the body has loaded it fades in rising 6 px with a slight bounce (data-mm="peek-in"),
- * then hops 3 px every 6 s (data-mm="peek-bob") while the sparkles twinkle (data-mm="sparkle"). Its box is fixed
+ * then stretches up from the edge every 6 s (data-mm="peek-bob") while the sparkles twinkle (data-mm="sparkle"). Its box is fixed
  * before the image arrives, so nothing shifts. Reduced motion: still body and sparkles. Decorative.
  */
 export function EdgePeek({ name, width, right }: { name: keyof typeof edgePeek; width: number; right: number }) {
@@ -25,7 +25,7 @@ export function EdgePeek({ name, width, right }: { name: keyof typeof edgePeek; 
       dataSet={{ mm: loaded ? 'peek-in' : 'peek' }}
       style={{ position: 'absolute', top: -edge * k, right, width, height: h * k }}
     >
-      <View dataSet={{ mm: 'peek-bob' }} style={[box, { '--hop-delay': `${hopDelay}ms` } as object]}>
+      <View dataSet={{ mm: 'peek-bob' }} style={[box, { '--hop-delay': `${hopDelay}ms`, '--edge': `${(edge / h) * 100}%` } as object]}>
         <Image
           source={asset[name]}
           accessibilityLabel=""

@@ -5,7 +5,7 @@
 <g>
 <g>
 <g>
-<g filter="url(#filter0_d_11085_17520)">
+<g>
 <mask id="path-5-inside-1_11085_17520" fill="white">
 </mask>
 <g>
@@ -110,16 +110,6 @@
 </g>
 </g>
 <defs>
-<filter id="filter0_d_11085_17520" x="-612.984" y="-41.9863" width="920" height="789.486" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-<feFlood flood-opacity="0" result="BackgroundImageFix"/>
-<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
-<feOffset dy="24"/>
-<feGaussianBlur stdDeviation="30"/>
-<feComposite in2="hardAlpha" operator="out"/>
-<feColorMatrix type="matrix" values="0 0 0 0 0.0823529 0 0 0 0 0.0901961 0 0 0 0 0.0941176 0 0 0 0.04 0"/>
-<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_11085_17520"/>
-<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_11085_17520" result="shape"/>
-</filter>
 <filter id="filter1_d_11085_17520" x="-12" y="-13.9863" width="258.909" height="258.908" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
 <feFlood flood-opacity="0" result="BackgroundImageFix"/>
 <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>

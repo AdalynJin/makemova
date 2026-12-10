@@ -15,7 +15,7 @@ const WEB = Platform.OS === 'web';
 
 /**
  * Figma: Visual · Compare, revise, reflect (11125:39038). The two frames become one that you drag between
- * v2 and v3; the chips slide to one version, and Versa's eyes follow the line. Arrow keys work too.
+ * v2 and v3; the chips slide to one version, and Arti leans after the line. Arrow keys work too.
  * Web: the line is jelly (Bencho Image compare, components/ImageCompare.tsx). It bows on a fast drag, the v2
  * side is cut along the same curve, a flick glides to the edge, and the knob grows on hover and dips when held.
  */
@@ -29,18 +29,14 @@ export function CompareVisual() {
   const box = useRef<{ measureInWindow: (cb: (x: number) => void) => void } | null>(null);
   const left = useRef(0);
 
-  const look = useRef(new Animated.ValueXY()).current;
-  // Versa pulls the line: arm and body follow it, and Versa waves once v3 is chosen.
-  const aim = useRef(new Animated.Value(0)).current;
+  // Arti, ruler in hand, leans and steps after the line, and hops once v3 is chosen.
   const lean = useRef(new Animated.Value(0)).current;
   const step = useRef(new Animated.Value(0)).current;
   const last = useRef({ at: WIDTH / 2, time: 0 });
   const chosen = useRef(false);
   const [cheer, setCheer] = useState(0);
   const [idle, setIdle] = useState(0);
-  const glide = useGlide([0, 0, 0, 0, 0], ([lookX, lookY, arm, body, side]) => {
-    look.setValue({ x: lookX, y: lookY });
-    aim.setValue(arm);
+  const glide = useGlide([0, 0], ([body, side]) => {
     lean.setValue(body);
     step.setValue(side);
   });
@@ -50,25 +46,24 @@ export function CompareVisual() {
   const inView = useInView(frame);
   useEvery(play.actEvery, () => setIdle((n) => n + 1), inView && !reduced, play.firstTurn);
   const jelly = useRef<ImageCompareHandle>(null);
-  /** Everything that follows the line: the value, the chips, Versa. */
+  /** Everything that follows the line: the value, the chips, Arti. */
   const follow = (next: number, slow = false) => {
     const to = clamp(next);
     at.current = to;
     setPercent(Math.round((to / WIDTH) * 100));
     const part = to / WIDTH;
-    const gaze = { x: part * 2 * play.eyeReach - play.eyeReach, y: -1 };
     const between = ([a, b]: readonly number[]) => a + (b - a) * part;
     const picked = part * 100 <= play.pickedAt;
     if (picked && !chosen.current) setCheer((n) => n + 1);
     chosen.current = picked;
     if (!reduced) {
-      // A quick drag tugs Versa along; the lean settles once the line stops.
+      // A quick drag tugs Arti along; the lean settles once the line stops.
       const time = performance.now();
       const speed = ((to - last.current.at) / Math.max(1, time - last.current.time)) * 1000;
       last.current = { at: to, time };
       const tug = slow ? 0 : Math.max(-play.tugMost, Math.min(play.tugMost, speed * play.tug));
-      const pose = [gaze.x, gaze.y, between(play.pull), between(play.lean), between(play.step)];
-      glide.to(pose.map((v, i) => (i === 3 ? v + tug : v)));
+      const pose = [between(play.lean), between(play.step)];
+      glide.to(pose.map((v, i) => (i === 0 ? v + tug : v)));
       clearTimeout(settle.current);
       settle.current = setTimeout(() => glide.to(pose), play.look);
     }
@@ -132,7 +127,7 @@ export function CompareVisual() {
   const web = { tabIndex: 0, onKeyDown, onBlur: () => setRing(true) } as object;
 
   return (
-    <View ref={frame as never} className="w-visualWidth rounded-32 bg-softPink" style={{ height: size.visualCompareHeight }}>
+    <View ref={frame as never} className="w-visualWidth rounded-32 bg-softBlue" style={{ height: size.visualCompareHeight }}>
       <View
         className="rounded-18 border border-border bg-white"
         style={{ position: 'absolute', left: space[40], top: size.compareCardTop, width: size.compareCardWidth, padding: space[12] - 1 }}
@@ -248,17 +243,14 @@ export function CompareVisual() {
       </View>
       <Animated.View
         pointerEvents="none"
-        style={{ position: 'absolute', left: size.compareVersaLeft, top: size.compareVersaTop, transform: [{ translateX: step }] }}
+        style={{ position: 'absolute', left: size.compareArtiLeft, top: size.compareArtiTop, transform: [{ translateX: step }] }}
       >
         <CrewFigure
-          crew="versa"
-          width={size.compareVersa}
-          look={look}
-          aim={aim}
+          crew="artiRuler"
+          width={size.compareArti}
           lean={lean}
           turn={cheer + idle}
           hop={cheer}
-          gain={play.versaGain}
         />
       </Animated.View>
     </View>

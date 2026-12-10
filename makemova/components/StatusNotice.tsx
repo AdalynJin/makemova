@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 
-import { color, statusRunning } from '@/tokens';
+import { color, workingLattice } from '@/tokens';
 
 import { PillAction } from './PillAction';
 
@@ -26,7 +26,7 @@ const preset: Record<StatusNoticeState, { mark: string; markClass: string; title
   },
   running: {
     mark: '…',
-    markClass: 'bg-artiBlue text-white',
+    markClass: 'bg-versaPink text-ink',
     title: 'Looking at your work',
     body: 'Only a completed new response uses 5 credits.',
     action: 'Cancel',
@@ -73,44 +73,54 @@ export function StatusNotice({ state, title, body, actionLabel, onAction, credit
 }
 
 /**
- * Figma: Status notice / State=Running (11125:32881). No mark: the title with a quiet text "Hide" on one line, the
- * cost on one line below, and a thin Critique-pink bar sliding back and forth while the AI works.
+ * Figma: Status notice / State=Running (11125:32881). The working lattice sits where the other notices have their mark;
+ * the title with a quiet text "Hide" on one line, the cost on one line below.
  */
 function Running({ title, body, action, onAction }: { title: string; body: string; action: string; onAction?: () => void }) {
   return (
-    <View className="gap-10 rounded-16 border border-borderDefault bg-white p-16" accessibilityLiveRegion="polite">
-      <View className="flex-row items-center gap-12">
-        <Text className="flex-1 font-bold text-action text-ink">{title}</Text>
-        <Pressable accessibilityRole="button" onPress={onAction}>
-          {({ hovered }: { hovered?: boolean }) => (
-            <Text className={`font-medium text-caption ${hovered ? 'text-ink' : 'text-secondaryText'}`}>{action}</Text>
-          )}
-        </Pressable>
+    <View className="flex-row items-center gap-12 rounded-16 border border-borderDefault bg-white p-16" accessibilityLiveRegion="polite">
+      <WorkingLattice />
+      <View className="flex-1 gap-4">
+        <View className="flex-row items-center gap-12">
+          <Text className="flex-1 font-bold text-action text-ink">{title}</Text>
+          <Pressable accessibilityRole="button" onPress={onAction}>
+            {({ hovered }: { hovered?: boolean }) => (
+              <Text className={`font-medium text-caption ${hovered ? 'text-ink' : 'text-secondaryText'}`}>{action}</Text>
+            )}
+          </Pressable>
+        </View>
+        {/* One line: "credits." never drops to a line of its own. */}
+        <Text numberOfLines={1} className="font-regular text-caption text-secondaryText">
+          {body}
+        </Text>
       </View>
-      {/* One line: "credits." never drops to a line of its own. */}
-      <Text numberOfLines={1} className="font-regular text-caption text-secondaryText">
-        {body}
-      </Text>
-      <View
-        className="overflow-hidden rounded-pill"
-        style={{ height: statusRunning.bar, backgroundColor: color.softPink }}
-        accessibilityRole="progressbar"
-        accessibilityLabel="Working"
-      >
-        {/* Indeterminate: glides back and forth on the compositor (lib/global.css, data-mm="sweep"); still when motion is reduced. */}
+    </View>
+  );
+}
+
+/**
+ * React Bits LatticeLoader, working state only (pattern orbit, 3 × 3, round): eight Critique-pink dots light up one after
+ * another around a faint centre. No label, stopwatch, check or cross. The wave is CSS (lib/global.css, data-mm="lattice").
+ */
+function WorkingLattice() {
+  const { cell, gap, step, orbit, idle, hole } = workingLattice;
+  return (
+    <View
+      className="flex-row flex-wrap"
+      style={{ width: cell * 3 + gap * 2, gap }}
+      accessibilityRole="progressbar"
+      accessibilityLabel="Working"
+    >
+      {orbit.map((turn, i) => (
         <View
-          dataSet={{ mm: 'sweep' }}
-          style={{
-            position: 'absolute',
-            top: 0,
-            bottom: 0,
-            left: 0,
-            width: `${statusRunning.slider}%`,
-            borderRadius: statusRunning.bar / 2,
-            backgroundColor: color.versaPink,
-          }}
+          key={i}
+          dataSet={turn === null ? undefined : { mm: 'lattice' }}
+          style={[
+            { width: cell, height: cell, borderRadius: cell / 2, backgroundColor: color.versaPink, opacity: turn === null ? hole : idle },
+            turn === null ? null : ({ '--delay': `${turn * step}ms` } as object),
+          ]}
         />
-      </View>
+      ))}
     </View>
   );
 }

@@ -23,6 +23,7 @@ import {
   ease,
   footerLayout,
   glyphPosition,
+  puzzleConfetti,
   introLayout,
   mix,
   nearestEdgePose,
@@ -600,6 +601,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       paintHandoff();
       paintGuide(i, travel, state);
       paintRelease();
+      if (held()) wakeGlass();
 
       const canUse = travel < S.surface.live[0] || travel > S.surface.live[1];
       surface.style.pointerEvents = canUse && fade > 0.5 ? 'auto' : 'none';
@@ -649,12 +651,26 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const lead = q('lead-mate');
     const Gd = S.guide;
     let guideAt = -1;
-    const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[] };
+    const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[], floors: {} as Record<number, number> };
     const measureGuide = () => {
       const b = scroller.getBoundingClientRect();
       guideBox.rect = { left: b.left, top: b.top };
       guideBox.room = scroller.scrollHeight - scroller.clientHeight;
       guideBox.tops = pages.map((k) => topOf(k));
+      // A step with its words on the right: how low Mate has to ride to stay clear of the lines that reach its lane.
+      const lane = b.left + scroller.clientWidth - Gd.right - Gd.art - Gd.clear[0];
+      const stageTop = b.top + scroller.clientHeight / 2 - ((S.stage.content[0] + S.stage.content[1]) / 2) * scale;
+      const words = document.createRange();
+      INTRO_KEYS.forEach((k) => {
+        const copy = copies[k].getBoundingClientRect();
+        const copyTop = stageTop + introLayouts[k].copy.y * scale;
+        guideBox.floors[k] = 0;
+        copies[k].querySelectorAll('h3, p, b').forEach((line) => {
+          words.selectNodeContents(line);
+          const w = words.getBoundingClientRect();
+          if (w.right > lane) guideBox.floors[k] = Math.max(guideBox.floors[k], copyTop + w.bottom - copy.top + Gd.clear[1]);
+        });
+      });
     };
     const pages = qa('[data-hs-page]')
       .map((e) => Number(e.dataset.hsPage))
@@ -671,6 +687,14 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         w: Gd.art,
         h: artH,
       };
+      // Ride under a step's words while they show; past the last step they scroll away with the page.
+      const past = Math.max(0, scroller.scrollTop - topOf(LAST));
+      const lowest = r.top + scroller.clientHeight - Gd.bottom - artH;
+      const level = dock.y;
+      [i, i + 1].forEach((k) => {
+        const floor = Math.min(lowest, (guideBox.floors[k] ?? 0) - past);
+        if (INTRO[k] && floor > level) dock.y = Math.max(dock.y, mix(level, floor, smooth(Number(copies[k].style.opacity) / Gd.clearBy)));
+      });
       // Where it is: a pinned step while the story runs, then the plain page under the window's middle.
       let at = state;
       pages.forEach((k, n) => {
@@ -838,7 +862,10 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       glassRing.style.opacity = on ? '1' : '0';
       actors.current.arti?.glassOut(G.out || G.t > 0);
     };
+    // Held on "Order pickup" without the mouse, the glass stays on the button even while the screen is still sliding in.
+    const held = () => G.out && G.pinned && !G.mouse;
     const glassTick = (now: number) => {
+      if (held()) G.goal = ringCentre();
       const dt = Math.min(0.05, (now - (G.last || now)) / 1000);
       G.last = now;
       const goalT = G.out ? 1 : 0;
@@ -962,6 +989,9 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     };
 
     // The mova letters: drag with pointer capture, or click / Enter to place and again to reset.
+    const hint = q('game-hint');
+    const reset = q('game-reset');
+    let cheerTimer: ReturnType<typeof setTimeout> | undefined;
     const setLetter = (b: HTMLButtonElement, placed: boolean) => {
       b.dataset.placed = placed ? '1' : '0';
       const i = letters.indexOf(b);
@@ -971,9 +1001,12 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       b.setAttribute('aria-label', placed ? `Letter ${b.dataset.hsLetter} placed. Click to reset` : `Place letter ${b.dataset.hsLetter}`);
       slots[i].style.opacity = placed ? String(S.game.placedSlot) : '1';
       const solved = letters.every((l) => l.dataset.placed === '1');
+      // Reset shows only while there is something to reset.
+      reset.toggleAttribute('data-on', letters.some((l) => l.dataset.placed === '1'));
+      clearTimeout(cheerTimer);
       if (solved && !game.classList.contains('hs-solved')) {
         // The word is whole: the letters give a little shake and the four helpers come alive.
-        setTimeout(() => {
+        cheerTimer = setTimeout(() => {
           game.classList.add('hs-solved');
           helpers.current?.cheer();
         }, S.misc.snapMs);
@@ -995,8 +1028,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           /* a scripted pointer */
         }
         letterDrag = { b, x: e.clientX, y: e.clientY, left: b.offsetLeft, top: b.offsetTop, moved: false, placed: b.dataset.placed === '1' };
-        const hint = root.current?.querySelector<HTMLElement>('[data-hs="game-hint"]');
-        if (hint) hint.style.opacity = '0';
+        hint.style.opacity = '0';
         b.dataset.dragging = '1';
       };
       const moveLetter = (e: PointerEvent) => {
@@ -1039,6 +1071,17 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       };
     });
     letters.forEach((b) => (b.dataset.placed = '0'));
+    // Reset: every letter glides home, the confetti state clears and the hint is back, ready to play again.
+    const onReset = () => {
+      const keyboard = reset.matches(':focus-visible');
+      letters.forEach((b) => setLetter(b, false));
+      helpers.current?.rest();
+      hint.style.opacity = '1';
+      // The button hides itself, so a keyboard user goes on from the first letter.
+      if (keyboard) letters[0].focus({ preventScroll: true });
+      else reset.blur();
+    };
+    reset.addEventListener('click', onReset);
 
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     scroller.addEventListener('scroll', onScroll, { passive: true });
@@ -1104,6 +1147,8 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
         h.removeEventListener('click', pinOn);
       });
       letterOff.forEach((off) => off());
+      reset.removeEventListener('click', onReset);
+      clearTimeout(cheerTimer);
       goRef.current = () => {};
       pageSeen.disconnect();
     };
@@ -1561,7 +1606,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                       type="button"
                       data-hs="ask-versa"
                       aria-label="Say hi to Versa"
-                      className="hs-hooray"
+                      className="hs-hooray hs-stand"
                       onClick={(e) => hopEl(e.currentTarget)}
                       onAnimationEnd={endHop}
                       onPointerEnter={(e) => hopEl(e.currentTarget)}
@@ -2044,7 +2089,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
               className="hs-confetti"
               style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'inherit', pointerEvents: 'none' }}
             >
-              {CONFETTI.map(([x, delay, turn, tone], n) => (
+              {puzzleConfetti.map(([x, delay, turn, tone], n) => (
                 <i
                   key={n}
                   style={
@@ -2100,6 +2145,23 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                 />
               </button>
             ))}
+            {/* A quiet way to play again, in the corner no letter rests in; hidden until a letter is placed. */}
+            <button
+              type="button"
+              data-hs="game-reset"
+              className="hs-reset"
+              aria-label="Reset the letters"
+              style={{
+                position: 'absolute',
+                top: S.game.reset.inset,
+                right: S.game.reset.inset,
+                height: S.game.reset.hit,
+                padding: `0 ${S.game.reset.pad}px`,
+                fontSize: S.game.hint.size,
+              }}
+            >
+              Reset
+            </button>
           </div>
           <b style={abs(S.game.caption[0], S.game.caption[1], { fontSize: S.game.caption[2] })}>m + o + v + a = mova. You bring the make.</b>
         </>,
@@ -2394,7 +2456,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
   );
 });
 
-type CrewHandle = { greet: (name: ActorName) => void; cheer: () => void };
+type CrewHandle = { greet: (name: ActorName) => void; cheer: () => void; rest: () => void };
 
 /**
  * The crew standing still on a section (the helper cards, the footer), alive as on the old homepage: eyes follow the
@@ -2410,16 +2472,23 @@ const LiveCrew = forwardRef<
   const area = useRef<HTMLDivElement>(null);
   const frames = useRef<Partial<Record<ActorName, HTMLDivElement | null>>>({});
   const handles = useRef<Partial<Record<ActorName, ActorHandle | null>>>({});
+  const cheers = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   useImperativeHandle(ref, () => ({
     greet: (name) => handles.current[name]?.greet(),
-    cheer: () =>
-      ACTORS.forEach((name, n) =>
+    cheer: () => {
+      cheers.current = ACTORS.map((name, n) =>
         setTimeout(() => {
           handles.current[name]?.greet();
           if (!reduced) frames.current[name]?.firstElementChild?.classList.add('hs-bob');
         }, n * play.cheerStep),
-      ),
+      );
+    },
+    // The puzzle was reset: the cheering stops.
+    rest: () => {
+      cheers.current.forEach(clearTimeout);
+      ACTORS.forEach((name) => frames.current[name]?.firstElementChild?.classList.remove('hs-bob'));
+    },
   }));
 
   useEffect(() => {
@@ -2578,18 +2647,6 @@ const DECIDED = [
   ['Decided · v2', color.versaPink, 'Pickup is the only filled button', 'Versa · critique'],
   ['Decided · v3', color.artiBlue, 'The menu keeps an outline', 'Arti · compare'],
 ] as const;
-
-/** Confetti for the finished MOVA word: [x across the box 0–1, delay ms, spin deg, colour], spread evenly but not in a grid. */
-const CONFETTI = Array.from({ length: S.confetti.count }, (_, n) => {
-  const tones = [color.mateOrange, color.opusYellow, color.versaPink, color.artiBlue];
-  const r = (k: number) => (Math.sin((n + 1) * k) * 10000) % 1;
-  return [
-    (n + 0.5) / S.confetti.count + (Math.abs(r(12.9898)) - 0.5) / S.confetti.count,
-    Math.abs(r(78.233)) * S.confetti.spread,
-    180 + Math.abs(r(39.425)) * 540,
-    tones[n % 4],
-  ] as const;
-});
 
 const VERSA_WORDS = 'v3 keeps pickup as the only filled button, so it reads first. The outlined menu button stays easy to find.'.split(' ');
 
