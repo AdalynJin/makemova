@@ -50,6 +50,7 @@ import { loadReflection, saveReflection } from '@/lib/reflection';
 import { credits } from '@/lib/credits';
 import { useReducedMotion } from '@/lib/motion';
 import { isOffline } from '@/lib/online';
+import { useProjectTitle } from '@/lib/pageTitle';
 import { supabase } from '@/lib/supabase';
 import { asset } from '@/lib/ui';
 import { LiquidFold, useLiquidTrigger } from '@/lib/liquidFold';
@@ -299,6 +300,8 @@ export default function ProjectWorkspace() {
   useEffect(() => {
     if (session) fetchProject();
   }, [session, fetchProject]);
+
+  useProjectTitle(id, load.status === 'ready' ? load.ws.title : undefined);
 
   const example = load.status === 'ready' && load.ws.example;
 

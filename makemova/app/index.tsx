@@ -70,6 +70,8 @@ export default function Home() {
       <ScrollView
         ref={scroll as never}
         className="flex-1"
+        // Art that reaches past the right edge (the hero crew) is clipped here, so phones can't drag the page sideways.
+        contentContainerStyle={{ overflow: 'hidden' }}
         scrollEventThrottle={16}
         onScroll={(e) => travel.current?.follow(e.nativeEvent.contentOffset.y)}
       >
@@ -519,9 +521,10 @@ function Cta({ onStart, onExample }: { onStart: () => void; onExample: () => voi
     <View className="items-center gap-24 overflow-hidden bg-paper px-32 pt-60 lg:px-64">
       <Text className="text-center font-bold text-cta text-ink">Try the café project first</Text>
       <Text className="font-regular text-leadSmall text-secondaryText">Keep your projects and versions in one place.</Text>
+      {/* The title invites a try, so the example project leads (Figma Website fixes · Dec 10). */}
       <View className="flex-row flex-wrap justify-center gap-12 pt-12">
-        <Button label="Create free account" size="hero" arrow onPress={onStart} />
-        <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+        <Button label="Try the example project" size="hero" arrow onPress={onExample} />
+        <Button label="Create free account" size="hero" variant="outline" arrow onPress={onStart} />
       </View>
       <Fit width={size.page - 2 * space[64]} className="self-stretch">
         <CrewLineUp />

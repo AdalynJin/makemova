@@ -15,11 +15,13 @@ import { useEffect } from 'react';
 
 import { MinWidth } from '@/components/MinWidth';
 import { AuthProvider } from '@/lib/auth';
+import { usePageTitle } from '@/lib/pageTitle';
 
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({ DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold, DMSans_800ExtraBold });
+  usePageTitle();
 
   useEffect(() => {
     if (fontsLoaded || fontError) SplashScreen.hideAsync();

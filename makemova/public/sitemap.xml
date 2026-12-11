@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Public pages only. Signed-in pages (projects, templates, account) stay out. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://makemova.design/</loc></url>
+  <url><loc>https://makemova.design/create-account</loc></url>
+  <url><loc>https://makemova.design/sign-in</loc></url>
+  <url><loc>https://makemova.design/privacy</loc></url>
+  <url><loc>https://makemova.design/terms</loc></url>
+</urlset>

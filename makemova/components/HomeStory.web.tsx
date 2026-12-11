@@ -651,12 +651,29 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     const lead = q('lead-mate');
     const Gd = S.guide;
     let guideAt = -1;
-    const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[], floors: {} as Record<number, number> };
+    const guideBox = { rect: { left: 0, top: 0 }, room: 0, tops: [] as number[], floors: {} as Record<number, number>, dark: [] as [number, number][], tuck: [] as [number, number][] };
+    let guideDark = false;
     const measureGuide = () => {
       const b = scroller.getBoundingClientRect();
       guideBox.rect = { left: b.left, top: b.top };
       guideBox.room = scroller.scrollHeight - scroller.clientHeight;
       guideBox.tops = pages.map((k) => topOf(k));
+      // Dark sections (plans, footer), in page coordinates: over them Mate wears its white edge and the line turns white.
+      guideBox.dark = qa('[data-hs-dark]').map((d) => {
+        const e = d.getBoundingClientRect();
+        return [e.top - b.top + scroller.scrollTop, e.bottom - b.top + scroller.scrollTop];
+      });
+      // Sections whose content reaches the right edge: there Mate tucks into the corner.
+      // Neighbours (tool costs → plans) join into one stretch, so Mate stays tucked across the seam.
+      guideBox.tuck = [];
+      Gd.tuck.pages.forEach((k) => {
+        const e = el.querySelector<HTMLElement>(`[data-hs-page="${k}"]`)?.getBoundingClientRect();
+        if (!e) return;
+        const span: [number, number] = [e.top - b.top + scroller.scrollTop, e.bottom - b.top + scroller.scrollTop];
+        const last = guideBox.tuck[guideBox.tuck.length - 1];
+        if (last && span[0] - last[1] < 1) last[1] = span[1];
+        else guideBox.tuck.push(span);
+      });
       // A step with its words on the right: how low Mate has to ride to stay clear of the lines that reach its lane.
       const lane = b.left + scroller.clientWidth - Gd.right - Gd.art - Gd.clear[0];
       const stageTop = b.top + scroller.clientHeight / 2 - ((S.stage.content[0] + S.stage.content[1]) / 2) * scale;
@@ -710,18 +727,50 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
       }
       let p: { x: number; y: number; w: number; h: number } = dock;
       if (flight < 1) {
-        const a = lead.getBoundingClientRect();
+        // From the board's sticker, measured on its figure (the part the plain guide shows).
+        const b = lead.getBoundingClientRect();
+        const [cx, cy, cw, ch, full] = Gd.crop;
+        const a = { left: b.left + (b.width * cx) / full, top: b.top + (b.height * cy) / full, width: (b.width * cw) / full, height: (b.height * ch) / full };
         p = { x: mix(a.left, dock.x, flight), y: mix(a.top, dock.y, flight), w: mix(a.width, dock.w, flight), h: mix(a.height, dock.h, flight) };
       }
+      // On a section that runs to the right edge, Mate slides into the bottom right corner, smaller, line hidden.
+      const mid = scroller.scrollTop + scroller.clientHeight / 2;
+      const ramp = scroller.clientHeight * Gd.tuck.ease;
+      const tuck = flight < 1 ? 0 : guideBox.tuck.reduce((t, [t0, t1]) => Math.max(t, smooth(Math.min(mid - t0, t1 - mid) / ramp)), 0);
+      if (tuck > 0) {
+        const [cx, cy, cw, ch, full] = Gd.crop;
+        const w = Gd.art * Gd.tuck.scale;
+        const h = w * Gd.ratio;
+        const sw = (w * full) / cw; // the sticker around the figure
+        const sh = (h * full) / ch;
+        const corner = {
+          x: r.left + scroller.clientWidth - sw + Gd.tuck.out + (w * cx) / cw,
+          y: r.top + scroller.clientHeight - Gd.tuck.bottom - sh + (h * cy) / ch,
+          w,
+          h,
+        };
+        p = { x: mix(p.x, corner.x, tuck), y: mix(p.y, corner.y, tuck), w: mix(p.w, corner.w, tuck), h: mix(p.h, corner.h, tuck) };
+      }
+      // How much of Mate is over a dark section, and whether its line is.
+      const top = p.y - r.top + scroller.scrollTop;
+      const over = guideBox.dark.reduce((sum, [d0, d1]) => sum + Math.max(0, Math.min(d1, top + p.h) - Math.max(d0, top)), 0);
+      const dark = Math.max(tuck, clamp(over / p.h)); // tucked, it wears the sticker's white edge
+      const lineDark = guideBox.dark.some(([d0, d1]) => top >= d0 && top < d1);
       guide.style.visibility = 'visible';
       guide.style.opacity = String(1 - away);
       guide.style.transform = `translate(${p.x}px,${p.y}px)`;
       guideArt.style.width = px(p.w);
       guideArt.style.height = px(p.h);
       // The board's sticker (white edge) turns into the plain guide on the way to the scrollbar.
-      guideSticker.style.opacity = String(1 - flight);
-      guidePlain.style.opacity = String(flight);
-      guideBubble.style.opacity = String(smooth((flight - 0.7) / 0.3));
+      guideSticker.style.opacity = String(1 - flight * (1 - dark));
+      guidePlain.style.opacity = String(flight * (1 - dark));
+      if (lineDark !== guideDark) {
+        guideDark = lineDark;
+        const [ink, halo] = lineDark ? [color.white, color.ink] : [color.ink, color.paper];
+        guideBubble.style.color = ink;
+        guideBubble.style.textShadow = `0 0 ${Gd.halo}px ${halo}, 0 0 ${Gd.halo}px ${halo}`;
+      }
+      guideBubble.style.opacity = String(smooth((flight - 0.7) / 0.3) * (1 - tuck));
       const next = Math.min(LABELS.length - 1, at + 1);
       if (at !== guideAt) {
         guideAt = at;
@@ -1296,6 +1345,7 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
     <section
       key={i}
       data-hs-page={i}
+      data-hs-dark={options.dark ? '' : undefined}
       aria-label={LABELS[i]}
       style={{
         position: 'relative',
@@ -2311,9 +2361,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
                     {price} {per && <small style={{ fontSize: P.unit }}>{per}</small>}
                   </h3>
                   <p style={{ color: 'inherit' }}>{blurb}</p>
-                  <ul style={{ fontSize: P.list[0], lineHeight: px(P.list[1]), paddingLeft: P.listPad, margin: `${P.listGap}px 0` }}>
+                  <ul style={{ fontSize: P.list[0], lineHeight: px(P.list[1]), padding: 0, margin: `${P.listGap}px 0`, listStyle: 'none' }}>
                     {items.map((it) => (
-                      <li key={it}>{it}</li>
+                      <li key={it} style={{ position: 'relative', paddingLeft: P.listPad }}>
+                        <Image
+                          accessibilityLabel=""
+                          source={featured ? asset.checkInk : asset.checkWhite}
+                          style={{ position: 'absolute', left: 0, top: (P.list[1] - P.tick[1]) / 2, width: P.tick[0], height: P.tick[1] }}
+                        />
+                        {it}
+                      </li>
                     ))}
                   </ul>
                   <button
@@ -2387,15 +2444,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <p style={lead(0, S.cta.leadTop, { width: STAGE_W, textAlign: 'center', color: S.ink.text, fontSize: S.cafe.lead[0] })}>
             Keep your projects and versions in one place.
           </p>
+          {/* The title invites a try, so the example project leads (Figma Website fixes · Dec 10). */}
           <div style={abs(0, S.cta.actionsTop, { width: STAGE_W, display: 'flex', justifyContent: 'center', gap: S.cta.actionsGap })}>
-            <Button label="Create free account" size="hero" arrow onPress={onStart} />
-            <Button label="Try the example project" size="hero" variant="outline" arrow onPress={onExample} />
+            <Button label="Try the example project" size="hero" arrow onPress={onExample} />
+            <Button label="Create free account" size="hero" variant="outline" arrow onPress={onStart} />
           </div>
           {/* The four crew stand on the footer, shoes on its top edge. */}
           <LiveCrew reduced={reduced} height={S.cta.height} poses={footerLayout()} gather props />
         </>,
       )}
-      <div style={{ background: color.ink }}>
+      <div data-hs-dark="" style={{ background: color.ink }}>
         <div style={{ maxWidth: STAGE_W, margin: '0 auto' }}>
           <Footer onSection={(id) => goRef.current(FOOTER_TO[id])} onHome={() => goRef.current(0)} />
         </div>
@@ -2447,7 +2505,16 @@ export const HomeStory = forwardRef<HomeStoryHandle, HomeStoryProps>(function Ho
           <div data-hs="guide-plain" style={{ position: 'absolute', inset: 0 }}>
             <Image source={asset.mateLeadPlain} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
           </div>
-          <div data-hs="guide-sticker" style={{ position: 'absolute', inset: 0 }}>
+          <div
+            data-hs="guide-sticker"
+            style={{
+              position: 'absolute',
+              left: `${(-S.guide.crop[0] / S.guide.crop[2]) * 100}%`,
+              top: `${(-S.guide.crop[1] / S.guide.crop[3]) * 100}%`,
+              width: `${(S.guide.crop[4] / S.guide.crop[2]) * 100}%`,
+              height: `${(S.guide.crop[4] / S.guide.crop[3]) * 100}%`,
+            }}
+          >
             <Image source={asset.mateLead} accessibilityLabel="" style={{ width: '100%', height: '100%' }} contentFit="contain" />
           </div>
         </button>
@@ -2680,7 +2747,10 @@ function VersaAnswer({ on, reduced }: { on: boolean; reduced: boolean }) {
     <>
       <b style={{ display: 'flex', alignItems: 'flex-start', gap: space[8], fontSize: C.title, lineHeight: px(C.titleLine) }}>
         <span style={{ width: C.dot, height: C.dot, borderRadius: 999, background: color.artiBlue, flex: 'none', marginTop: (C.titleLine - C.dot) / 2 }} />
-        Arti · comparing v2 and v3
+        {/* Breaks after "comparing" so "v3" never sits alone on the second line. */}
+        <span>
+          Arti · comparing <span style={{ whiteSpace: 'nowrap' }}>v2 and v3</span>
+        </span>
       </b>
       <p
         aria-label={VERSA_WORDS.join(' ')}
